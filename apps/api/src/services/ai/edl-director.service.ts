@@ -4,6 +4,7 @@ import {
   SegmentMotionSchema,
   SegmentTransitionSchema,
   type BriefRulebook,
+  type CampaignLearningPlaybookData,
   type CinemaColorGrade,
   type ClipEndingMode,
   type EditAssemblyMode,
@@ -76,6 +77,17 @@ const AiDirectorResponseSchema = z.object({
 });
 
 const INDONESIAN_LEAK_REGEX = /\b(ikuti|simpan untuk|kebanyakan orang|wajib tahu|jangan lewatkan|langkah di sini|cek detail sekarang|sudut kontras|hook langsung|poin cepat|pemancing diskusi)\b/i;
+
+// Alokasi rasio 70% Eksploitasi pola pemenang vs 30% Eksplorasi angle baru (anti-kejenuhan audiens)
+export function computeExploitExploreAllocation(
+  batchCount: number,
+  explorationRatioPct = 30
+): { exploitCount: number; exploreCount: number } {
+  if (batchCount <= 1) return { exploitCount: Math.max(0, batchCount), exploreCount: 0 };
+  const exploreCount = Math.max(1, Math.round(batchCount * (explorationRatioPct / 100)));
+  const exploitCount = Math.max(1, batchCount - exploreCount);
+  return { exploitCount, exploreCount: batchCount - exploitCount };
+}
 
 export async function estimateBatchCost(params: {
   userId: string;
@@ -693,6 +705,7 @@ export async function planMultiVariantEdls(params: {
   transcript: TranscriptPayload | null;
   silences: SilenceInterval[];
   pacingBlueprint?: PacingBlueprint | null;
+  campaignPlaybook?: CampaignLearningPlaybookData | null;
 }): Promise<{
   drafts: PlannedClipDraft[];
   tokensUsed: number;
@@ -701,9 +714,21 @@ export async function planMultiVariantEdls(params: {
   directorNote?: string;
 }> {
   const rawSources = resolveRawSources(params);
+  const playbook = params.campaignPlaybook && params.campaignPlaybook.totalSamples > 0 ? params.campaignPlaybook : null;
+  const alloc = computeExploitExploreAllocation(params.targetConfig.batchCount, playbook?.explorationRatioPct ?? 30);
+  const memoryTag =
+    playbook && playbook.maturityLevel !== 'collecting'
+      ? ` | Memori Campaign 70/30 (${alloc.exploitCount} Exploit / ${alloc.exploreCount} Explore dari ${playbook.totalSamples} sampel)`
+      : playbook
+        ? ` | Memori Hipotesis Awal (${playbook.totalSamples}/3 sampel)`
+        : '';
+
   const heuristicDrafts = buildHeuristicMultiVariantEdls({
     ...params,
-    rawVideos: rawSources
+    rawVideos: rawSources,
+    directorNote: memoryTag
+      ? `Cinema Multi-Video Remix lokal${memoryTag}.`
+      : undefined
   });
   const brainKey = await getActiveKeyForRole(params.userId, 'brain');
   if (!brainKey) {
@@ -711,7 +736,7 @@ export async function planMultiVariantEdls(params: {
       drafts: heuristicDrafts,
       tokensUsed: 0,
       mode: 'local_cinema_heuristic',
-      directorNote: 'Tidak ada kunci Brain aktif; menggunakan Cinema Remix Engine lokal.'
+      directorNote: `Tidak ada kunci Brain aktif; menggunakan Cinema Remix Engine lokal${memoryTag}.`
     };
   }
 
@@ -745,13 +770,20 @@ export async function planMultiVariantEdls(params: {
       ? `STRICT LANGUAGE LOCK (${localized.lang.label} for country ${params.targetConfig.countryCode}): ALL angleTitle, hookSummary, hookBannerText, and ctaText MUST be 100% written in natural ${localized.lang.label}. ZERO Indonesian words allowed!`
       : 'BAHASA KONTEN: Tulis angleTitle, hookSummary, hookBannerText, dan ctaText dalam Bahasa Indonesia santai dan tajam tanpa em-dash.';
 
+  const memoryDirective =
+    playbook && playbook.maturityLevel !== 'collecting'
+      ? `ROLLING CAMPAIGN PLAYBOOK (70/30 RULE): Follow winningHooks & activeGuardrails and strictly avoid retentionKillers for the first ${alloc.exploitCount} clip(s) (EXPLOIT ~70%). Reserve the remaining ${alloc.exploreCount} clip(s) (EXPLORE ~30%) for bold fresh experimental hooks/angles so content stays fresh.`
+      : playbook
+        ? 'CAMPAIGN MEMORY (COLLECTING < 3 SAMPLES): Treat campaignMemory hints as light hypotheses only; do NOT overfit to 1-2 videos.'
+        : '';
+
   const systemPrompt =
     'You are an award-winning Viral Cinema Video Director for TikTok & YouTube Shorts. ' +
     'Return compact valid JSON ONLY: {"clips":[{"angleTitle":string,"hookSummary":string,"hookBannerText":string,"ctaText":string,"segments":[{"mediaAssetId":string,"startSec":number,"endSec":number,"zoom":number,"cropX":"center"|"left"|"right","transition":"cut"|"fade"|"dissolve"|"smoothleft"|"smoothright"|"wipeleft"|"fadeblack"|"circleopen","speed":number,"motion":"none"|"push_in"|"pull_out"}]}]}. ' +
     `Create EXACTLY ${params.targetConfig.batchCount} clips. ` +
     'Use ONLY exact mediaAssetId values from rawVideos[] with 0 <= startSec < endSec <= durationSec and speed between 0.8 and 1.25. ' +
     'NEVER put audience demographics, country codes, or parenthetical tags like "(US)" or "(Young Creators & Professionals)" inside hookBannerText or ctaText. ' +
-    `${remixDirective} ${endingInstruction} ${languageRule}`;
+    `${remixDirective} ${endingInstruction} ${languageRule} ${memoryDirective}`.trim();
 
   const wordsPerVideoBudget = Math.max(55, Math.floor(220 / Math.max(1, rawSources.length)));
   const rawVideosPayload = rawSources.map((src, idx) => {
@@ -797,6 +829,16 @@ export async function planMultiVariantEdls(params: {
       editingStyle: params.targetConfig.editingStyle
     },
     briefRulebook: params.rulebook,
+    campaignMemory: playbook
+      ? {
+          maturityLevel: playbook.maturityLevel,
+          totalSamples: playbook.totalSamples,
+          allocation: alloc,
+          winningHooks: playbook.winningHooks.map((w) => `${w.pattern} (${w.sampleCount}x, avg ${w.avgViews} views)`),
+          retentionKillers: playbook.retentionKillers.map((k) => `${k.pattern} (${k.sampleCount}x)`),
+          activeGuardrails: playbook.activeGuardrails.map((g) => `${g.pattern} (${g.sampleCount}x strong)`)
+        }
+      : null,
     rawVideos: rawVideosPayload
   });
 

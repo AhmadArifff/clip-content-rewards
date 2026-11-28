@@ -460,6 +460,155 @@ export const PatchChangeItemSchema = z.object({
 });
 export type PatchChangeItem = z.infer<typeof PatchChangeItemSchema>;
 
+export const OriginalityRiskLevelSchema = z.enum(['low', 'medium', 'high']);
+export type OriginalityRiskLevel = z.infer<typeof OriginalityRiskLevelSchema>;
+
+export const OriginalityAuditSchema = z.object({
+  originalityScore: z.number().int().min(0).max(100),
+  riskLevel: OriginalityRiskLevelSchema,
+  metadataStripped: z.boolean(),
+  visualPhashDeltaPct: z.number().min(0).max(100),
+  visualCheckedAgainstRaw: z.boolean(),
+  structuralEditScore: z.number().int().min(0).max(100),
+  audioTransformScore: z.number().int().min(0).max(100),
+  signalsSummary: z.object({
+    uniqueSourcesCount: z.number().int().min(1),
+    segmentCount: z.number().int().min(1),
+    hasDynamicFramingOrZoom: z.boolean(),
+    hasColorGrade: z.boolean(),
+    hasCinemaTransitions: z.boolean(),
+    audioModeSummary: z.string()
+  }),
+  recommendations: z.array(z.string()).default([]),
+  suggestedFixPrompt: z.string().default(''),
+  checkedAt: z.string()
+});
+export type OriginalityAudit = z.infer<typeof OriginalityAuditSchema>;
+
+export const PerformancePlatformSchema = z.enum([
+  'tiktok',
+  'youtube_shorts',
+  'youtube_long',
+  'instagram_reels'
+]);
+export type PerformancePlatform = z.infer<typeof PerformancePlatformSchema>;
+
+export const PerformanceVerdictSchema = z.enum([
+  'winner',
+  'needs_packaging',
+  'reedit_reupload',
+  'algorithm_blocked'
+]);
+export type PerformanceVerdict = z.infer<typeof PerformanceVerdictSchema>;
+
+export const PerformanceRootCauseSchema = z.enum([
+  'duplicate_originality',
+  'hook_scroll_stop',
+  'mid_retention_pacing',
+  'engagement_seo',
+  'winning_formula'
+]);
+export type PerformanceRootCause = z.infer<typeof PerformanceRootCauseSchema>;
+
+export const PerformanceMetricInputSchema = z.object({
+  versionId: z.string().min(1).optional(),
+  platform: PerformancePlatformSchema.default('tiktok'),
+  sourceMethod: z.enum(['manual', 'screenshot_vision', 'csv_import']).default('manual'),
+  snapshotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  externalVideoId: z.string().trim().max(120).optional().nullable(),
+  externalTitle: z.string().trim().max(240).optional().nullable(),
+  views: z.number().int().min(0),
+  stayedToWatchPct: z.number().min(0).max(100).optional().nullable(),
+  avgViewDurationSec: z.number().min(0).max(36000).optional().nullable(),
+  avgPctViewed: z.number().min(0).max(500).optional().nullable(),
+  likes: z.number().int().min(0).default(0),
+  comments: z.number().int().min(0).default(0),
+  shares: z.number().int().min(0).default(0),
+  saves: z.number().int().min(0).default(0),
+  trafficFypPct: z.number().min(0).max(100).optional().nullable(),
+  topCountryCode: z.string().trim().max(16).optional().nullable(),
+  retentionDropSec: z.number().min(0).max(36000).optional().nullable(),
+  estimatedCpmUsd: z.number().min(0).max(1000).optional().nullable(),
+  notes: z.string().trim().max(500).optional().nullable()
+});
+export type PerformanceMetricInput = z.infer<typeof PerformanceMetricInputSchema>;
+
+export const ScreenshotExtractPrefillSchema = z.object({
+  extracted: z.boolean(),
+  usedModel: z.string().optional(),
+  confidenceNote: z.string(),
+  prefill: z.object({
+    platform: PerformancePlatformSchema.optional(),
+    externalVideoId: z.string().nullable().optional(),
+    externalTitle: z.string().nullable().optional(),
+    views: z.number().int().min(0).nullable().optional(),
+    stayedToWatchPct: z.number().min(0).max(100).nullable().optional(),
+    avgViewDurationSec: z.number().min(0).nullable().optional(),
+    avgPctViewed: z.number().min(0).max(500).nullable().optional(),
+    likes: z.number().int().min(0).nullable().optional(),
+    comments: z.number().int().min(0).nullable().optional(),
+    shares: z.number().int().min(0).nullable().optional(),
+    saves: z.number().int().min(0).nullable().optional(),
+    trafficFypPct: z.number().min(0).max(100).nullable().optional(),
+    topCountryCode: z.string().nullable().optional(),
+    retentionDropSec: z.number().min(0).nullable().optional()
+  })
+});
+export type ScreenshotExtractPrefill = z.infer<typeof ScreenshotExtractPrefillSchema>;
+
+export const AutopsyPillarSchema = z.object({
+  pillar: z.enum(['distribution_originality', 'hook_0_3s', 'mid_retention', 'engagement_seo']),
+  label: z.string(),
+  status: z.enum(['healthy', 'warn', 'critical']),
+  score: z.number().int().min(0).max(100),
+  diagnosis: z.string(),
+  edlEvidence: z.string(),
+  actionableFix: z.string()
+});
+
+export const PerformanceAutopsySchema = z.object({
+  mode: z.enum(['ai_text', 'local_deterministic']),
+  usedModel: z.string().optional(),
+  verdict: PerformanceVerdictSchema,
+  verdictLabel: z.string(),
+  rootCauseCategory: PerformanceRootCauseSchema,
+  headlineSummary: z.string(),
+  engagementRatePct: z.number().min(0).max(100),
+  estimatedEarningsUsd: z.number().min(0).nullable(),
+  dropSegmentRef: z.string().nullable(),
+  pillars: z.array(AutopsyPillarSchema).min(4).max(4),
+  nextActions: z.array(z.string()).min(1).max(6),
+  suggestedReeditPrompt: z.string(),
+  recommendedPresetCodes: z.array(z.string()).default([])
+});
+export type PerformanceAutopsy = z.infer<typeof PerformanceAutopsySchema>;
+
+export const CampaignPlaybookRuleSchema = z.object({
+  pattern: z.string(),
+  evidence: z.string(),
+  sampleCount: z.number().int().min(1),
+  avgViews: z.number().min(0),
+  status: z.enum(['hypothesis', 'strong_rule'])
+});
+export type CampaignPlaybookRule = z.infer<typeof CampaignPlaybookRuleSchema>;
+
+export const CampaignLearningPlaybookDataSchema = z.object({
+  campaignId: z.string(),
+  totalSamples: z.number().int().min(0),
+  winnerCount: z.number().int().min(0),
+  underperformCount: z.number().int().min(0),
+  maturityLevel: z.enum(['collecting', 'emerging', 'proven']),
+  minSamplesForStrongRule: z.number().int().default(3),
+  provenSamplesThreshold: z.number().int().default(5),
+  explorationRatioPct: z.number().int().min(10).max(50).default(30),
+  winningHooks: z.array(CampaignPlaybookRuleSchema).max(3).default([]),
+  retentionKillers: z.array(CampaignPlaybookRuleSchema).max(3).default([]),
+  activeGuardrails: z.array(CampaignPlaybookRuleSchema).max(3).default([]),
+  directorSummary: z.string(),
+  updatedAt: z.string()
+});
+export type CampaignLearningPlaybookData = z.infer<typeof CampaignLearningPlaybookDataSchema>;
+
 export const ViralScoreCritiqueSchema = z.object({
   totalScore: z.number().int().min(0).max(100),
   briefComplianceStatus: z.enum(['pass', 'warn', 'fail']),

@@ -24,6 +24,7 @@ import {
 } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import TargetGeneratorPanel from '~/components/studio/TargetGeneratorPanel.vue';
+import CampaignMemoryPanel from '~/components/studio/CampaignMemoryPanel.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useChunkedUploader } from '~/composables/useChunkedUploader';
 import { useThemeStore } from '~/stores/theme';
@@ -696,6 +697,9 @@ onMounted(fetchDetail);
         :raw-video-count="rawVideos.length"
         :watermarks="watermarkAssets"
       />
+
+      <!-- MEMORI CAMPAIGN 70/30 & BULK IMPORT CSV YOUTUBE STUDIO (M22) -->
+      <CampaignMemoryPanel v-if="detail" :campaign-id="detail.id" />
 
       <!-- RIWAYAT BATCH GENERATE -->
       <section v-if="detail && detail.batches.length > 0" class="studio-card p-5 space-y-3">

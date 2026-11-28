@@ -11,6 +11,7 @@ import { env } from '../config/env.js';
 import { resolveSafeStoragePath } from '../config/storage.js';
 import { batchRepository } from '../repositories/batch.repository.js';
 import { pacingRepository } from '../repositories/pacing.repository.js';
+import { getCampaignLearningPlaybook } from '../services/ai/campaign-memory.service.js';
 import { planMultiVariantEdls } from '../services/ai/edl-director.service.js';
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
 import { brandKitService } from '../services/brand-kit.service.js';
@@ -20,6 +21,7 @@ import {
   detectEmbeddedSubtitlesForMedia,
   parseAudioDiagnosticSafe
 } from '../services/media/embedded-caption-detector.service.js';
+import { auditClipOriginality } from '../services/media/originality-shield.service.js';
 import { extractVideoStoryboards, type VideoStoryboard } from '../services/media/vision-storyboard.service.js';
 import { analyzeSubjectFocusTrack } from '../services/media/vision-tracker.service.js';
 import { getActiveKeyForRole } from '../services/ai/llm-json.adapter.js';
@@ -296,6 +298,8 @@ class LocalRenderQueueWorker {
         }
       }
 
+      const campaignPlaybook = await getCampaignLearningPlaybook(batch.campaignId).catch(() => null);
+
       const planned = await planMultiVariantEdls({
         userId,
         mediaAssetId: mediaBundle.primaryRaw.id,
@@ -312,7 +316,8 @@ class LocalRenderQueueWorker {
         targetConfig,
         transcript: mediaBundle.primaryTranscript,
         silences: mediaBundle.primarySilences,
-        pacingBlueprint
+        pacingBlueprint,
+        campaignPlaybook
       });
 
       await batchRepository.updateBatch(batchId, { actualTokens: planned.tokensUsed });
@@ -549,6 +554,16 @@ class LocalRenderQueueWorker {
         pacingBlueprint
       });
 
+      const sourcePathById: Record<string, string> = {};
+      for (const rv of mediaBundle.rawVideos) {
+        sourcePathById[rv.id] = rv.filePath;
+      }
+      const originalityAudit = await auditClipOriginality({
+        edl: rendered.clampedEdl,
+        renderedVideoRelPath: rendered.outputVideoRelPath,
+        sourceFilePathById: sourcePathById
+      }).catch(() => null);
+
       await batchRepository.updateClipVersion(activeVer.id, {
         edlJson: JSON.stringify(rendered.clampedEdl),
         outputVideoPath: rendered.outputVideoRelPath,
@@ -565,6 +580,7 @@ class LocalRenderQueueWorker {
           critiques: evaluation.critiques
         }),
         uploadPlaybookJson: JSON.stringify(playbook),
+        originalityAuditJson: originalityAudit ? JSON.stringify(originalityAudit) : null,
         renderDurationMs: rendered.renderDurationMs
       });
 

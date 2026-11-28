@@ -21,6 +21,7 @@ import { brandKitService } from './brand-kit.service.js';
 import { buildTimedCuesFromEdl } from './media/ass-subtitle.builder.js';
 import { renderEdlToMp4, type RenderMediaSource } from './media/edl-renderer.service.js';
 import { parseAudioDiagnosticSafe } from './media/embedded-caption-detector.service.js';
+import { auditClipOriginality } from './media/originality-shield.service.js';
 import {
   analyzeSubjectFocusTrack,
   extractAndRankCoverCandidates,
@@ -96,6 +97,7 @@ export const clipService = {
         projectedImpact: impactCritique?.projectedImpact ?? null,
         critiques: impactCritique?.critiques ?? [],
         uploadPlaybook: safeJson(v.uploadPlaybookJson, null),
+        originalityAudit: safeJson(v.originalityAuditJson, null),
         renderDurationMs: v.renderDurationMs,
         createdAt: v.createdAt
       };
@@ -268,6 +270,14 @@ export const clipService = {
       hookSummary: rendered.clampedEdl.hookBanner.text || clip.hookSummary || ''
     });
 
+    const regenSourcePathById: Record<string, string> = {};
+    for (const s of sources) regenSourcePathById[s.id] = s.filePath;
+    const regenOriginality = await auditClipOriginality({
+      edl: rendered.clampedEdl,
+      renderedVideoRelPath: rendered.outputVideoRelPath,
+      sourceFilePathById: regenSourcePathById
+    }).catch(() => null);
+
     const newVer = await batchRepository.createClipVersion({
       clipId: clip.id,
       versionNumber: nextVersionNumber,
@@ -288,6 +298,7 @@ export const clipService = {
         critiques: evaluation.critiques
       }),
       uploadPlaybookJson: JSON.stringify(playbook),
+      originalityAuditJson: regenOriginality ? JSON.stringify(regenOriginality) : null,
       renderDurationMs: rendered.renderDurationMs
     });
 
@@ -543,6 +554,14 @@ export const clipService = {
           : `${Math.round(rendered.clampedEdl.audio.originalVolume * 100)}%`
       })`;
 
+    const tlSourcePathById: Record<string, string> = {};
+    for (const s of sources) tlSourcePathById[s.id] = s.filePath;
+    const tlOriginality = await auditClipOriginality({
+      edl: rendered.clampedEdl,
+      renderedVideoRelPath: rendered.outputVideoRelPath,
+      sourceFilePathById: tlSourcePathById
+    }).catch(() => null);
+
     const newVer = await batchRepository.createClipVersion({
       clipId: clip.id,
       versionNumber: nextVersionNumber,
@@ -563,6 +582,7 @@ export const clipService = {
         critiques: evaluation.critiques
       }),
       uploadPlaybookJson: JSON.stringify(playbook),
+      originalityAuditJson: tlOriginality ? JSON.stringify(tlOriginality) : null,
       renderDurationMs: rendered.renderDurationMs
     });
 

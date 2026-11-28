@@ -380,6 +380,8 @@ export async function renderEdlToMp4(params: {
     '48000',
     '-ac',
     '2',
+    '-map_metadata',
+    '-1',
     '-movflags',
     '+faststart',
     'video.mp4'

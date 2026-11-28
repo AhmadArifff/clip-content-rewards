@@ -3,9 +3,9 @@
 **Product:** Clip Content Rewards (`clip-content-rewards`)
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
-**Date:** 2026-11-28
-**Version:** v1.6
-**Status:** Production V2 Active (M0-M21 Verified | M22 Optional Generative B-Roll Logged)
+**Date:** 2026-11-29
+**Version:** v1.7
+**Status:** Production V2 Active (M0-M22 Verified | M23 Optional Generative B-Roll Logged)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -355,7 +355,7 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 
 ---
 
-### Epic 8: AI Multimodal Cinema Director, Precision Subtitle Sync, Multi-Persona Critic Council & Generative B-Roll Roadmap (`M19`-`M22`)
+### Epic 8: AI Multimodal Cinema Director, Precision Subtitle Sync, Multi-Persona Critic Council, Algorithm Autopsy & Generative B-Roll Roadmap (`M19`-`M23`)
 
 #### Story 8.1: Multi-Video Cinema Remix 100% Gratis (Gemini Vision + FFmpeg 8.1.2 Cinema VFX + Edit Model BYOK) (`M19`)
 **As a** kreator konten,
@@ -393,12 +393,24 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [ ] **Given** user berada di Tab **Edit Prompt** (`/clips/:clipId`), **When** user memilih 1-3 peran kritikus (termasuk kombinasi dua kutub seperti *Roger Ebert + Pauline Kael* atau *Matriks Target + Tony Zhou*) dan menekan **`Minta Kritik & Solusi AI`**, **Then** `critic-council.service.ts` membedah klip berdasarkan fakta EDL aktual (beserta contact-sheet visual saat Gemini Vision aktif) dengan *Engine Capability Manifest* dan aturan anti-slop ketat, menghasilkan kritik per peran, sintesis gabungan, dan 1-klik tombol **`Terapkan Solusi ke Kotak Prompt`**.
 - [ ] **Given** user memeriksa atau mengirimkan prompt revisi, **When** `POST /preview-patch` atau `POST /regenerate` berjalan, **Then** `verifyAndDiffEdlPatch()` memvalidasi seluruh `mediaAssetId` & batas durasi terhadap `availableSources[]`, mendukung patch `colorGrade`, `speed`, `transition`, `motion`, & `audio`, menampilkan tabel **Before vs After Diff**, serta memblokir *silent no-op* dengan HTTP `422 PATCH_NO_EFFECTIVE_CHANGE`.
 
-#### Story 8.4: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M22` - Backlog Opsional)
+#### Story 8.4: Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory (`M22` - 100% Gratis)
+**As a** kreator Content Rewards yang mengejar CPM tinggi dari views nyata di TikTok, YouTube Shorts, dan Reels,
+**I want to** mengecek skor originalitas anti-duplikat sebelum upload (Visual dHash + Struktur Edit + Sidik Jari Audio + `-map_metadata -1`, bersifat rekomendasi lembut), melakukan autopsi kenapa video yang sudah tayang views-nya sedikit lewat Screenshot Analytics (pre-fill untuk konfirmasi 2 detik) maupun Bulk CSV YouTube Studio, serta membiarkan AI Director belajar otomatis lewat Rolling Campaign Playbook 70/30 (ambang minimal 3-5 video),
+**So that** setiap batch berikutnya makin tajam meniru pola pemenang CPM tanpa overfitting pada 1 video anomali dan tanpa terkena filter *Unoriginal Content*.
+
+**Priority:** `P0 (V2 Closed-Loop CPM Engine)` | **Milestone:** `M22`
+
+**Acceptance Criteria:**
+- [ ] **Given** sebuah klip selesai dirender FFmpeg (`-map_metadata -1`), **When** `originality-shield.service.ts` berjalan, **Then** sistem menghitung 64-bit Visual dHash Delta + Struktur Edit + Transformasi Audio (`low`/`medium`/`high` risk) beserta saran perbaikan 1-klik ke Edit Prompt tanpa pernah memblokir unduhan MP4.
+- [ ] **Given** user mengunggah Screenshot Analytics di Tab **Autopsi** (`/clips/:clipId`), **When** Gemini Vision selesai mengekstrak metrik, **Then** angka dimasukkan ke Form Manual Cepat (*pre-filled*) untuk diverifikasi 2 detik sebelum disimpan ke `clip_performance_logs` dan menghasilkan Autopsi 4 Pilar yang mengkorelasikan titik drop retensi terhadap `Segmen #N` EDL nyata.
+- [ ] **Given** user mengimpor CSV YouTube Studio di `/campaigns/:id/studio`, **Then** sistem menjalankan **Bulk Upsert** anti-duplikat berdasarkan `externalVideoId`/judul dan memperbarui `CampaignLearningPlaybook` (3 Winning Hooks, 3 Retention Killers, 3 Active Guardrails dengan ambang `>= 3` video serta rasio 70% Eksploitasi / 30% Eksplorasi untuk `edl-director.service.ts`).
+
+#### Story 8.5: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M23` - Backlog Opsional)
 **As a** kreator yang ingin menyisipkan adegan B-Roll generatif baru dari nol (di luar rekaman kamera mentah),
 **I want to** menyambungkan kunci BYOK penyedia video generatif opsional (seperti Seedance via fal.ai / Atlas Cloud atau Google Veo) di `/settings/api-keys`,
 **So that** AI Director dapat menghasilkan klip B-Roll 5 detik berbayar per penggunaan hanya saat diaktifkan eksplisit oleh saya dan menggabungkannya ke timeline `M19`.
 
-**Priority:** `P2 (Optional Paid BYOK Expansion)` | **Milestone:** `M22 (Planned)`
+**Priority:** `P2 (Optional Paid BYOK Expansion)` | **Milestone:** `M23 (Planned)`
 
 ---
 
@@ -558,3 +570,4 @@ Setiap video dihasilkan dan diedit ulang melalui satu kontrak JSON yang divalida
 | `v1.4` | 2026-11-28 | AhmadArifff & AI Architect | M19 AI Multimodal Cinema Director & Multi-Video Remix Engine 100% Gratis (Epic 8): Menambahkan Edit Nama Model BYOK (`gemini-3.5-flash` dll.), Auto-Transcribe sebelum generate, FFmpeg Contact-Sheet Storyboard Indexer untuk Gemini Vision, True Cross-Video Cinema Remix (5 struktur film berbeda), FFmpeg Cinema VFX (`xfade`, `acrossfade`, 5 Color Grading, Speed Ramp, Motion), serta pencatatan roadmap opsional M21 (BYOK Generative Video B-Roll Seedance/Veo/fal.ai). |
 | `v1.5` | 2026-11-28 | AhmadArifff & AI Architect | M20 Precision Subtitle Sync Engine & Smart Anti-Double-Caption Detector (Epic 8 Story 8.2, 100% Gratis): Filter halusinasi tanda baca Whisper, isolasi pengelompokan kata per segmen & jeda hening `>= 0.65s`, kompensasi presisi `speed` + `xfade` melalui `computeEdlSegmentTimeline()`, deteksi 3 lapis subtitle bawaan (FFprobe soft stream + Gemini Vision 1x cached pada contact-sheet + saklar manual UI), skip subtitle per segmen (`auto_skip_embedded`), serta pembersihan tag demografi pada Hook Banner. |
 | `v1.6` | 2026-11-28 | AhmadArifff & AI Architect | M21 HD & YouTube 16:9 Cover Candidate Downloader + Multi-Persona Film Critic Council & Anti-Hallucination Prompt Re-Editor (Epic 8 Story 8.3, 100% Gratis): Unduh kandidat cover Full HD & Thumbnail YouTube `1280x720`, Dewan Kritikus 9 lensa (Umum, Matriks Target, Roger Ebert, Cinema Poetica, Pauline Kael, Shandy Gasella, Cine Crib, Tony Zhou, Mark Kermode) dengan kombinasi 1-3 peran & Engine Capability Manifest anti-slop, plus `EdlPatchSchema.colorGrade`, `verifyAndDiffEdlPatch()`, Dry-Run Preview Patch, dan Zero Silent No-Op Guard (`422`). |
+| `v1.7` | 2026-11-29 | AhmadArifff & AI Architect | M22 Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory (Epic 8 Story 8.4, 100% Gratis): FFmpeg `-map_metadata -1` + 64-bit Visual dHash/Struktur/Audio Anti-Duplicate Shield (soft advisory non-blocking), Screenshot Analytics Pre-Fill -> Konfirmasi 2 Detik -> Autopsi 4 Pilar berkorelasi segmen EDL, Bulk Upsert CSV YouTube Studio, dan Rolling Campaign Playbook (`>=3` sampel kuat + 70% Exploit / 30% Explore) terhubung ke AI Director (`M23` Seedance/Veo opsional). |

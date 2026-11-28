@@ -121,6 +121,7 @@ export const batchRepository = {
     scoreBreakdownJson?: string | null;
     impactCritiqueJson?: string | null;
     uploadPlaybookJson?: string | null;
+    originalityAuditJson?: string | null;
     renderDurationMs?: number | null;
   }) {
     return prisma.clipVersion.create({ data });
@@ -140,6 +141,7 @@ export const batchRepository = {
       scoreBreakdownJson?: string | null;
       impactCritiqueJson?: string | null;
       uploadPlaybookJson?: string | null;
+      originalityAuditJson?: string | null;
       renderDurationMs?: number | null;
     }
   ) {

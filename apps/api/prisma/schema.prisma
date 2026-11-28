@@ -94,10 +94,12 @@ model Campaign {
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  brief       CampaignBrief?
-  mediaAssets MediaAsset[]
-  batches     GenerationBatch[]
+  user             User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brief            CampaignBrief?
+  mediaAssets      MediaAsset[]
+  batches          GenerationBatch[]
+  performanceLogs  ClipPerformanceLog[]
+  learningPlaybook CampaignLearningPlaybook?
 
   @@index([userId, status])
   @@map("campaigns")
@@ -193,9 +195,10 @@ model Clip {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  batch       GenerationBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  versions    ClipVersion[]
-  annotations ClipAnnotation[]
+  batch           GenerationBatch      @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  versions        ClipVersion[]
+  annotations     ClipAnnotation[]
+  performanceLogs ClipPerformanceLog[]
 
   @@index([batchId, status])
   @@index([publishStatus, scheduledAt])
@@ -218,9 +221,10 @@ model ClipVersion {
   viralScoreTotal    Int?     @map("viral_score_total")
   briefCompliance    String?  @map("brief_compliance")
   scoreBreakdownJson String?  @map("score_breakdown_json")
-  impactCritiqueJson String?  @map("impact_critique_json")
-  uploadPlaybookJson String?  @map("upload_playbook_json")
-  renderDurationMs   Int?     @map("render_duration_ms")
+  impactCritiqueJson   String?  @map("impact_critique_json")
+  uploadPlaybookJson   String?  @map("upload_playbook_json")
+  originalityAuditJson String?  @map("originality_audit_json")
+  renderDurationMs     Int?     @map("render_duration_ms")
   createdAt          DateTime @default(now()) @map("created_at")
 
   clip Clip @relation(fields: [clipId], references: [id], onDelete: Cascade)
@@ -331,4 +335,58 @@ model StorageCleanupLog {
 
   @@index([userId, createdAt])
   @@map("storage_cleanup_logs")
+}
+
+model ClipPerformanceLog {
+  id                 String   @id @default(cuid())
+  campaignId         String   @map("campaign_id")
+  clipId             String?  @map("clip_id")
+  clipVersionId      String?  @map("clip_version_id")
+  platform           String
+  externalVideoId    String?  @map("external_video_id")
+  externalTitle      String?  @map("external_title")
+  sourceMethod       String   @default("manual") @map("source_method")
+  snapshotDate       String   @map("snapshot_date")
+  views              Int      @default(0)
+  stayedToWatchPct   Float?   @map("stayed_to_watch_pct")
+  avgViewDurationSec Float?   @map("avg_view_duration_sec")
+  avgPctViewed       Float?   @map("avg_pct_viewed")
+  likes              Int      @default(0)
+  comments           Int      @default(0)
+  shares             Int      @default(0)
+  saves              Int      @default(0)
+  trafficFypPct      Float?   @map("traffic_fyp_pct")
+  topCountryCode     String?  @map("top_country_code")
+  retentionDropSec   Float?   @map("retention_drop_sec")
+  estimatedCpmUsd    Float?   @map("estimated_cpm_usd")
+  verdict            String
+  rootCauseCategory  String   @map("root_cause_category")
+  autopsyJson        String   @map("autopsy_json")
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  clip     Clip?    @relation(fields: [clipId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, platform, externalVideoId])
+  @@index([campaignId, createdAt])
+  @@index([clipId, updatedAt])
+  @@map("clip_performance_logs")
+}
+
+model CampaignLearningPlaybook {
+  id                  String   @id @default(cuid())
+  campaignId          String   @unique @map("campaign_id")
+  totalSamples        Int      @default(0) @map("total_samples")
+  winnerCount         Int      @default(0) @map("winner_count")
+  underperformCount   Int      @default(0) @map("underperform_count")
+  maturityLevel       String   @default("collecting") @map("maturity_level")
+  explorationRatioPct Int      @default(30) @map("exploration_ratio_pct")
+  playbookJson        String   @map("playbook_json")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("campaign_learning_playbooks")
 }

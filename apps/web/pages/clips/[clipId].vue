@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import type {
   EdlDocument,
+  OriginalityAudit,
   PatchChangeItem,
   TargetConfig,
   UploadPlaybook,
@@ -32,13 +33,15 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
-  Trash2
+  Trash2,
+  Activity
 } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import SafeZoneOverlay from '~/components/studio/SafeZoneOverlay.vue';
 import FrameAnnotationOverlay, { type FrameAnnotationPin } from '~/components/studio/FrameAnnotationOverlay.vue';
 import VisualTimelineEditor, { type SourceMediaInfo } from '~/components/studio/VisualTimelineEditor.vue';
 import CriticCouncilPanel from '~/components/studio/CriticCouncilPanel.vue';
+import PerformanceAutopsyPanel from '~/components/studio/PerformanceAutopsyPanel.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useThemeStore } from '~/stores/theme';
 
@@ -67,6 +70,7 @@ interface ClipVersionItem {
   projectedImpact: ViralScoreCritique['projectedImpact'] | null;
   critiques: ViralScoreCritique['critiques'];
   uploadPlaybook: UploadPlaybook | null;
+  originalityAudit: OriginalityAudit | null;
   renderDurationMs: number | null;
   createdAt: string;
 }
@@ -125,7 +129,8 @@ const switchingVersion = ref(false);
 const errorMsg = ref('');
 const noticeMsg = ref('');
 
-const activeTab = ref<'score' | 'playbook' | 'reedit' | 'timeline'>('score');
+const activeTab = ref<'score' | 'playbook' | 'reedit' | 'timeline' | 'autopsy'>('score');
+const auditingOriginality = ref(false);
 const safeZoneMode = ref<'off' | 'tiktok' | 'youtube_shorts'>('off');
 const videoEl = ref<HTMLVideoElement | null>(null);
 const currentTimeSec = ref(0);
@@ -332,7 +337,28 @@ function handleApplyCriticCouncilPrompt(payload: { prompt: string; presetCodes: 
   regenPrompt.value = payload.prompt;
   selectedPresetCodes.value = Array.from(new Set([...selectedPresetCodes.value, ...payload.presetCodes]));
   patchVerification.value = null;
-  noticeMsg.value = 'Solusi Dewan Kritikus sudah dimasukkan ke kotak prompt. Klik "Cek Rencana Patch" untuk memverifikasi perubahan nyata sebelum render.';
+  activeTab.value = 'reedit';
+  noticeMsg.value = 'Solusi sudah dimasukkan ke kotak prompt. Klik "Cek Rencana Patch" untuk memverifikasi perubahan nyata sebelum render.';
+}
+
+async function handleRunOriginalityAudit() {
+  if (!selectedVersion.value) return;
+  auditingOriginality.value = true;
+  errorMsg.value = '';
+  try {
+    const res = await apiRequest<OriginalityAudit>(`/api/clips/${clipId.value}/originality-audit`, {
+      method: 'POST',
+      body: JSON.stringify({ versionId: selectedVersion.value.id })
+    });
+    if (res.data && selectedVersion.value) {
+      selectedVersion.value.originalityAudit = res.data;
+      noticeMsg.value = `Audit Originality Shield v${selectedVersion.value.versionNumber} selesai: Skor ${res.data.originalityScore}/100 (Risiko ${res.data.riskLevel.toUpperCase()}).`;
+    }
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : 'Gagal menjalankan audit anti-duplikat.';
+  } finally {
+    auditingOriginality.value = false;
+  }
 }
 
 function collectSubtitleOverrides(): Array<{ index: number; text: string }> {
@@ -1211,9 +1237,9 @@ onMounted(async () => {
 
         <!-- KOLOM KANAN: 3 Tab Utama (Skor & Kritik | Upload Playbook | Re-Editor Prompt) -->
         <main class="lg:col-span-7 space-y-4 min-w-0">
-          <!-- Bar Tab (4 Tab: Skor | Playbook | Edit Prompt | Timeline Visual) -->
+          <!-- Bar Tab (5 Tab: Skor | Playbook | Edit Prompt | Timeline Visual | Autopsi) -->
           <div
-            class="studio-card p-1.5 grid grid-cols-4 gap-1"
+            class="studio-card p-1.5 grid grid-cols-5 gap-1"
             role="tablist"
             aria-label="Navigasi inspeksi klip"
           >
@@ -1221,12 +1247,12 @@ onMounted(async () => {
               type="button"
               role="tab"
               :aria-selected="activeTab === 'score'"
-              class="min-h-[44px] px-1.5 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
+              class="min-h-[44px] px-1 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
               :style="activeTab === 'score' ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' } : {}"
               @click="activeTab = 'score'"
             >
               <Award class="w-3.5 h-3.5 shrink-0" />
-              <span class="hidden sm:inline">Skor &amp; Kritik</span>
+              <span class="hidden sm:inline">Skor</span>
               <span class="sm:hidden">Skor</span>
             </button>
 
@@ -1234,39 +1260,52 @@ onMounted(async () => {
               type="button"
               role="tab"
               :aria-selected="activeTab === 'playbook'"
-              class="min-h-[44px] px-1.5 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
+              class="min-h-[44px] px-1 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
               :style="activeTab === 'playbook' ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' } : {}"
               @click="activeTab = 'playbook'"
             >
               <Music2 class="w-3.5 h-3.5 shrink-0" />
-              <span class="hidden sm:inline">Upload Playbook</span>
-              <span class="sm:hidden">Playbook</span>
+              <span class="hidden sm:inline">Playbook</span>
+              <span class="sm:hidden">Play</span>
             </button>
 
             <button
               type="button"
               role="tab"
               :aria-selected="activeTab === 'reedit'"
-              class="min-h-[44px] px-1.5 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
+              class="min-h-[44px] px-1 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
               :style="activeTab === 'reedit' ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' } : {}"
               @click="activeTab = 'reedit'"
             >
               <SlidersHorizontal class="w-3.5 h-3.5 shrink-0" />
               <span class="hidden sm:inline">Edit Prompt</span>
-              <span class="sm:hidden">Prompt</span>
+              <span class="sm:hidden">Edit</span>
             </button>
 
             <button
               type="button"
               role="tab"
               :aria-selected="activeTab === 'timeline'"
-              class="min-h-[44px] px-1.5 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
+              class="min-h-[44px] px-1 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
               :style="activeTab === 'timeline' ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' } : {}"
               @click="activeTab = 'timeline'"
             >
               <Film class="w-3.5 h-3.5 shrink-0" />
-              <span class="hidden sm:inline">Timeline Visual</span>
-              <span class="sm:hidden">Timeline</span>
+              <span class="hidden sm:inline">Timeline</span>
+              <span class="sm:hidden">Time</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'autopsy'"
+              class="min-h-[44px] px-1 py-2 rounded text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 transition"
+              :style="activeTab === 'autopsy' ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' } : {}"
+              @click="activeTab = 'autopsy'"
+            >
+              <Activity class="w-3.5 h-3.5 shrink-0" />
+              <span class="hidden sm:inline">Autopsi</span>
+              <span class="sm:hidden">Views</span>
             </button>
           </div>
 
@@ -1326,6 +1365,71 @@ onMounted(async () => {
                     />
                   </div>
                   <p class="text-[11px] studio-muted leading-relaxed">{{ dim.note }}</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Kartu Anti-Duplicate Originality Shield (M22 - Soft Advisory, Tidak Memblokir Ekspor) -->
+            <section class="studio-card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <h3 class="studio-heading text-sm font-bold inline-flex items-center gap-1.5">
+                    <ShieldCheck class="w-4 h-4" style="color: var(--accent-bg);" />
+                    <span>Pre-Upload Anti-Duplicate Originality Shield (Content Rewards)</span>
+                  </h3>
+                  <p class="text-[11px] studio-muted">
+                    Mengukur divergensi Visual dHash (pHash 64-bit), Struktur Edit, &amp; Sidik Jari Audio dibanding video mentah. Bersifat rekomendasi lembut (tidak memblokir unduhan).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="studio-btn-secondary text-xs !min-h-[36px]"
+                  :disabled="auditingOriginality"
+                  @click="handleRunOriginalityAudit"
+                >
+                  <Sparkles class="w-3.5 h-3.5" />
+                  <span>{{ auditingOriginality ? 'Memindai...' : selectedVersion.originalityAudit ? 'Pindai Ulang Shield' : 'Cek Skor Originalitas' }}</span>
+                </button>
+              </div>
+
+              <div v-if="selectedVersion.originalityAudit" class="space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center gap-2 font-mono">
+                  <span
+                    class="px-2.5 py-1 rounded font-extrabold"
+                    :class="
+                      selectedVersion.originalityAudit.riskLevel === 'low'
+                        ? 'studio-badge-ok'
+                        : selectedVersion.originalityAudit.riskLevel === 'medium'
+                          ? 'studio-badge-warn'
+                          : 'studio-badge-err'
+                    "
+                  >
+                    Originalitas {{ selectedVersion.originalityAudit.originalityScore }}/100 (Risiko Duplikat: {{ selectedVersion.originalityAudit.riskLevel.toUpperCase() }})
+                  </span>
+                  <span class="px-2 py-1 rounded text-[11px]" style="background: var(--bg-elevated);">
+                    Visual dHash Delta: {{ selectedVersion.originalityAudit.visualPhashDeltaPct.toFixed(0) }}%
+                  </span>
+                  <span class="px-2 py-1 rounded text-[11px]" style="background: var(--bg-elevated);">
+                    Struktur: {{ selectedVersion.originalityAudit.structuralEditScore }}/100
+                  </span>
+                  <span class="px-2 py-1 rounded text-[11px]" style="background: var(--bg-elevated);">
+                    Audio Unik: {{ selectedVersion.originalityAudit.audioTransformScore }}/100
+                  </span>
+                </div>
+
+                <ul v-if="selectedVersion.originalityAudit.recommendations.length > 0" class="list-disc pl-5 space-y-1 text-[11px] studio-muted">
+                  <li v-for="(rec, rIdx) in selectedVersion.originalityAudit.recommendations" :key="rIdx">{{ rec }}</li>
+                </ul>
+
+                <div v-if="selectedVersion.originalityAudit.suggestedFixPrompt" class="flex justify-end">
+                  <button
+                    type="button"
+                    class="studio-btn-primary text-xs !min-h-[36px]"
+                    @click="handleApplyCriticCouncilPrompt({ prompt: selectedVersion.originalityAudit.suggestedFixPrompt, presetCodes: [] })"
+                  >
+                    <Sparkles class="w-3.5 h-3.5" />
+                    <span>Terapkan Saran Anti-Duplikat ke Edit Prompt</span>
+                  </button>
                 </div>
               </div>
             </section>
@@ -1808,6 +1912,17 @@ onMounted(async () => {
               :current-time-sec="currentTimeSec"
               @seek="seekTo"
               @rendered="onTimelineRendered"
+            />
+          </div>
+
+          <!-- ==================== TAB 5: AUTOPSI PERFORMA PASCA-UPLOAD (M22) ==================== -->
+          <div v-else-if="activeTab === 'autopsy'">
+            <PerformanceAutopsyPanel
+              :clip-id="clip.id"
+              :version-id="selectedVersion.id"
+              :default-platform="clip.targetConfig?.platform ?? 'tiktok'"
+              :default-country-code="clip.targetConfig?.countryCode"
+              @apply-prompt="handleApplyCriticCouncilPrompt"
             />
           </div>
         </main>

@@ -3,10 +3,10 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_V2_M21",
-  "current_sprint": "M21 Completed (HD/YT 16:9 Cover Downloader, Multi-Persona Critic Council & Anti-Hallucination Re-Editor - 100% Gratis)",
-  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional (M0-M21: HD/YT 16:9 Cover Download, Multi-Persona Film Critic Council + Anti-Hallucination Re-Editor, Precision Subtitle Sync, Cinema Multi-Video Remix, & Storage Maintenance) dalam arsitektur Monorepo dengan 3 tema switchable.",
-  "last_updated": "2026-11-28",
+  "status": "COMPLETED_V2_M22",
+  "current_sprint": "M22 Completed (Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory - 100% Gratis)",
+  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional (M0-M22: Closed-Loop Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance) dalam arsitektur Monorepo dengan 3 tema switchable.",
+  "last_updated": "2026-11-29",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -161,15 +161,23 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-28",
       "details": "Menambahkan unduh langsung kandidat cover HD asli & Thumbnail YouTube 16:9 (1280x720 fit-blur-bg) di vision-tracker.service.ts, clip.service.ts, clip.controller.ts, & clips/[clipId].vue; membangun Dewan Kritikus AI 9 peran (general_audience, target_matrix, roger_ebert, cinema_poetica, pauline_kael, shandy_gasella, cine_crib, tony_zhou, mark_kermode) dengan kombinasi 1-3 peran & 4 preset dua kutub di packages/shared, critic-council.service.ts, & CriticCouncilPanel.vue berbasis Engine Capability Manifest anti-slop; meng-upgrade edl-patcher.service.ts (dukungan colorGrade, speed, transition, motion, grounding availableSources[], verifyAndDiffEdlPatch() anti-halusinasi, Dry-Run POST /preview-patch, & Zero Silent No-Op Guard HTTP 422); serta memperbarui PRD.md v1.6, MILESTONE.md, .agents rules/menu-docs V2, & uji integrasi m21.cover-download-and-critic-council.test.ts."
+    },
+    {
+      "id": "M22_POST_UPLOAD_AUTOPSY_ORIGINALITY_SHIELD_AND_70_30_MEMORY",
+      "title": "V2: Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory (100% Gratis)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-29",
+      "details": "Menambahkan model Prisma ClipPerformanceLog, CampaignLearningPlaybook, dan kolom ClipVersion.originalityAuditJson; menambahkan -map_metadata -1 pada FFmpeg renderer + originality-shield.service.ts (64-bit Visual dHash + Struktur Edit + Audio Transform, soft advisory non-blocking); membangun performance-autopsy.service.ts (Screenshot Vision Pre-Fill konfirmasi 2 detik, Autopsi 4 Pilar berkorelasi segmen EDL, RFC-4180 Bulk CSV Upsert YouTube Studio) & campaign-memory.service.ts (Rolling Playbook ambang >=3 sampel + rasio 70/30 Exploit/Explore) terhubung ke edl-director.service.ts & render-queue.worker.ts; membangun PerformanceAutopsyPanel.vue (Tab 5 Autopsi), Kartu Originality Shield di clips/[clipId].vue, & CampaignMemoryPanel.vue di studio.vue; serta memperbarui PRD.md v1.7, MILESTONE.md, menu-doc V2 #15 autopsi-performa-dan-originalitas.md, & uji integrasi m22.autopsy-originality-memory.test.ts."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Push M20 (d0cdc4d) ke main & dev",
-    "Tambahkan unduhan langsung kandidat cover HD (1080x1920) & Thumbnail YouTube 16:9 (1280x720) pada Pemilih Sampul / Cover Terbaik",
-    "Bangun Dewan Kritikus AI 9 peran (Umum, Matriks Target, Roger Ebert, Cinema Poetica, Pauline Kael, Shandy Gasella, Cine Crib, Tony Zhou, Mark Kermode) dengan kombinasi 1-3 peran & Engine Capability Manifest anti-slop",
-    "Upgrade edl-patcher.service.ts: dukungan colorGrade/speed/transition/motion, grounding availableSources[], verifyAndDiffEdlPatch() Before vs After Diff, Dry-Run Preview Patch, & Zero Silent No-Op Guard (422)",
-    "Update PRD.md v1.6 (M21 + M22 Seedance/Veo), MILESTONE.md, .agents rules/menu-docs V2, & uji integrasi m21.cover-download-and-critic-council.test.ts"
+    "Push M21 (e8adb32) ke main & dev",
+    "Tambahkan Prisma ClipPerformanceLog, CampaignLearningPlaybook, & ClipVersion.originalityAuditJson (db:push sukses)",
+    "Tambahkan FFmpeg -map_metadata -1 + originality-shield.service.ts (64-bit Visual dHash + Struktur + Audio, advisory non-blocking)",
+    "Bangun performance-autopsy.service.ts (Screenshot Vision Pre-Fill konfirmasi 2 detik, Autopsi 4 Pilar x segmen EDL, Bulk Upsert CSV YouTube Studio)",
+    "Bangun campaign-memory.service.ts (Rolling Campaign Playbook: 3 Winning Hooks, 3 Retention Killers, 3 Active Guardrails ambang >=3 sampel, rasio 70/30) terinjeksi ke AI Director",
+    "Bangun Tab 5 Autopsi + Kartu Originality Shield di clips/[clipId].vue, Panel Memori 70/30 & Import CSV di studio.vue, menu-doc V2 #15, PRD.md v1.7, MILESTONE.md, & uji m22.autopsy-originality-memory.test.ts"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -184,7 +192,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Minta izin user untuk commit & push M21 (HD/YT Cover Download, Multi-Persona Critic Council & Anti-Hallucination Re-Editor) ke main & dev",
-    "User langsung menguji unduh Cover HD / YT 16:9, bedah Dewan Kritikus AI 1-3 role, & Cek Rencana Patch di http://localhost:3000"
+    "Minta izin user untuk commit & push M22 (Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Campaign Memory) ke main & dev",
+    "User langsung mencoba Originality Shield, Tab Autopsi Performa (Screenshot Pre-Fill / Manual), & Rolling Playbook 70/30 + Import CSV di http://localhost:3000"
   ]
 }
