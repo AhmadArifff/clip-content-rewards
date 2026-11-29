@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_V2_M22",
-  "current_sprint": "M22 Completed (Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory - 100% Gratis)",
-  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional (M0-M22: Closed-Loop Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance) dalam arsitektur Monorepo dengan 3 tema switchable.",
+  "status": "COMPLETED_V2_M23A",
+  "current_sprint": "M23A / Pilar A Completed (Brief Capability Guard, Radar Insight Fitur /capabilities & Phased Pillar Workflow Governance)",
+  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional dengan arsitektur self-evolving (M0-M23A: Brief Capability Guard + Radar Fitur /capabilities, Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance) menuju Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance).",
   "last_updated": "2026-11-29",
   "completed_milestones": [
     {
@@ -168,16 +168,29 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-29",
       "details": "Menambahkan model Prisma ClipPerformanceLog, CampaignLearningPlaybook, dan kolom ClipVersion.originalityAuditJson; menambahkan -map_metadata -1 pada FFmpeg renderer + originality-shield.service.ts (64-bit Visual dHash + Struktur Edit + Audio Transform, soft advisory non-blocking); membangun performance-autopsy.service.ts (Screenshot Vision Pre-Fill konfirmasi 2 detik, Autopsi 4 Pilar berkorelasi segmen EDL, RFC-4180 Bulk CSV Upsert YouTube Studio) & campaign-memory.service.ts (Rolling Playbook ambang >=3 sampel + rasio 70/30 Exploit/Explore) terhubung ke edl-director.service.ts & render-queue.worker.ts; membangun PerformanceAutopsyPanel.vue (Tab 5 Autopsi), Kartu Originality Shield di clips/[clipId].vue, & CampaignMemoryPanel.vue di studio.vue; serta memperbarui PRD.md v1.7, MILESTONE.md, menu-doc V2 #15 autopsi-performa-dan-originalitas.md, & uji integrasi m22.autopsy-originality-memory.test.ts."
+    },
+    {
+      "id": "M23A_BRIEF_CAPABILITY_GUARD_AND_FEATURE_INSIGHT_RADAR",
+      "title": "V2 (Pilar A): Brief Capability Guard, Menu Radar Insight Fitur (/capabilities) & Phased Pillar Workflow Governance",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-29",
+      "details": "Mengkonsolidasikan aturan permanen Phased Pillar Delivery & Post-Test Audit Loop ke AGENTS.md, .agents/rules/01-workflow-discipline.md, PRD.md v1.8, & MILESTONE.md; menambahkan Prisma SystemFeatureInsight & CampaignBrief.capabilityAuditJson; membangun system-capability-registry.ts (membaca indeks nyata .agents/menu-docs/README.md + manifest kapabilitas engine), brief-capability-guard.service.ts (deteksi dwibahasa EN/ID + guard PDF scan/pendek + opsional BYOK AI), capability-insight.service/controller/routes.ts (deduplikasi demandCount per campaign, pelestarian status kurasi, zero dead-link campaignExists, ekspor Blueprint Milestone Markdown); membangun menu sidebar baru /capabilities (3 tema + live badge sync + search + catatan/versi rilis) & BriefCapabilityGuardCard.vue di Studio Campaign; serta menu-doc V2 #16 radar-kapabilitas-fitur.md & 4/4 Vitest m23a."
     }
   ],
-  "in_progress_milestones": [],
+  "in_progress_milestones": [
+    {
+      "id": "M23B_MUSIC_LIVE_PERFORMANCE_AND_PAYOUT_GATE",
+      "title": "V2 (Pilar B - Menunggu Approval M23A): Paket Adaptasi Brief Musik Live Performance & Payout Qualification Gate",
+      "status": "PLANNED_NEXT"
+    }
+  ],
   "recent_changes_summary": [
-    "Push M21 (e8adb32) ke main & dev",
-    "Tambahkan Prisma ClipPerformanceLog, CampaignLearningPlaybook, & ClipVersion.originalityAuditJson (db:push sukses)",
-    "Tambahkan FFmpeg -map_metadata -1 + originality-shield.service.ts (64-bit Visual dHash + Struktur + Audio, advisory non-blocking)",
-    "Bangun performance-autopsy.service.ts (Screenshot Vision Pre-Fill konfirmasi 2 detik, Autopsi 4 Pilar x segmen EDL, Bulk Upsert CSV YouTube Studio)",
-    "Bangun campaign-memory.service.ts (Rolling Campaign Playbook: 3 Winning Hooks, 3 Retention Killers, 3 Active Guardrails ambang >=3 sampel, rasio 70/30) terinjeksi ke AI Director",
-    "Bangun Tab 5 Autopsi + Kartu Originality Shield di clips/[clipId].vue, Panel Memori 70/30 & Import CSV di studio.vue, menu-doc V2 #15, PRD.md v1.7, MILESTONE.md, & uji m22.autopsy-originality-memory.test.ts"
+    "Push M22 (a0c5202) ke main & dev",
+    "Tetapkan permanen Phased Pillar Delivery & Post-Test Audit Loop di AGENTS.md, 01-workflow-discipline.md, PRD.md v1.8, & MILESTONE.md",
+    "Tambahkan Prisma SystemFeatureInsight & CampaignBrief.capabilityAuditJson (db:push sukses)",
+    "Bangun system-capability-registry.ts + brief-capability-guard.service.ts + capability-insight.service/controller/routes.ts",
+    "Bangun halaman menu /capabilities (3 tema) + BriefCapabilityGuardCard.vue + live sidebar badge sync",
+    "Self-Audit & Fix 5 edge-case M23A (PDF scan/pendek anti-100%, deteksi EN+ID, anti-dead-link campaign terhapus, live sidebar event sync, search & inline catatan/versi rilis)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -192,7 +205,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Minta izin user untuk commit & push M22 (Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Campaign Memory) ke main & dev",
-    "User langsung mencoba Originality Shield, Tab Autopsi Performa (Screenshot Pre-Fill / Manual), & Rolling Playbook 70/30 + Import CSV di http://localhost:3000"
+    "Minta review & approval eksplisit user atas Pilar A (M23A: Brief Capability Guard + Menu /capabilities + Self-Audit Edge-Cases)",
+    "Setelah disetujui user -> commit & push M23A ke main & dev -> lanjut Review & Eksekusi Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance & Payout Qualification Gate)"
   ]
 }

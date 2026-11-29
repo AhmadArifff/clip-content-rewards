@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { Clapperboard, Activity, CalendarDays, Palette, HardDrive, KeyRound, SlidersHorizontal, LogOut, Cpu } from 'lucide-vue-next';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Clapperboard, Activity, CalendarDays, Palette, Radar, HardDrive, KeyRound, SlidersHorizontal, LogOut, Cpu } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 import { useAuthStore } from '~/stores/auth';
 import { useThemeStore } from '~/stores/theme';
@@ -20,11 +20,23 @@ const maintenanceAlerts = ref<{ criticalCount: number; warningCount: number; tot
   totalAlerts: 0
 });
 
+const capabilityAlerts = ref<{ criticalCount: number; openDiscoveredCount: number }>({
+  criticalCount: 0,
+  openDiscoveredCount: 0
+});
+
 const navItems = computed(() => [
   { to: '/campaigns', label: copy.value.navCampaigns, icon: Clapperboard, badge: 0, badgeCritical: false },
   { to: '/pacing', label: copy.value.navPacing, icon: Activity, badge: 0, badgeCritical: false },
   { to: '/calendar', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false },
   { to: '/brand-kits', label: copy.value.navBrandKits, icon: Palette, badge: 0, badgeCritical: false },
+  {
+    to: '/capabilities',
+    label: copy.value.navCapabilities,
+    icon: Radar,
+    badge: capabilityAlerts.value.openDiscoveredCount,
+    badgeCritical: capabilityAlerts.value.criticalCount > 0
+  },
   {
     to: '/maintenance',
     label: copy.value.navMaintenance,
@@ -36,18 +48,45 @@ const navItems = computed(() => [
   { to: '/settings/presets', label: copy.value.navPresets, icon: SlidersHorizontal, badge: 0, badgeCritical: false }
 ]);
 
-onMounted(async () => {
+async function refreshCapabilityAlerts() {
   if (!auth.user) return;
   try {
-    const res = await apiRequest<{ criticalCount: number; warningCount: number; totalAlerts: number }>(
-      '/api/maintenance/alert-summary'
+    const capRes = await apiRequest<{ criticalCount: number; openDiscoveredCount: number }>(
+      '/api/capabilities/alert-summary'
     );
-    if (res.data) {
-      maintenanceAlerts.value = res.data;
+    if (capRes?.data) {
+      capabilityAlerts.value = capRes.data;
     }
   } catch {
     // Abaikan agar navigasi utama tidak pernah terganggu
   }
+}
+
+onMounted(async () => {
+  if (!auth.user) return;
+  window.addEventListener('clipstudio:capabilities-updated', refreshCapabilityAlerts);
+  try {
+    const [maintRes, capRes] = await Promise.all([
+      apiRequest<{ criticalCount: number; warningCount: number; totalAlerts: number }>(
+        '/api/maintenance/alert-summary'
+      ).catch(() => null),
+      apiRequest<{ criticalCount: number; openDiscoveredCount: number }>(
+        '/api/capabilities/alert-summary'
+      ).catch(() => null)
+    ]);
+    if (maintRes?.data) {
+      maintenanceAlerts.value = maintRes.data;
+    }
+    if (capRes?.data) {
+      capabilityAlerts.value = capRes.data;
+    }
+  } catch {
+    // Abaikan agar navigasi utama tidak pernah terganggu
+  }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('clipstudio:capabilities-updated', refreshCapabilityAlerts);
 });
 
 async function handleLogout() {

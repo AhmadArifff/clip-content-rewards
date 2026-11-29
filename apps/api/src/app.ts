@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { batchRouter } from './routes/batch.routes.js';
 import { calendarRouter } from './routes/calendar.routes.js';
 import { campaignRouter } from './routes/campaign.routes.js';
+import { capabilityRouter } from './routes/capability.routes.js';
 import { clipRouter } from './routes/clip.routes.js';
 import { exportRouter } from './routes/export.routes.js';
 import { m15Router } from './routes/m15.routes.js';
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/api-keys', apiKeyRouter);
   app.use('/api/campaigns', campaignRouter);
+  app.use('/api', capabilityRouter);
   app.use('/api', mediaRouter);
   app.use('/api', batchRouter);
   app.use('/api', calendarRouter);

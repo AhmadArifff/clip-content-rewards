@@ -10,9 +10,12 @@ export interface ThemeCopyDeck {
   navPacing: string;
   navCalendar: string;
   navBrandKits: string;
+  navCapabilities: string;
   navMaintenance: string;
   navApiKeys: string;
   navPresets: string;
+  capabilitiesTitle: string;
+  capabilitiesSubtitle: string;
   pacingTitle: string;
   pacingSubtitle: string;
   calendarTitle: string;
@@ -47,9 +50,12 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navPacing: 'Ritme Referensi',
     navCalendar: 'Kalender & Excel',
     navBrandKits: 'Brand Kit',
+    navCapabilities: 'Radar Fitur',
     navMaintenance: 'Maintenance Disk',
     navApiKeys: 'Brankas API & Mesin',
     navPresets: 'Preset Parameter',
+    capabilitiesTitle: 'Radar Kapabilitas Sistem & Backlog Insight Fitur',
+    capabilitiesSubtitle: 'Pantau kesesuaian dokumentasi fitur lokal terhadap brief campaign baru, kelola prioritas celah fitur lintas campaign, dan ekspor blueprint upgrade versi berikutnya.',
     pacingTitle: 'Telemetri & Kloning Ritme Referensi',
     pacingSubtitle: 'Ekstrak pola panjang shot, frekuensi cut per menit, dan tempo BPM dari video viral referensi tanpa menyalin cuplikan aslinya.',
     calendarTitle: 'Kalender Publikasi & Laporan Excel',
@@ -82,9 +88,12 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navPacing: 'Pola Ritme',
     navCalendar: 'Jadwal & Laporan',
     navBrandKits: 'Kit Identitas',
+    navCapabilities: 'Radar Kapabilitas',
     navMaintenance: 'Arsip & Retensi',
     navApiKeys: 'Koneksi AI & Studio',
     navPresets: 'Pustaka Preset',
+    capabilitiesTitle: 'Radar Kapabilitas & Peta Evolusi Fitur Studio',
+    capabilitiesSubtitle: 'Tinjau persyaratan brief yang sudah terakomodir maupun yang masih perlu pengembangan fitur baru agar studio selalu selaras dengan tuntutan campaign terbaru.',
     pacingTitle: 'Arsip Pola Ritme & Tempo Video Referensi',
     pacingSubtitle: 'Pelajari struktur potongan dan kurva energi tayangan referensi untuk diterapkan ulang secara etis pada materi campaign Anda.',
     calendarTitle: 'Kalender Redaksi & Rekap Laporan Excel',
@@ -117,9 +126,12 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navPacing: 'Kloning Ritme',
     navCalendar: 'Kalender Upload',
     navBrandKits: 'Kit Brand',
+    navCapabilities: 'Radar Fitur',
     navMaintenance: 'Bersih-Bersih Disk',
     navApiKeys: 'Otak AI & Mesin',
     navPresets: 'Chip Preset Cepat',
+    capabilitiesTitle: 'Radar Kapabilitas & Wishlist Upgrade Fitur',
+    capabilitiesSubtitle: 'Setiap celah fitur yang terdeteksi saat upload brief otomatis masuk ke sini. Cek mana yang paling banyak diminta campaign lalu ekspor jadi blueprint versi berikutnya!',
     pacingTitle: 'Kloning Ritme Video Viral (Style-Only)',
     pacingSubtitle: 'Unggah 1 video viral referensi, ekstrak ketukan cut & BPM-nya dalam hitungan detik, lalu tempelkan ke video campaign kamu!',
     calendarTitle: 'Kalender Upload & Ekspor Excel 1-Klik',

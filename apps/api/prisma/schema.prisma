@@ -19,9 +19,10 @@ model User {
   apiKeys        ApiKey[]
   targetProfiles TargetProfile[]
   campaigns      Campaign[]
-  pacingProfiles ReferencePacingProfile[]
-  brandKits      BrandAssetKit[]
-  cleanupLogs    StorageCleanupLog[]
+  pacingProfiles  ReferencePacingProfile[]
+  brandKits       BrandAssetKit[]
+  cleanupLogs     StorageCleanupLog[]
+  featureInsights SystemFeatureInsight[]
 
   @@map("users")
 }
@@ -111,9 +112,10 @@ model CampaignBrief {
   sourceType         String   @map("source_type")
   originalFilename   String?  @map("original_filename")
   storedFilePath     String?  @map("stored_file_path")
-  rawText            String   @map("raw_text")
-  parsedRulebookJson String   @map("parsed_rulebook_json")
-  confirmedByUser    Boolean  @default(false) @map("confirmed_by_user")
+  rawText             String   @map("raw_text")
+  parsedRulebookJson  String   @map("parsed_rulebook_json")
+  capabilityAuditJson String?  @map("capability_audit_json")
+  confirmedByUser     Boolean  @default(false) @map("confirmed_by_user")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
@@ -389,4 +391,33 @@ model CampaignLearningPlaybook {
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
   @@map("campaign_learning_playbooks")
+}
+
+model SystemFeatureInsight {
+  id                  String   @id @default(cuid())
+  userId              String   @map("user_id")
+  capabilityKey       String   @map("capability_key")
+  title               String
+  category            String   @default("workflow")
+  severity            String   @default("high")
+  status              String   @default("discovered")
+  gapSummary          String   @map("gap_summary")
+  proposedSolution    String   @map("proposed_solution")
+  sourceCampaignsJson String   @default("[]") @map("source_campaigns_json")
+  sampleExcerptsJson  String   @default("[]") @map("sample_excerpts_json")
+  demandCount         Int      @default(1) @map("demand_count")
+  targetMilestone     String?  @map("target_milestone")
+  shippedVersion      String?  @map("shipped_version")
+  userNotes           String?  @map("user_notes")
+  isManual            Boolean  @default(false) @map("is_manual")
+  lastDetectedAt      DateTime @default(now()) @map("last_detected_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, capabilityKey])
+  @@index([userId, status, severity])
+  @@index([userId, demandCount])
+  @@map("system_feature_insights")
 }

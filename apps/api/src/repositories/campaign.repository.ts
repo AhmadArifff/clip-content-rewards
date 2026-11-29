@@ -44,7 +44,7 @@ export const campaignRepository = {
   findOwnership(id: string, userId: string) {
     return prisma.campaign.findFirst({
       where: { id, userId },
-      select: { id: true, userId: true, status: true }
+      select: { id: true, userId: true, title: true, status: true }
     });
   },
 
@@ -84,6 +84,7 @@ export const campaignRepository = {
     storedFilePath: string | null;
     rawText: string;
     parsedRulebookJson: string;
+    capabilityAuditJson?: string | null;
     confirmedByUser: boolean;
   }) {
     return prisma.campaignBrief.upsert({
@@ -94,9 +95,17 @@ export const campaignRepository = {
         storedFilePath: data.storedFilePath,
         rawText: data.rawText,
         parsedRulebookJson: data.parsedRulebookJson,
+        ...(data.capabilityAuditJson !== undefined ? { capabilityAuditJson: data.capabilityAuditJson } : {}),
         confirmedByUser: data.confirmedByUser
       },
       create: data
+    });
+  },
+
+  updateBriefCapabilityAudit(campaignId: string, capabilityAuditJson: string) {
+    return prisma.campaignBrief.update({
+      where: { campaignId },
+      data: { capabilityAuditJson }
     });
   },
 

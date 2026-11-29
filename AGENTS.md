@@ -36,18 +36,21 @@
 10. **DILARANG Men-skip Dokumentasi Menu Standar V2 & Session State**: Sebuah milestone/modul belum berstatus `DONE` sebelum `.agents/menu-docs/` (10 Bagian Standar V2) dibuat/diperbarui secara *additive*, `.agents/02-session-state/active-session.json` diperbarui, dan lulus verifikasi QA.
 11. **WAJIB Protokol Docs-First Retrieval**: Sebelum mengedit atau mengaudit modul yang sudah ada, baca `.agents/menu-docs/<kategori>/<modul>.md` terlebih dahulu sebelum melakukan pencarian luas di codebase.
 12. **DILARANG Menjalankan Playwright Otomatis atau `git push` Tanpa Izin Eksplisit**: Pengujian browser Playwright dan push Git ke remote hanya dieksekusi setelah disetujui/diminta pengguna.
+13. **WAJIB Pengiriman Bertahap Per-Pilar + Audit Pasca-Testing + Approval Gate**: Untuk pengembangan fitur multi-pilar, wajib kerjakan bertahap per pilar (`Pilar A` -> `Pilar B` -> dst.). Setiap pilar wajib melalui: (a) Review Task + izin user sebelum koding, (b) implementasi & testing otomatis, (c) **Self-Audit Gap/Edge-Case & Review Before vs After** lalu perbaiki langsung bila ada celah sebelum diserahkan, dan (d) **STOP & tunggu review + approval eksplisit user** sebelum `git push` dan sebelum berpindah ke pilar berikutnya.
 
 ---
 
-## 3. Alur Kerja Wajib Setiap Task Baru
+## 3. Alur Kerja Wajib Setiap Task Baru (Phased Pillar Workflow)
 
 ```text
-Permintaan Fitur / Fix
+Permintaan Fitur / Fix (Pecah per Pilar bila besar: Pilar A -> Pilar B)
   -> [1] Baca active-session.json + menu-docs terkait (Docs-First)
   -> [2] Sajikan Review Task (8 Pilar + Before vs After + Gap Audit) -> STOP & Tunggu "Setuju"
-  -> [3] Implementasi Modular (Backend + Frontend + Worker)
-  -> [4] Verifikasi QA (Unit/Integration/FFmpeg Probe + Anti-Slop Delivery Gate)
-  -> [5] Update menu-docs V2 + active-session.json + bug-cases.md + sync-docs.js
+  -> [3] Implementasi Modular 1 Pilar (Backend + Frontend + Worker)
+  -> [4] Testing Otomatis + Self-Audit Edge-Case & Optimasi (Perbaiki celah yang ditemukan -> Re-test 100%)
+  -> [5] Update .agents/menu-docs V2 + PRD.md + MILESTONE.md + active-session.json + sync-docs.js
+  -> [6] Sajikan Laporan Review Before vs After + Hasil Audit ke User -> STOP & Tunggu Approval
+  -> [7] Setelah Disetujui User -> Commit & Push GitHub (main & dev) -> Lanjut Review Pilar Berikutnya
 ```
 
 ---

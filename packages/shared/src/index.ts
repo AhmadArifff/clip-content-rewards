@@ -907,6 +907,109 @@ export const MaintenanceDeleteRawAssetsInputSchema = z.object({
 });
 export type MaintenanceDeleteRawAssetsInput = z.infer<typeof MaintenanceDeleteRawAssetsInputSchema>;
 
+// =========================================================================
+// M23A: Brief Capability Guard & Self-Evolving Feature Insight Radar
+// =========================================================================
+export const CapabilityStatusSchema = z.enum(['supported', 'partial', 'gap']);
+export type CapabilityStatus = z.infer<typeof CapabilityStatusSchema>;
+
+export const CapabilityCategorySchema = z.enum([
+  'platform',
+  'audio',
+  'subtitle',
+  'visual',
+  'payout',
+  'ingestion',
+  'workflow'
+]);
+export type CapabilityCategory = z.infer<typeof CapabilityCategorySchema>;
+
+export const InsightSeveritySchema = z.enum(['critical', 'high', 'medium', 'low']);
+export type InsightSeverity = z.infer<typeof InsightSeveritySchema>;
+
+export const InsightLifecycleStatusSchema = z.enum([
+  'discovered',
+  'planned',
+  'in_progress',
+  'shipped',
+  'wont_do'
+]);
+export type InsightLifecycleStatus = z.infer<typeof InsightLifecycleStatusSchema>;
+
+export const BriefContentCategorySchema = z.enum([
+  'general',
+  'music_live_performance',
+  'podcast_talking',
+  'gaming',
+  'product_ugc',
+  'cinema_trailer'
+]);
+export type BriefContentCategory = z.infer<typeof BriefContentCategorySchema>;
+
+export const BriefCapabilityFindingSchema = z.object({
+  capabilityKey: z.string().min(2).max(80),
+  requirementTitle: z.string().min(2).max(160),
+  category: CapabilityCategorySchema,
+  status: CapabilityStatusSchema,
+  severity: InsightSeveritySchema,
+  briefEvidence: z.string().max(260).default(''),
+  matchedSystemModule: z.string().max(120).nullable().default(null),
+  systemFact: z.string().min(2).max(360),
+  payoutRiskNote: z.string().max(280).default(''),
+  proposedUpgrade: z.string().max(360).default('')
+});
+export type BriefCapabilityFinding = z.infer<typeof BriefCapabilityFindingSchema>;
+
+export const BriefCapabilityAuditSchema = z.object({
+  systemVersion: z.string().min(2).max(40),
+  docsIndexedCount: z.number().int().min(0),
+  detectedCategory: BriefContentCategorySchema.default('general'),
+  readinessScore: z.number().int().min(0).max(100),
+  readinessVerdict: z.enum(['ready', 'ready_with_caution', 'needs_upgrade']),
+  supportedCount: z.number().int().min(0),
+  partialCount: z.number().int().min(0),
+  gapCount: z.number().int().min(0),
+  summary: z.string().min(2).max(600),
+  criticalPayoutWarnings: z.array(z.string().max(260)).max(6).default([]),
+  findings: z.array(BriefCapabilityFindingSchema).max(20),
+  analysisMode: z.enum(['hybrid_ai_docs', 'deterministic_docs']),
+  auditedAt: z.string().min(8)
+});
+export type BriefCapabilityAudit = z.infer<typeof BriefCapabilityAuditSchema>;
+
+export const InsightSourceCampaignSchema = z.object({
+  campaignId: z.string().min(1),
+  campaignTitle: z.string().min(1),
+  detectedAt: z.string().min(8)
+});
+export type InsightSourceCampaign = z.infer<typeof InsightSourceCampaignSchema>;
+
+export const CreateFeatureInsightInputSchema = z.object({
+  capabilityKey: z.string().trim().min(2).max(80).optional(),
+  title: z.string().trim().min(3).max(160),
+  category: CapabilityCategorySchema.default('workflow'),
+  severity: InsightSeveritySchema.default('high'),
+  status: InsightLifecycleStatusSchema.default('discovered'),
+  gapSummary: z.string().trim().min(5).max(500),
+  proposedSolution: z.string().trim().min(5).max(600),
+  targetMilestone: z.string().trim().max(40).nullable().optional(),
+  userNotes: z.string().trim().max(500).nullable().optional()
+});
+export type CreateFeatureInsightInput = z.infer<typeof CreateFeatureInsightInputSchema>;
+
+export const UpdateFeatureInsightInputSchema = z.object({
+  title: z.string().trim().min(3).max(160).optional(),
+  category: CapabilityCategorySchema.optional(),
+  severity: InsightSeveritySchema.optional(),
+  status: InsightLifecycleStatusSchema.optional(),
+  gapSummary: z.string().trim().min(5).max(500).optional(),
+  proposedSolution: z.string().trim().min(5).max(600).optional(),
+  targetMilestone: z.string().trim().max(40).nullable().optional(),
+  shippedVersion: z.string().trim().max(40).nullable().optional(),
+  userNotes: z.string().trim().max(500).nullable().optional()
+});
+export type UpdateFeatureInsightInput = z.infer<typeof UpdateFeatureInsightInputSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

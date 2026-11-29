@@ -79,5 +79,14 @@ export const campaignController = {
     } catch (err) {
       next(err);
     }
+  },
+
+  async auditBriefCapabilities(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await campaignService.reAuditBriefCapabilities(req.user!.sub, String(req.params.id));
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
   }
 };

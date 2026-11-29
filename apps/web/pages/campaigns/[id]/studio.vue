@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import type {
   AudioDiagnostic,
+  BriefCapabilityAudit,
   BriefRulebook,
   MediaAssetType,
   PlatformTarget,
@@ -25,6 +26,7 @@ import {
 import StudioShell from '~/components/layout/StudioShell.vue';
 import TargetGeneratorPanel from '~/components/studio/TargetGeneratorPanel.vue';
 import CampaignMemoryPanel from '~/components/studio/CampaignMemoryPanel.vue';
+import BriefCapabilityGuardCard from '~/components/studio/BriefCapabilityGuardCard.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useChunkedUploader } from '~/composables/useChunkedUploader';
 import { useThemeStore } from '~/stores/theme';
@@ -60,6 +62,7 @@ interface CampaignDetail {
     originalFilename: string | null;
     rawText: string;
     rulebook: BriefRulebook | null;
+    capabilityAudit: BriefCapabilityAudit | null;
     confirmedByUser: boolean;
   } | null;
   mediaAssets: MediaAssetItem[];
@@ -181,11 +184,16 @@ async function handleParseBrief() {
       throw new Error(payload.error?.message || 'Gagal mengekstrak brief.');
     }
 
+    const syncedCount = Number(payload.data.insightsSyncedCount ?? 0);
+    const guardSuffix = syncedCount > 0
+      ? ` Perisai Kapabilitas mencatat ${syncedCount} temuan penyesuaian ke menu Radar Fitur.`
+      : '';
     notice.value = {
       type: payload.data.isLikelyScannedPdf ? 'warn' : 'ok',
-      text: payload.data.note || 'Aturan brief berhasil diekstrak.'
+      text: `${payload.data.note || 'Aturan brief berhasil diekstrak.'}${guardSuffix}`
     };
     selectedBriefFile.value = null;
+    window.dispatchEvent(new CustomEvent('clipstudio:capabilities-updated'));
     await fetchDetail();
   } catch (err) {
     notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal mengekstrak dokumen brief.' };
@@ -470,6 +478,24 @@ onMounted(fetchDetail);
               <span>{{ savingRulebook ? 'Menyimpan...' : 'Konfirmasi Aturan Brief' }}</span>
             </button>
           </form>
+
+          <BriefCapabilityGuardCard
+            v-if="detail.brief"
+            :campaign-id="campaignId"
+            :audit="detail.brief.capabilityAudit"
+            :has-brief="Boolean(detail.brief)"
+            @updated="
+              (ev) => {
+                if (detail?.brief) {
+                  detail.brief.capabilityAudit = ev.audit;
+                }
+                notice = {
+                  type: ev.audit.readinessVerdict === 'needs_upgrade' ? 'warn' : 'ok',
+                  text: `Audit kapabilitas selesai (${ev.audit.readinessScore}%). ${ev.insightsSyncedCount} poin disinkronkan ke Radar Fitur.`
+                };
+              }
+            "
+          />
         </section>
 
         <!-- ===============================================================

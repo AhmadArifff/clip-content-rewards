@@ -4,7 +4,7 @@
 
 ---
 
-## Peta Modul Terencana (M4 - M22)
+## Peta Modul Terencana (M4 - M23A)
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -23,6 +23,7 @@
 | **13** | **03-studio** | Frame-by-Frame Visual Annotation & Brand Asset Kit Reusable | `/brand-kits` | `M15 (V2)` | `Done` | [`03-studio/anotasi-frame-dan-brand-kit.md`](./03-studio/anotasi-frame-dan-brand-kit.md) |
 | **14** | **04-export** | Storage Maintenance, Lifecycle Retention & Content Hygiene Center | `/maintenance` | `M18 (V2)` | `Done` | [`04-export/maintenance-dan-retensi.md`](./04-export/maintenance-dan-retensi.md) |
 | **15** | **03-studio** | Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Memory | `/clips/:clipId` | `M22 (V2)` | `Done` | [`03-studio/autopsi-performa-dan-originalitas.md`](./03-studio/autopsi-performa-dan-originalitas.md) |
+| **16** | **01-pengaturan** | Brief Capability Guard & Radar Kapabilitas Fitur Self-Evolving | `/capabilities` | `M23A (V2)` | `Done` | [`01-pengaturan/radar-kapabilitas-fitur.md`](./01-pengaturan/radar-kapabilitas-fitur.md) |
 
 ---
 

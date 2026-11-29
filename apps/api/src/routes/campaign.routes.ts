@@ -19,3 +19,4 @@ campaignRouter.delete('/:id', campaignController.remove);
 
 campaignRouter.post('/:id/brief/upload', briefUpload.single('file'), campaignController.uploadBrief);
 campaignRouter.patch('/:id/brief', campaignController.updateBrief);
+campaignRouter.post('/:id/brief/audit-capabilities', campaignController.auditBriefCapabilities);

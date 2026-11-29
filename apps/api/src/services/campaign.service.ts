@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BriefRulebook, CreateCampaignInput, PlatformTarget, ServiceResult } from '@clip/shared';
+import type { BriefCapabilityAudit, BriefRulebook, CreateCampaignInput, PlatformTarget, ServiceResult } from '@clip/shared';
 import { resolveSafeStoragePath } from '../config/storage.js';
 import { campaignRepository } from '../repositories/campaign.repository.js';
+import { auditBriefCapabilities } from './ai/brief-capability-guard.service.js';
 import { extractRawTextFromBriefFile, parseBriefTextToRulebook } from './brief-parser.service.js';
+import { capabilityInsightService } from './capability-insight.service.js';
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
@@ -77,14 +79,15 @@ export const campaignService = {
         updatedAt: row.updatedAt,
         brief: row.brief
           ? {
-              id: row.brief.id,
-              sourceType: row.brief.sourceType,
-              originalFilename: row.brief.originalFilename,
-              rawText: row.brief.rawText,
-              rulebook: safeJsonParse<BriefRulebook | null>(row.brief.parsedRulebookJson, null),
-              confirmedByUser: row.brief.confirmedByUser,
-              updatedAt: row.brief.updatedAt
-            }
+            id: row.brief.id,
+            sourceType: row.brief.sourceType,
+            originalFilename: row.brief.originalFilename,
+            rawText: row.brief.rawText,
+            rulebook: safeJsonParse<BriefRulebook | null>(row.brief.parsedRulebookJson, null),
+            capabilityAudit: safeJsonParse<BriefCapabilityAudit | null>(row.brief.capabilityAuditJson, null),
+            confirmedByUser: row.brief.confirmedByUser,
+            updatedAt: row.brief.updatedAt
+          }
           : null,
         mediaAssets: row.mediaAssets.map((m) => ({
           id: m.id,
@@ -244,6 +247,13 @@ export const campaignService = {
     }
 
     const parsed = await parseBriefTextToRulebook({ userId, rawText });
+    const capabilityAudit = await auditBriefCapabilities({
+      userId,
+      rawText,
+      rulebook: parsed.rulebook,
+      isLikelyScannedPdf
+    });
+
     const saved = await campaignRepository.upsertBrief({
       campaignId,
       sourceType,
@@ -251,8 +261,20 @@ export const campaignService = {
       storedFilePath: storedRelativePath,
       rawText,
       parsedRulebookJson: JSON.stringify(parsed.rulebook),
+      capabilityAuditJson: JSON.stringify(capabilityAudit),
       confirmedByUser: false
     });
+
+    // Hindari mengisi backlog dengan noise jika teks brief pendek bukan PDF scan nyata
+    const shouldSyncInsights = isLikelyScannedPdf || rawText.trim().length >= 25;
+    const insightSync = shouldSyncInsights
+      ? await capabilityInsightService.syncAuditInsightsForCampaign({
+        userId,
+        campaignId,
+        campaignTitle: owned.title,
+        audit: capabilityAudit
+      })
+      : { syncedCount: 0, newInsightsCount: 0 };
 
     return {
       ok: true,
@@ -262,12 +284,61 @@ export const campaignService = {
         originalFilename: saved.originalFilename,
         rawText: saved.rawText,
         rulebook: parsed.rulebook,
+        capabilityAudit,
+        insightsSyncedCount: insightSync.syncedCount,
+        newInsightsCount: insightSync.newInsightsCount,
         confirmedByUser: saved.confirmedByUser,
         extractionMode: parsed.extractionMode,
         isLikelyScannedPdf,
         note: isLikelyScannedPdf
           ? 'PDF ini tampak seperti hasil scan gambar (teks kosong). Tempel teks brief atau lengkapi poin aturan secara manual di bawah.'
           : parsed.note
+      }
+    };
+  },
+
+  async reAuditBriefCapabilities(userId: string, campaignId: string): Promise<ServiceResult<unknown>> {
+    const owned = await campaignRepository.findOwnership(campaignId, userId);
+    if (!owned) {
+      return {
+        ok: false,
+        code: 'CAMPAIGN_NOT_FOUND',
+        message: 'Campaign tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const existing = await campaignRepository.findBrief(campaignId);
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'BRIEF_NOT_FOUND',
+        message: 'Unggah atau tempel teks brief terlebih dahulu sebelum memindai kesiapan kapabilitas.',
+        statusCode: 400
+      };
+    }
+
+    const rulebook = safeJsonParse<BriefRulebook | null>(existing.parsedRulebookJson, null);
+    const capabilityAudit = await auditBriefCapabilities({
+      userId,
+      rawText: existing.rawText,
+      rulebook
+    });
+
+    await campaignRepository.updateBriefCapabilityAudit(campaignId, JSON.stringify(capabilityAudit));
+    const insightSync = await capabilityInsightService.syncAuditInsightsForCampaign({
+      userId,
+      campaignId,
+      campaignTitle: owned.title,
+      audit: capabilityAudit
+    });
+
+    return {
+      ok: true,
+      data: {
+        capabilityAudit,
+        insightsSyncedCount: insightSync.syncedCount,
+        newInsightsCount: insightSync.newInsightsCount
       }
     };
   },

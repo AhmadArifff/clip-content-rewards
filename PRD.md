@@ -4,8 +4,8 @@
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
 **Date:** 2026-11-29
-**Version:** v1.7
-**Status:** Production V2 Active (M0-M22 Verified | M23 Optional Generative B-Roll Logged)
+**Version:** v1.8
+**Status:** Production V2 Active (M0-M22 Verified | M23A Capability Guard & Radar Active | M23B Music Live Performance Planned)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -405,12 +405,31 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [ ] **Given** user mengunggah Screenshot Analytics di Tab **Autopsi** (`/clips/:clipId`), **When** Gemini Vision selesai mengekstrak metrik, **Then** angka dimasukkan ke Form Manual Cepat (*pre-filled*) untuk diverifikasi 2 detik sebelum disimpan ke `clip_performance_logs` dan menghasilkan Autopsi 4 Pilar yang mengkorelasikan titik drop retensi terhadap `Segmen #N` EDL nyata.
 - [ ] **Given** user mengimpor CSV YouTube Studio di `/campaigns/:id/studio`, **Then** sistem menjalankan **Bulk Upsert** anti-duplikat berdasarkan `externalVideoId`/judul dan memperbarui `CampaignLearningPlaybook` (3 Winning Hooks, 3 Retention Killers, 3 Active Guardrails dengan ambang `>= 3` video serta rasio 70% Eksploitasi / 30% Eksplorasi untuk `edl-director.service.ts`).
 
-#### Story 8.5: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M23` - Backlog Opsional)
+#### Story 8.5: Brief Capability Guard & Radar Insight Fitur Self-Evolving (`/capabilities`) (`M23A` - 100% Gratis)
+**As a** pemilik studio Content Rewards yang menghadapi format brief campaign baru yang terus berkembang (musik live, podcast, gaming, produk UGC, trailer),
+**I want to** memiliki penjaga otomatis (*Brief Capability Guard*) saat mengunggah file `.pdf`/`.docx`/`.doc`/teks brief yang langsung mencocokkan setiap syarat brief terhadap katalog kapabilitas dokumentasi sistem aktual (`.agents/menu-docs/` + manifest engine), serta mengelola daftar celah/kebutuhan fitur baru pada menu khusus **Radar Kapabilitas & Insight Fitur (`/capabilities`)**,
+**So that** saya langsung tahu sebelum produksi apakah sistem sudah 100% siap menangani brief tersebut, menghindari risiko gagal payout, dan memiliki backlog evolusi versi berbasis kebutuhan nyata di lapangan.
+
+**Priority:** `P0 (V2 Self-Evolving Governance)` | **Milestone:** `M23A (Pilar A)`
+
+**Acceptance Criteria:**
+- [ ] **Given** user mengunggah atau memindai ulang dokumen brief campaign (`.pdf`, `.docx`, `.doc`, `.txt`, atau paste teks), **When** `brief-capability-guard.service.ts` berjalan, **Then** sistem membaca katalog kapabilitas aktual yang diindeks dari `.agents/menu-docs/README.md` + manifest engine aktif, menghasilkan **Skor Kesiapan Sistem (0-100%)**, mengklasifikasi setiap persyaratan brief ke `supported` / `partial` / `gap` beserta mitigasi payout, dan menyimpannya ke `campaign_briefs.capability_audit_json`.
+- [ ] **Given** ditemukan persyaratan berstatus `gap` atau `partial`, **When** guard selesai menganalisis, **Then** sistem melakukan **auto-upsert terdeduplikasi** berdasarkan `capabilityKey` ke tabel `system_feature_insights` (menambah `demandCount` + menautkan ID/nama campaign sumber tanpa menduplikasi baris yang sama).
+- [ ] **Given** user membuka menu baru **`/capabilities`** di sidebar (selaras 3 tema Studio), **Then** user dapat melihat inventaris modul dokumentasi aktif, menyaring backlog insight berdasarkan status (`discovered` / `planned` / `in_progress` / `shipped`) & prioritas (`critical` / `high` / `medium`), mengubah status & target versi (`v2.3`, `v2.4`), mencatat insight manual, dan menekan **Salin Blueprint Milestone (Markdown)** untuk langsung dipakai pada siklus pengembangan versi berikutnya.
+
+#### Story 8.6: Paket Adaptasi Brief Musik Live Performance & Payout Qualification Gate (`M23B` - 100% Gratis)
+**As a** clipper yang menggarap brief musik *live performance* (seperti kolaborasi konser CMA/festival yang melarang musik tambahan, mewajibkan *lowercase on-screen text*, menyasar `Instagram Reels`, serta menerapkan syarat pencairan *minimum engagement rate* & batas views tertentu),
+**I want to** memilih `instagram_reels` sebagai platform target, mengunci audio live 100% (`speed=1.0`, zero ducking/pitch-shift, Originality Shield Mode Aman Musik), mendeteksi puncak energi/klimaks musik lokal via FFmpeg, merender teks on-screen sesuai aturan huruf (`lowercase`/`preserve`/`uppercase`) dari bank kalimat brief, serta mengecek kelayakan pencairan payout secara otomatis di Tab Autopsi,
+**So that** klip musik live performance tetap otentik, membuka langsung pada momen musikal terkuat, dan 100% mematuhi aturan bayaran brief.
+
+**Priority:** `P0 (V2 Music & Payout Compliance)` | **Milestone:** `M23B (Pilar B - Planned)`
+
+#### Story 8.7: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M24` - Backlog Opsional)
 **As a** kreator yang ingin menyisipkan adegan B-Roll generatif baru dari nol (di luar rekaman kamera mentah),
 **I want to** menyambungkan kunci BYOK penyedia video generatif opsional (seperti Seedance via fal.ai / Atlas Cloud atau Google Veo) di `/settings/api-keys`,
 **So that** AI Director dapat menghasilkan klip B-Roll 5 detik berbayar per penggunaan hanya saat diaktifkan eksplisit oleh saya dan menggabungkannya ke timeline `M19`.
 
-**Priority:** `P2 (Optional Paid BYOK Expansion)` | **Milestone:** `M23 (Planned)`
+**Priority:** `P2 (Optional Paid BYOK Expansion)` | **Milestone:** `M24 (Planned)`
 
 ---
 
