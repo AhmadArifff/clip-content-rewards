@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import type { TargetConfig } from '@clip/shared';
+import type { BriefRulebook, TargetConfig } from '@clip/shared';
 import { Sparkles, Calculator, BookmarkPlus, Play, Globe2, Film } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 
@@ -52,6 +52,7 @@ const props = defineProps<{
   hasRawVideo: boolean;
   rawVideoCount?: number;
   watermarks: Array<{ id: string; originalFilename: string }>;
+  briefRulebook?: BriefRulebook | null;
 }>();
 
 const router = useRouter();
@@ -112,6 +113,21 @@ const COUNTRY_DEFAULT_LANGUAGE_MAP: Record<string, string> = {
 };
 
 const isInternationalTarget = computed(() => config.value.countryCode.toUpperCase() !== 'ID');
+const isStrictLiveAudioBrief = computed(() => props.briefRulebook?.audioPolicy === 'strict_keep_original');
+
+watch(
+  () => props.briefRulebook,
+  (rb) => {
+    if (!rb) return;
+    if (rb.audioPolicy === 'strict_keep_original') {
+      config.value.initialAudioMode = 'original_normalized';
+    }
+    if (rb.contentCategory === 'music_live_performance' && rb.onScreenTextRule?.required) {
+      config.value.captionStyle = 'off';
+    }
+  },
+  { immediate: true }
+);
 
 watch(
   () => config.value.countryCode,
@@ -308,8 +324,17 @@ onMounted(loadPresetsAndProfiles);
     <div v-if="errorMsg" class="p-3 rounded text-xs font-semibold studio-badge-err">{{ errorMsg }}</div>
     <div v-if="infoMsg" class="p-3 rounded text-xs font-semibold studio-badge-ok">{{ infoMsg }}</div>
 
-    <!-- Indikator Pintar Multi-Video & Kunci Bahasa Internasional -->
-    <div v-if="isInternationalTarget || (rawVideoCount ?? 0) >= 2" class="flex flex-wrap gap-2">
+    <!-- Indikator Pintar Multi-Video, Kunci Audio Live Musik & Kunci Bahasa Internasional -->
+    <div v-if="isInternationalTarget || (rawVideoCount ?? 0) >= 2 || isStrictLiveAudioBrief" class="flex flex-wrap gap-2">
+      <div
+        v-if="isStrictLiveAudioBrief"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium studio-badge-ok"
+      >
+        <Sparkles class="w-3.5 h-3.5 shrink-0" />
+        <span>
+          Mode Brief Musik Live Aktif: Audio asli dikunci 100% (speed 1.0x, anti-ducking), membuka di puncak energi musik, dan teks on-screen mengikuti aturan brief ({{ props.briefRulebook?.onScreenTextRule?.textCase ?? 'preserve' }}).
+        </span>
+      </div>
       <div
         v-if="isInternationalTarget"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium studio-badge-ok"
@@ -339,6 +364,7 @@ onMounted(loadPresetsAndProfiles);
         <label for="tg-platform" class="block text-xs font-semibold">Platform & Rasio</label>
         <select id="tg-platform" v-model="config.platform" class="studio-input text-xs">
           <option value="tiktok">TikTok (9:16 Vertikal)</option>
+          <option value="instagram_reels">Instagram Reels (9:16 Vertikal)</option>
           <option value="youtube_shorts">YouTube Shorts (9:16)</option>
           <option value="youtube_long">YouTube Standard (16:9)</option>
         </select>

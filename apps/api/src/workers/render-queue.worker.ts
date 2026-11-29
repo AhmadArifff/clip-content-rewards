@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import {
   EdlSchema,
+  type AudioEnergyPeak,
   type BriefRulebook,
   type PacingBlueprint,
   type SilenceInterval,
@@ -97,6 +98,7 @@ class LocalRenderQueueWorker {
         originalFilename: string;
         transcript: TranscriptPayload | null;
         silences: SilenceInterval[];
+        energyPeaks: AudioEnergyPeak[];
         audioDiagnosticJson: string | null;
         embeddedSubtitleCheckedAt: string | null;
       }
@@ -111,6 +113,7 @@ class LocalRenderQueueWorker {
         originalFilename: string;
         transcript: TranscriptPayload | null;
         silences: SilenceInterval[];
+        energyPeaks: AudioEnergyPeak[];
         audioDiagnosticJson: string | null;
         embeddedSubtitleCheckedAt: string | null;
       }
@@ -142,6 +145,7 @@ class LocalRenderQueueWorker {
           hasEmbeddedSubtitles: Boolean(audioDiag.hasEmbeddedSubtitles),
           audioDiagnosticJson: m.audioDiagnosticJson,
           embeddedSubtitleCheckedAt: audioDiag.embeddedSubtitleCheckedAt ?? null,
+          energyPeaks: audioDiag.energyPeaks ?? [],
           transcript,
           silences
         });
@@ -309,7 +313,8 @@ class LocalRenderQueueWorker {
           originalFilename: v.originalFilename,
           durationSec: v.durationSec,
           transcript: v.transcript,
-          silences: v.silences
+          silences: v.silences,
+          energyPeaks: v.energyPeaks
         })),
         storyboards,
         rulebook,
@@ -561,7 +566,8 @@ class LocalRenderQueueWorker {
       const originalityAudit = await auditClipOriginality({
         edl: rendered.clampedEdl,
         renderedVideoRelPath: rendered.outputVideoRelPath,
-        sourceFilePathById: sourcePathById
+        sourceFilePathById: sourcePathById,
+        audioPolicy: rulebook?.audioPolicy
       }).catch(() => null);
 
       await batchRepository.updateClipVersion(activeVer.id, {

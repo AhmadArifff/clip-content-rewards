@@ -1,5 +1,10 @@
 import { spawn } from 'node:child_process';
-import { AudioDiagnosticSchema, type AudioDiagnostic, type SilenceInterval } from '@clip/shared';
+import {
+  AudioDiagnosticSchema,
+  type AudioDiagnostic,
+  type AudioEnergyPeak,
+  type SilenceInterval
+} from '@clip/shared';
 import { env } from '../../config/env.js';
 import { resolveSafeStoragePath } from '../../config/storage.js';
 
@@ -52,6 +57,123 @@ function runProcessCapture(bin: string, args: string[], timeoutMs = 45000): Prom
       resolve({ code: code ?? 1, stdout, stderr });
     });
   });
+}
+
+function runProcessBuffer(bin: string, args: string[], timeoutMs = 45000): Promise<{ code: number; stdout: Buffer }> {
+  return new Promise((resolve) => {
+    const proc = spawn(bin, args, { shell: false });
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => {
+      proc.kill();
+      resolve({ code: 1, stdout: Buffer.alloc(0) });
+    }, timeoutMs);
+
+    proc.stdout.on('data', (d: Buffer) => {
+      chunks.push(d);
+    });
+    proc.on('error', () => {
+      clearTimeout(timer);
+      resolve({ code: 1, stdout: Buffer.alloc(0) });
+    });
+    proc.on('close', (code) => {
+      clearTimeout(timer);
+      resolve({ code: code ?? 1, stdout: Buffer.concat(chunks) });
+    });
+  });
+}
+
+// Deteksi puncak energi musik/klimaks audio lokal gratis lewat windowed RMS PCM 8kHz mono (maks 5 menit pertama)
+export async function detectAudioEnergyPeaks(
+  absPath: string,
+  durationSec: number | null
+): Promise<AudioEnergyPeak[]> {
+  const sampleRate = 8000;
+  const maxAnalyzeSec = Math.min(300, Math.max(4, Math.ceil(durationSec ?? 180)));
+  const res = await runProcessBuffer(
+    env.FFMPEG_PATH,
+    [
+      '-hide_banner',
+      '-loglevel', 'error',
+      '-t', String(maxAnalyzeSec),
+      '-i', absPath,
+      '-vn',
+      '-ac', '1',
+      '-ar', String(sampleRate),
+      '-f', 's16le',
+      'pipe:1'
+    ],
+    40000
+  );
+
+  if (res.code !== 0 || res.stdout.length < sampleRate * 2) {
+    return [];
+  }
+
+  const bytesPerSec = sampleRate * 2;
+  const totalWholeSec = Math.floor(res.stdout.length / bytesPerSec);
+  if (totalWholeSec < 2) return [];
+
+  const secRmsDb: number[] = [];
+  for (let sec = 0; sec < totalWholeSec; sec += 1) {
+    const byteOffset = sec * bytesPerSec;
+    let sumSq = 0;
+    for (let i = 0; i < sampleRate; i += 1) {
+      const sample = res.stdout.readInt16LE(byteOffset + i * 2) / 32768;
+      sumSq += sample * sample;
+    }
+    const rms = Math.sqrt(sumSq / sampleRate);
+    const db = rms > 1e-6 ? 20 * Math.log10(rms) : -90;
+    secRmsDb.push(Math.round(db * 10) / 10);
+  }
+
+  // Hitung skor energi jendela 2 detik (memadukan kekerasan mutlak + lonjakan dinamis dari rata-rata lagu)
+  const validDb = secRmsDb.filter((d) => d > -80);
+  if (validDb.length === 0) return [];
+  const minDb = Math.min(...validDb);
+  const maxDb = Math.max(...validDb);
+  const spread = Math.max(3, maxDb - minDb);
+
+  const windowDur = Math.min(3, Math.max(2, Math.floor(totalWholeSec / 4) || 2));
+  const candidates: Array<{ startSec: number; endSec: number; rmsDb: number; energyScore: number }> = [];
+
+  for (let sec = 0; sec <= totalWholeSec - 1; sec += 1) {
+    const endIdx = Math.min(totalWholeSec, sec + windowDur);
+    let sumDb = 0;
+    for (let j = sec; j < endIdx; j += 1) sumDb += secRmsDb[j];
+    const avgDb = sumDb / Math.max(1, endIdx - sec);
+    if (avgDb <= -60) continue;
+
+    const normalized = Math.max(0, Math.min(1, (avgDb - minDb) / spread));
+    // Sedikit bonus bila terjadi kenaikan energi dari detik sebelumnya (transisi ke chorus/harmoni/sorakan)
+    const prevDb = sec > 0 ? secRmsDb[sec - 1] : avgDb;
+    const onsetBoost = avgDb - prevDb >= 2.5 ? 0.12 : 0;
+    const energyScore = Math.max(10, Math.min(100, Math.round((normalized * 0.88 + onsetBoost) * 100)));
+    candidates.push({
+      startSec: sec,
+      endSec: Math.min(durationSec ?? totalWholeSec, sec + windowDur),
+      rmsDb: Math.round(avgDb * 10) / 10,
+      energyScore
+    });
+  }
+
+  candidates.sort((a, b) => b.energyScore - a.energyScore || b.rmsDb - a.rmsDb);
+
+  const minSpacingSec = Math.max(3, Math.min(8, Math.floor(totalWholeSec / 6)));
+  const selected: AudioEnergyPeak[] = [];
+  for (const cand of candidates) {
+    if (selected.some((s) => Math.abs(s.startSec - cand.startSec) < minSpacingSec)) continue;
+    const rank = selected.length + 1;
+    selected.push({
+      startSec: cand.startSec,
+      endSec: Math.round(cand.endSec * 10) / 10,
+      rmsDb: cand.rmsDb,
+      energyScore: cand.energyScore,
+      label: rank === 1 ? 'Klimaks Audio Utama' : `Puncak Energi Audio #${rank}`
+    });
+    if (selected.length >= 5) break;
+  }
+
+  return selected;
 }
 
 export async function probeMediaAsset(relativePath: string, assetType: string): Promise<MediaProbeResult> {
@@ -181,6 +303,8 @@ export async function probeMediaAsset(relativePath: string, assetType: string): 
     reason = `Audio asli cukup padat/keras (${meanVolumeDb} dB, indikasi musik latar kuat). Pertimbangkan Ducking 20% atau Mute 0% jika akan memakai sound platform.`;
   }
 
+  const energyPeaks = await detectAudioEnergyPeaks(absPath, durationSec).catch(() => []);
+
   const audioDiagnostic = AudioDiagnosticSchema.parse({
     hasAudio: true,
     meanVolumeDb,
@@ -188,6 +312,7 @@ export async function probeMediaAsset(relativePath: string, assetType: string): 
     loudnessLufs: meanVolumeDb,
     recommendedAudioMode,
     reason,
+    energyPeaks,
     ...softSubMeta
   });
 

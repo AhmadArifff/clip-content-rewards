@@ -148,7 +148,8 @@ export const performanceService = {
       originalityAudit = await auditClipOriginality({
         edl,
         renderedVideoRelPath: ver.outputVideoPath,
-        sourceFilePathById: sourcePathById
+        sourceFilePathById: sourcePathById,
+        audioPolicy: rulebook?.audioPolicy
       });
       await batchRepository.updateClipVersion(ver.id, {
         originalityAuditJson: JSON.stringify(originalityAudit)
@@ -281,10 +282,12 @@ export const performanceService = {
       if (m.assetType === 'raw_video') sourceFilePathById[m.id] = m.filePath;
     }
 
+    const rulebook = safeJson<BriefRulebook | null>(clip.batch.campaign.brief?.parsedRulebookJson, null);
     const audit = await auditClipOriginality({
       edl,
       renderedVideoRelPath: ver.outputVideoPath,
-      sourceFilePathById
+      sourceFilePathById,
+      audioPolicy: rulebook?.audioPolicy
     });
 
     await batchRepository.updateClipVersion(ver.id, {

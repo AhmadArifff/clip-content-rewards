@@ -22,10 +22,53 @@ export type AiKeyRole = z.infer<typeof AiKeyRoleSchema>;
 
 export const PlatformTargetSchema = z.enum([
   'tiktok',
+  'instagram_reels',
   'youtube_shorts',
   'youtube_long'
 ]);
 export type PlatformTarget = z.infer<typeof PlatformTargetSchema>;
+
+export const BriefAudioPolicySchema = z.enum([
+  'flexible',
+  'strict_keep_original',
+  'platform_sound_required'
+]);
+export type BriefAudioPolicy = z.infer<typeof BriefAudioPolicySchema>;
+
+export const OnScreenTextCaseSchema = z.enum(['preserve', 'lowercase', 'uppercase']);
+export type OnScreenTextCase = z.infer<typeof OnScreenTextCaseSchema>;
+
+export const BriefAngleTextBankItemSchema = z.object({
+  angle: z.string().min(1).max(120),
+  examples: z.array(z.string().min(1).max(180)).max(12)
+});
+export type BriefAngleTextBankItem = z.infer<typeof BriefAngleTextBankItemSchema>;
+
+export const BriefOnScreenTextRuleSchema = z.object({
+  required: z.boolean().default(false),
+  textCase: OnScreenTextCaseSchema.default('preserve'),
+  maxLines: z.number().int().min(1).max(4).default(2),
+  angleTextBank: z.array(BriefAngleTextBankItemSchema).max(10).default([])
+});
+export type BriefOnScreenTextRule = z.infer<typeof BriefOnScreenTextRuleSchema>;
+
+export const BriefEngagementTierSchema = z.object({
+  platform: PlatformTargetSchema,
+  minViews: z.number().int().min(0).default(0),
+  maxViews: z.number().int().positive().nullable().default(null),
+  minEngagementRatePct: z.number().min(0).max(100)
+});
+export type BriefEngagementTier = z.infer<typeof BriefEngagementTierSchema>;
+
+export const BriefPayoutQualificationSchema = z.object({
+  minViewsToSubmit: z.number().int().min(0).default(0),
+  maxPayoutSharePct: z.number().min(0).max(100).nullable().optional(),
+  engagementTiers: z.array(BriefEngagementTierSchema).max(16).default([]),
+  accountRequirements: z.array(z.string().max(180)).max(10).default([]),
+  instantDisqualifiers: z.array(z.string().max(180)).max(12).default([]),
+  submissionProofGuide: z.string().max(320).default('')
+});
+export type BriefPayoutQualification = z.infer<typeof BriefPayoutQualificationSchema>;
 
 export const MasterPresetCategorySchema = z.enum([
   'country',
@@ -51,7 +94,18 @@ export const BriefRulebookSchema = z.object({
   strictDonts: z.array(z.string()),
   requiredHashtags: z.array(z.string()),
   requiredMentions: z.array(z.string()),
-  brandTone: z.string().min(1)
+  brandTone: z.string().min(1),
+  contentCategory: z.enum([
+    'general',
+    'music_live_performance',
+    'podcast_talking',
+    'gaming',
+    'product_ugc',
+    'cinema_trailer'
+  ]).optional().default('general'),
+  audioPolicy: BriefAudioPolicySchema.optional().default('flexible'),
+  onScreenTextRule: BriefOnScreenTextRuleSchema.optional(),
+  payoutQualification: BriefPayoutQualificationSchema.optional()
 });
 export type BriefRulebook = z.infer<typeof BriefRulebookSchema>;
 
@@ -241,7 +295,9 @@ export const EdlSchema = z.object({
     text: z.string().max(120),
     startSec: z.number().min(0),
     endSec: z.number().min(0),
-    position: z.enum(['top_safe_zone', 'upper_middle']).default('top_safe_zone')
+    position: z.enum(['top_safe_zone', 'upper_middle']).default('top_safe_zone'),
+    textCase: OnScreenTextCaseSchema.optional().default('uppercase'),
+    displayStyle: z.enum(['banner_box', 'clean_caption']).optional().default('banner_box')
   }),
   captions: z.object({
     enabled: z.boolean(),
@@ -467,6 +523,7 @@ export const OriginalityAuditSchema = z.object({
   originalityScore: z.number().int().min(0).max(100),
   riskLevel: OriginalityRiskLevelSchema,
   metadataStripped: z.boolean(),
+  musicLiveSafeMode: z.boolean().optional().default(false),
   visualPhashDeltaPct: z.number().min(0).max(100),
   visualCheckedAgainstRaw: z.boolean(),
   structuralEditScore: z.number().int().min(0).max(100),
@@ -566,6 +623,25 @@ export const AutopsyPillarSchema = z.object({
   actionableFix: z.string()
 });
 
+export const PayoutQualificationCheckSchema = z.object({
+  hasBriefRules: z.boolean(),
+  eligibleToSubmit: z.boolean(),
+  viewsPassed: z.boolean(),
+  currentViews: z.number().int().min(0),
+  requiredMinViews: z.number().int().min(0),
+  engagementPassed: z.boolean(),
+  currentEngagementRatePct: z.number().min(0),
+  requiredEngagementRatePct: z.number().min(0).nullable(),
+  matchedTierLabel: z.string().max(120).default(''),
+  checklist: z.array(z.object({
+    label: z.string().max(200),
+    status: z.enum(['pass', 'fail', 'manual_check']),
+    detail: z.string().max(240)
+  })).max(14).default([]),
+  submissionProofGuide: z.string().max(320).default('')
+});
+export type PayoutQualificationCheck = z.infer<typeof PayoutQualificationCheckSchema>;
+
 export const PerformanceAutopsySchema = z.object({
   mode: z.enum(['ai_text', 'local_deterministic']),
   usedModel: z.string().optional(),
@@ -579,7 +655,8 @@ export const PerformanceAutopsySchema = z.object({
   pillars: z.array(AutopsyPillarSchema).min(4).max(4),
   nextActions: z.array(z.string()).min(1).max(6),
   suggestedReeditPrompt: z.string(),
-  recommendedPresetCodes: z.array(z.string()).default([])
+  recommendedPresetCodes: z.array(z.string()).default([]),
+  payoutQualificationCheck: PayoutQualificationCheckSchema.optional()
 });
 export type PerformanceAutopsy = z.infer<typeof PerformanceAutopsySchema>;
 
@@ -756,6 +833,15 @@ export const UpdateBriefRulebookInputSchema = z.object({
 export const MediaAssetTypeSchema = z.enum(['raw_video', 'watermark', 'outro', 'broll']);
 export type MediaAssetType = z.infer<typeof MediaAssetTypeSchema>;
 
+export const AudioEnergyPeakSchema = z.object({
+  startSec: z.number().min(0),
+  endSec: z.number().positive(),
+  rmsDb: z.number(),
+  energyScore: z.number().int().min(0).max(100),
+  label: z.string().max(80).default('Momen Klimaks Audio')
+});
+export type AudioEnergyPeak = z.infer<typeof AudioEnergyPeakSchema>;
+
 export const AudioDiagnosticSchema = z.object({
   hasAudio: z.boolean(),
   meanVolumeDb: z.number().nullable(),
@@ -767,6 +853,7 @@ export const AudioDiagnosticSchema = z.object({
     'mute_for_platform_sound'
   ]),
   reason: z.string(),
+  energyPeaks: z.array(AudioEnergyPeakSchema).max(10).optional().default([]),
   hasSoftSubtitleTrack: z.boolean().optional(),
   hasEmbeddedSubtitles: z.boolean().optional(),
   embeddedSubtitleSource: EmbeddedSubtitleSourceSchema.optional(),

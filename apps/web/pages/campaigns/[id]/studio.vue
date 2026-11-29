@@ -206,9 +206,14 @@ async function handleConfirmRulebook() {
   savingRulebook.value = true;
   notice.value = null;
   try {
+    const existingRb = detail.value?.brief?.rulebook;
     const rulebook: BriefRulebook = {
       campaignGoal: editGoal.value.trim() || 'Konten siap upload sesuai brief',
-      targetPlatforms: detail.value?.platformTargets?.length ? detail.value.platformTargets : ['tiktok'],
+      targetPlatforms: existingRb?.targetPlatforms?.length
+        ? existingRb.targetPlatforms
+        : detail.value?.platformTargets?.length
+          ? detail.value.platformTargets
+          : ['tiktok'],
       durationRules: {
         minSec: Number(editMinSec.value) || 15,
         maxSec: Math.max(Number(editMaxSec.value) || 60, (Number(editMinSec.value) || 15) + 5),
@@ -218,7 +223,11 @@ async function handleConfirmRulebook() {
       strictDonts: editDontsText.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
       requiredHashtags: editHashtagsText.value.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean),
       requiredMentions: editMentionsText.value.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean),
-      brandTone: editTone.value.trim() || 'Natural & Enerjik'
+      brandTone: editTone.value.trim() || 'Natural & Enerjik',
+      contentCategory: existingRb?.contentCategory ?? 'general',
+      audioPolicy: existingRb?.audioPolicy ?? 'flexible',
+      onScreenTextRule: existingRb?.onScreenTextRule,
+      payoutQualification: existingRb?.payoutQualification
     };
 
     await apiRequest(`/api/campaigns/${campaignId.value}/brief`, {
@@ -473,6 +482,44 @@ onMounted(fetchDetail);
               </div>
             </div>
 
+            <div
+              v-if="
+                detail.brief.rulebook.audioPolicy === 'strict_keep_original' ||
+                detail.brief.rulebook.onScreenTextRule?.required ||
+                detail.brief.rulebook.payoutQualification
+              "
+              class="p-3 rounded space-y-1.5 text-[11px]"
+              style="background: var(--bg-elevated); border: 1px solid var(--border-color);"
+            >
+              <p class="font-bold">Aturan Khusus Terdeteksi dari Brief (Aktif Otomatis):</p>
+              <div class="flex flex-wrap gap-1.5 font-mono">
+                <span
+                  v-if="detail.brief.rulebook.audioPolicy === 'strict_keep_original'"
+                  class="px-2 py-0.5 rounded studio-badge-ok"
+                >
+                  Kunci Audio Live Asli 100% (Speed 1.0x, Anti-BGM)
+                </span>
+                <span
+                  v-if="detail.brief.rulebook.onScreenTextRule?.required"
+                  class="px-2 py-0.5 rounded studio-badge-ok"
+                >
+                  Teks Layar Wajib ({{ detail.brief.rulebook.onScreenTextRule.textCase }} | {{ detail.brief.rulebook.onScreenTextRule.angleTextBank.reduce((n, a) => n + a.examples.length, 0) }} contoh kalimat)
+                </span>
+                <span
+                  v-if="(detail.brief.rulebook.payoutQualification?.minViewsToSubmit ?? 0) > 0"
+                  class="px-2 py-0.5 rounded studio-badge-warn"
+                >
+                  Syarat Submit >= {{ detail.brief.rulebook.payoutQualification?.minViewsToSubmit.toLocaleString('id-ID') }} Views
+                </span>
+                <span
+                  v-if="(detail.brief.rulebook.payoutQualification?.engagementTiers.length ?? 0) > 0"
+                  class="px-2 py-0.5 rounded studio-badge-warn"
+                >
+                  {{ detail.brief.rulebook.payoutQualification?.engagementTiers.length }} Tier Minimum Engagement Rate
+                </span>
+              </div>
+            </div>
+
             <button type="submit" class="studio-btn-primary w-full" :disabled="savingRulebook">
               <CheckCircle2 class="w-4 h-4" />
               <span>{{ savingRulebook ? 'Menyimpan...' : 'Konfirmasi Aturan Brief' }}</span>
@@ -592,10 +639,34 @@ onMounted(fetchDetail);
                     <span>Diagnosa Audio</span>
                   </span>
                   <span class="px-2 py-0.5 rounded font-semibold studio-badge-ok">
-                    {{ audioModeLabel(vid.audioDiagnostic.recommendedAudioMode) }}
+                    {{
+                      detail.brief?.rulebook?.audioPolicy === 'strict_keep_original'
+                        ? 'Kunci Brief: Pertahankan Audio Live 100%'
+                        : audioModeLabel(vid.audioDiagnostic.recommendedAudioMode)
+                    }}
                   </span>
                 </div>
-                <p class="studio-muted leading-relaxed">{{ vid.audioDiagnostic.reason }}</p>
+                <p class="studio-muted leading-relaxed">
+                  {{
+                    detail.brief?.rulebook?.audioPolicy === 'strict_keep_original'
+                      ? 'Brief mewajibkan audio live asli tetap utuh 100% tanpa musik tambahan atau perubahan kecepatan (mode ducking/mute dinonaktifkan otomatis).'
+                      : vid.audioDiagnostic.reason
+                  }}
+                </p>
+                <div
+                  v-if="(vid.audioDiagnostic.energyPeaks?.length ?? 0) > 0"
+                  class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-mono"
+                >
+                  <span class="font-semibold">Puncak Energi Audio:</span>
+                  <span
+                    v-for="pk in vid.audioDiagnostic.energyPeaks.slice(0, 4)"
+                    :key="pk.startSec"
+                    class="px-1.5 py-0.5 rounded"
+                    style="background: var(--bg-elevated); border: 1px solid var(--border-color);"
+                  >
+                    {{ formatDuration(pk.startSec) }} ({{ pk.energyScore }}pt)
+                  </span>
+                </div>
               </div>
 
               <!-- Status Subtitle Bawaan (Anti-Double Subtitle M20) -->
@@ -722,6 +793,7 @@ onMounted(fetchDetail);
         :has-raw-video="rawVideos.length > 0"
         :raw-video-count="rawVideos.length"
         :watermarks="watermarkAssets"
+        :brief-rulebook="detail.brief?.rulebook ?? null"
       />
 
       <!-- MEMORI CAMPAIGN 70/30 & BULK IMPORT CSV YOUTUBE STUDIO (M22) -->

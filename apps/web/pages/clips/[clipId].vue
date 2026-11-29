@@ -1415,6 +1415,12 @@ onMounted(async () => {
                   <span class="px-2 py-1 rounded text-[11px]" style="background: var(--bg-elevated);">
                     Audio Unik: {{ selectedVersion.originalityAudit.audioTransformScore }}/100
                   </span>
+                  <span
+                    v-if="selectedVersion.originalityAudit.musicLiveSafeMode"
+                    class="px-2 py-1 rounded text-[11px] font-bold studio-badge-ok"
+                  >
+                    Mode Aman Musik Live (Audio Asli 100% Dikunci)
+                  </span>
                 </div>
 
                 <ul v-if="selectedVersion.originalityAudit.recommendations.length > 0" class="list-disc pl-5 space-y-1 text-[11px] studio-muted">

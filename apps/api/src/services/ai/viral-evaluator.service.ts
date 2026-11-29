@@ -76,10 +76,27 @@ const INDO_HASHTAG_BLOCKLIST = new Set([
 function buildAudioPlaybookSection(
   edl: EdlDocument,
   targetConfig: TargetConfig,
-  pacingBlueprint?: PacingBlueprint | null
+  pacingBlueprint?: PacingBlueprint | null,
+  rulebook?: BriefRulebook | null
 ): UploadPlaybook['audioMusicGuide'] {
-  const isTiktok = targetConfig.platform === 'tiktok';
-  const platformName = isTiktok ? 'TikTok' : targetConfig.platform === 'youtube_shorts' ? 'YouTube Shorts' : 'YouTube';
+  const platformName =
+    targetConfig.platform === 'tiktok'
+      ? 'TikTok'
+      : targetConfig.platform === 'instagram_reels'
+        ? 'Instagram Reels'
+        : targetConfig.platform === 'youtube_shorts'
+          ? 'YouTube Shorts'
+          : 'YouTube';
+
+  if (rulebook?.audioPolicy === 'strict_keep_original') {
+    return {
+      renderedAudioState: `Audio Live Asli Dikunci 100% (${edl.audio.normalizeLufs} LUFS, tempo 1.0x)`,
+      recommendedMusicVibe: 'TIDAK PERLU MUSIK TAMBAHAN (Audio Live Asli adalah Fokus Utama)',
+      bpmRange: 'Tempo Asli Penampilan Live (1.0x)',
+      platformMixingInstruction: `ATURAN WAJIB BRIEF: Pertahankan 100% audio asli di ${platformName}. DILARANG keras menambahkan musik latar atau trending audio di atas penampilan live agar tidak ditolak payout!`
+    };
+  }
+
   const musicVibe =
     targetConfig.controversyLevel === 'hot_take' || targetConfig.controversyLevel === 'controlled_debate'
       ? 'Dark Phonk / Tension Beat / Fast Lo-Fi'
@@ -206,22 +223,44 @@ export function buildDeterministicEvaluation(params: {
     });
   }
 
-  // 4. Cek Audio & Safe-Zone Health (disesuaikan batas aman real HP TikTok 29% & YT Shorts 22%)
-  const maxSafeOffset = targetConfig.platform === 'tiktok' ? 72 : 78;
+  // 4. Cek Audio & Safe-Zone Health (disesuaikan batas aman real HP TikTok/Reels 29% & YT Shorts 22%)
+  const strictLiveAudio = rulebook?.audioPolicy === 'strict_keep_original';
+  const hasSpeedChange = edl.segments.some((s) => Math.abs((s.speed ?? 1) - 1) >= 0.03);
+  const maxSafeOffset = targetConfig.platform === 'tiktok' || targetConfig.platform === 'instagram_reels' ? 72 : 78;
   const safeZoneOk = edl.aspectRatio === '16:9' || (edl.captions.verticalOffsetPct >= 56 && edl.captions.verticalOffsetPct <= maxSafeOffset);
-  const audioScore = edl.audio.muteOriginal
-    ? 92
-    : edl.audio.originalVolume <= 0.35
-      ? 90
-      : 82;
+  const audioScore = strictLiveAudio
+    ? (!edl.audio.muteOriginal && edl.audio.originalVolume >= 0.95 && !hasSpeedChange ? 96 : 45)
+    : edl.audio.muteOriginal
+      ? 92
+      : edl.audio.originalVolume <= 0.35
+        ? 90
+        : 82;
 
-  if (!edl.audio.muteOriginal && edl.audio.originalVolume >= 0.9 && targetConfig.platform === 'tiktok') {
+  if (strictLiveAudio) {
+    const liveAudioCompliant = !edl.audio.muteOriginal && edl.audio.originalVolume >= 0.95 && !hasSpeedChange;
+    briefChecklist.push({
+      rule: 'Kunci Audio Live Asli 100% (Dilarang Tambah Musik / Ubah Tempo)',
+      status: liveAudioCompliant ? 'pass' : 'fail',
+      evidence: liveAudioCompliant
+        ? 'Audio asli terjaga 100% tanpa mute/ducking dan seluruh segmen berjalan pada kecepatan 1.0x.'
+        : 'PERINGATAN PAYOUT: Audio ter-mute/ducking atau kecepatan berubah dari 1.0x.'
+    });
+    if (!liveAudioCompliant) {
+      critiques.push({
+        id: 'crit-strict-live-audio',
+        timestampSec: 0,
+        severity: 'high',
+        issue: 'Brief mewajibkan audio live asli 100% tanpa modifikasi tempo; kondisi saat ini berisiko gagal payout.',
+        suggestedRegeneratePrompt: 'Kembalikan audio asli ke 100% tanpa mute dan kunci kecepatan seluruh segmen ke 1.0x.'
+      });
+    }
+  } else if (!edl.audio.muteOriginal && edl.audio.originalVolume >= 0.9 && (targetConfig.platform === 'tiktok' || targetConfig.platform === 'instagram_reels')) {
     critiques.push({
       id: 'crit-audio-tiktok',
       timestampSec: 1.0,
       severity: 'medium',
-      issue: 'Volume suara asli masih 100%; jika akan diganti/ditumpuk sound musik trending TikTok, suara bisa bertabrakan.',
-      suggestedRegeneratePrompt: 'Suara audio asli belum sesuai brief musik TikTok, tolong kecilkan ke 15% atau mute total (0%) agar siap diisi sound trending TikTok.'
+      issue: 'Volume suara asli masih 100%; jika akan diganti/ditumpuk sound musik trending platform, suara bisa bertabrakan.',
+      suggestedRegeneratePrompt: 'Suara audio asli belum sesuai brief musik platform, tolong kecilkan ke 15% atau mute total (0%) agar siap diisi sound trending.'
     });
   }
 
@@ -319,7 +358,9 @@ export function buildDeterministicEvaluation(params: {
 
   const broadTags = targetConfig.platform === 'tiktok'
     ? (isEnglishTarget ? ['#fyp', '#viral', '#foryou'] : ['#fyp', '#tiktokindonesia', '#belajarbareng'])
-    : ['#shorts', '#youtubeshorts', '#trending'];
+    : targetConfig.platform === 'instagram_reels'
+      ? (isEnglishTarget ? ['#reels', '#instareels', '#viralreels'] : ['#reels', '#reelsindonesia', '#viral'])
+      : ['#shorts', '#youtubeshorts', '#trending'];
 
   const allTagsText = Array.from(new Set([...mandatoryTags, ...nicheTags, ...broadTags])).join(' ');
   const mentionsText = mandatoryMentions.length > 0 ? ` ${mandatoryMentions.join(' ')}` : '';
@@ -357,7 +398,7 @@ export function buildDeterministicEvaluation(params: {
       ];
 
   const playbook = UploadPlaybookSchema.parse({
-    audioMusicGuide: buildAudioPlaybookSection(edl, targetConfig, pacingBlueprint),
+    audioMusicGuide: buildAudioPlaybookSection(edl, targetConfig, pacingBlueprint, rulebook),
     titleOptions,
     captionDescription,
     hashtags: {
@@ -460,7 +501,11 @@ export async function evaluateClipVersion(params: {
       maxOutputTokens: 2048
     });
     const parsed = CombinedEvalSchema.parse(res.json);
-    parsed.playbook.audioMusicGuide.renderedAudioState = deterministic.playbook.audioMusicGuide.renderedAudioState;
+    if (params.rulebook?.audioPolicy === 'strict_keep_original') {
+      parsed.playbook.audioMusicGuide = deterministic.playbook.audioMusicGuide;
+    } else {
+      parsed.playbook.audioMusicGuide.renderedAudioState = deterministic.playbook.audioMusicGuide.renderedAudioState;
+    }
 
     // Bersihkan hashtag Indonesia yang tidak sengaja bocor pada target pasar internasional
     if (isEnglishTarget) {

@@ -3,6 +3,7 @@ import {
   EdlSchema,
   SegmentMotionSchema,
   SegmentTransitionSchema,
+  type AudioEnergyPeak,
   type BriefRulebook,
   type CampaignLearningPlaybookData,
   type CinemaColorGrade,
@@ -29,6 +30,7 @@ export interface DirectorRawSource {
   durationSec: number;
   transcript: TranscriptPayload | null;
   silences: SilenceInterval[];
+  energyPeaks?: AudioEnergyPeak[];
 }
 
 export interface PlannedClipDraft {
@@ -158,7 +160,8 @@ function resolveRawSources(params: {
       originalFilename: v.originalFilename,
       durationSec: Math.max(1.2, v.durationSec),
       transcript: v.transcript ?? null,
-      silences: v.silences ?? []
+      silences: v.silences ?? [],
+      energyPeaks: v.energyPeaks ?? []
     }));
   }
   return [
@@ -166,7 +169,8 @@ function resolveRawSources(params: {
       id: params.mediaAssetId,
       durationSec: Math.max(1.2, params.mediaDurationSec),
       transcript: params.transcript ?? null,
-      silences: params.silences ?? []
+      silences: params.silences ?? [],
+      energyPeaks: []
     }
   ];
 }
@@ -298,6 +302,7 @@ function clampSlice(src: DirectorRawSource, start: number, len: number): { start
 
 function buildCompleteEdl(params: {
   targetConfig: TargetConfig;
+  rulebook?: BriefRulebook | null;
   segments: EdlDocument['segments'];
   hookText: string;
   ctaText: string;
@@ -305,41 +310,75 @@ function buildCompleteEdl(params: {
   directorMode?: 'ai_vision' | 'ai_text' | 'local_cinema_heuristic';
   directorNote?: string;
 }): EdlDocument {
-  const { targetConfig, segments, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
+  const { targetConfig, rulebook, segments, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
   const isVertical = targetConfig.platform !== 'youtube_long';
   const resolution = isVertical
     ? { width: 1080, height: 1920, fps: 30 }
     : { width: 1920, height: 1080, fps: 30 };
 
   const safeZonePreset =
-    targetConfig.platform === 'tiktok'
+    targetConfig.platform === 'tiktok' || targetConfig.platform === 'instagram_reels'
       ? 'tiktok_9_16'
       : targetConfig.platform === 'youtube_shorts'
         ? 'youtube_shorts_9_16'
         : 'youtube_16_9';
 
-  const totalClipDur = segments.reduce((sum, s) => sum + Math.max(0.5, (s.endSec - s.startSec) / (s.speed ?? 1.0)), 0);
+  const strictLiveAudio = rulebook?.audioPolicy === 'strict_keep_original';
+  const isLiveMusic = rulebook?.contentCategory === 'music_live_performance';
+  const onScreenRule = rulebook?.onScreenTextRule;
+
+  // Kunci kecepatan 1.0x saat brief melarang modifikasi audio live agar nada & tempo musik tidak fals
+  const safeSegments = strictLiveAudio
+    ? segments.map((s) => ({ ...s, speed: 1.0 }))
+    : segments;
+
+  const totalClipDur = safeSegments.reduce((sum, s) => sum + Math.max(0.5, (s.endSec - s.startSec) / (s.speed ?? 1.0)), 0);
+
+  const audioConfig = strictLiveAudio
+    ? {
+        originalVolume: 1.0,
+        muteOriginal: false,
+        normalizeLufs: -14,
+        intendedPlatformSound: 'none' as const
+      }
+    : buildAudioConfig(targetConfig.initialAudioMode, targetConfig.platform);
+
+  const hookTextCase = onScreenRule?.textCase ?? 'uppercase';
+  const hookDisplayStyle = onScreenRule?.required || isLiveMusic ? 'clean_caption' as const : 'banner_box' as const;
+  const hookEndSec =
+    onScreenRule?.required || isLiveMusic
+      ? Math.min(totalClipDur, Math.max(4.0, Math.min(7.0, totalClipDur * 0.72)))
+      : Math.min(3.0, Math.max(1.0, totalClipDur * 0.4));
+
+  // Pada brief live performance musik yang mewajibkan on-screen text, matikan burn-in STT nyanyian agar tidak menutupi panggung
+  const captionsEnabled =
+    isLiveMusic && onScreenRule?.required
+      ? false
+      : targetConfig.captionStyle !== 'off';
+  const captionStyle = captionsEnabled ? targetConfig.captionStyle : ('off' as const);
 
   return EdlSchema.parse({
     schemaVersion: '1.1',
     aspectRatio: isVertical ? '9:16' : '16:9',
     framingMode: targetConfig.framingMode,
     resolution,
-    segments,
-    audio: buildAudioConfig(targetConfig.initialAudioMode, targetConfig.platform),
+    segments: safeSegments,
+    audio: audioConfig,
     hookBanner: {
       enabled: Boolean(hookText.trim()),
       text: hookText.trim().slice(0, 115),
       startSec: 0,
-      endSec: Math.min(3.0, Math.max(1.0, totalClipDur * 0.4)),
-      position: 'top_safe_zone'
+      endSec: Math.round(hookEndSec * 100) / 100,
+      position: 'top_safe_zone',
+      textCase: hookTextCase,
+      displayStyle: hookDisplayStyle
     },
     captions: {
-      enabled: targetConfig.captionStyle !== 'off',
-      style: targetConfig.captionStyle,
+      enabled: captionsEnabled,
+      style: captionStyle,
       fontFamily: 'Segoe UI',
       safeZonePreset,
-      verticalOffsetPct: targetConfig.platform === 'tiktok' ? 66 : 72,
+      verticalOffsetPct: targetConfig.platform === 'tiktok' || targetConfig.platform === 'instagram_reels' ? 66 : 72,
       overrides: []
     },
     supportingOverlays: {
@@ -349,7 +388,7 @@ function buildCompleteEdl(params: {
       outroAssetId: targetConfig.supportingAssets?.outroAssetId ?? null
     },
     complianceOverlays: {
-      ctaText: ctaText.trim().slice(0, 110),
+      ctaText: isLiveMusic ? '' : ctaText.trim().slice(0, 110),
       ctaStartSec: Math.max(0, Math.round((totalClipDur - 3.5) * 100) / 100),
       disclosureText: ''
     },
@@ -512,17 +551,29 @@ export function buildHeuristicMultiVariantEdls(params: {
   const localized = getLocalizedTemplates(targetConfig, rulebook);
   const maxRuleDur = rulebook?.durationRules.maxSec ?? 60;
 
+  // Kumpulkan bank teks on-screen dari brief (jika ada) untuk rotasi tiap variasi secara otentik
+  const briefBankEntries: Array<{ angle: string; text: string }> = [];
+  for (const bankItem of rulebook?.onScreenTextRule?.angleTextBank ?? []) {
+    for (const ex of bankItem.examples) {
+      briefBankEntries.push({ angle: bankItem.angle, text: ex });
+    }
+  }
+  const isLiveMusicBrief =
+    rulebook?.contentCategory === 'music_live_performance' || rulebook?.audioPolicy === 'strict_keep_original';
+
   // MODE 1: CINEMA MULTI-VIDEO REMIX (Gabungkan banyak mentahan menjadi film baru!)
   // Aktif otomatis ketika editAssemblyMode === 'cinema_remix' dan tidak sedang mode part_series / full_source / pacingBlueprint
   if (
     assemblyMode === 'cinema_remix' &&
     endingMode === 'complete_story' &&
     !pacingBlueprint &&
+    !isLiveMusicBrief &&
     rawSources.length >= 2
   ) {
     const drafts: PlannedClipDraft[] = [];
     for (let i = 0; i < count; i += 1) {
       const tpl = localized.cinemaAngles[i % localized.cinemaAngles.length];
+      const bankPick = briefBankEntries.length > 0 ? briefBankEntries[i % briefBankEntries.length] : null;
       const segments = buildCinemaMultiVideoRemixSegments({
         rawSources,
         variantIdx: i,
@@ -532,8 +583,9 @@ export function buildHeuristicMultiVariantEdls(params: {
       });
       const edl = buildCompleteEdl({
         targetConfig,
+        rulebook,
         segments,
-        hookText: tpl.hook,
+        hookText: bankPick?.text ?? tpl.hook,
         ctaText: localized.defaultCta,
         colorGrade: targetConfig.colorGrade ?? 'viral_high_contrast',
         directorMode: 'local_cinema_heuristic',
@@ -541,8 +593,8 @@ export function buildHeuristicMultiVariantEdls(params: {
       });
       drafts.push({
         sequenceIndex: i + 1,
-        angleTitle: `${tpl.title} #${i + 1}`,
-        hookSummary: tpl.hook,
+        angleTitle: bankPick ? `${bankPick.angle} #${i + 1}` : `${tpl.title} #${i + 1}`,
+        hookSummary: bankPick?.text ?? tpl.hook,
         edl
       });
     }
@@ -574,6 +626,13 @@ export function buildHeuristicMultiVariantEdls(params: {
     if (endingMode === 'full_source') {
       rawStart = 0;
       rawEnd = totalDur;
+    } else if (isLiveMusicBrief && (src.energyPeaks?.length ?? 0) > 0 && totalDur > (rulebook?.durationRules.minSec ?? 8) + 1) {
+      // Buka tepat pada puncak klimaks energi musik/harmoni yang terdeteksi FFmpeg (setiap variasi mendapat puncak berbeda)
+      const peak = src.energyPeaks![sourceUseIdx % src.energyPeaks!.length];
+      const minMusicDur = Math.max(8, rulebook?.durationRules.minSec ?? 8);
+      const idealMusicDur = Math.min(totalDur, maxRuleDur, Math.max(minMusicDur + 4, rulebook?.durationRules.idealSec ?? 16));
+      rawStart = Math.max(0, Math.min(peak.startSec, Math.max(0, totalDur - minMusicDur)));
+      rawEnd = Math.min(totalDur, Math.max(rawStart + minMusicDur, rawStart + idealMusicDur));
     } else if (endingMode === 'part_series' && sourceTotalUses > 1 && totalDur >= 4) {
       const prevEnd = lastEndBySource.get(src.id) ?? 0;
       const remaining = Math.max(1.2, totalDur - prevEnd);
@@ -669,12 +728,15 @@ export function buildHeuristicMultiVariantEdls(params: {
       ? (isLastPart ? localized.partFinalCta : localized.partTeaserCta(i + 2))
       : localized.defaultCta;
 
+    const bankPick = briefBankEntries.length > 0 ? briefBankEntries[i % briefBankEntries.length] : null;
     const partLabel = isPartSeries ? `Part ${i + 1}` : `#${i + 1}`;
-    const angleTitle = `${tpl.title} ${partLabel}`;
-    const hookText = isPartSeries && i > 0 ? `Part ${i + 1}: ${tpl.hook}` : tpl.hook;
+    const angleTitle = bankPick ? `${bankPick.angle} ${partLabel}` : `${tpl.title} ${partLabel}`;
+    const chosenHook = bankPick?.text ?? tpl.hook;
+    const hookText = isPartSeries && i > 0 ? `Part ${i + 1}: ${chosenHook}` : chosenHook;
 
     const edl = buildCompleteEdl({
       targetConfig,
+      rulebook,
       segments,
       hookText,
       ctaText,
@@ -777,13 +839,22 @@ export async function planMultiVariantEdls(params: {
         ? 'CAMPAIGN MEMORY (COLLECTING < 3 SAMPLES): Treat campaignMemory hints as light hypotheses only; do NOT overfit to 1-2 videos.'
         : '';
 
+  const musicLiveDirective =
+    params.rulebook?.audioPolicy === 'strict_keep_original' ||
+    params.rulebook?.contentCategory === 'music_live_performance'
+      ? `LIVE MUSIC PERFORMANCE LOCK (CRITICAL PAYOUT RULE): Keep 100% original live performance audio! Set speed=1.0 on EVERY segment (never speed-ramp live music). Open each clip directly on one of the detected audioEnergyPeaksSec (strongest musical moment / harmony / crowd reaction) for at least ${minRuleDur}s continuous musical flow (do NOT chop mid-bar across random videos). ` +
+        (params.rulebook?.onScreenTextRule?.textCase === 'lowercase'
+          ? 'Format hookBannerText strictly in natural lowercase, short, punchy, inspired by briefRulebook.onScreenTextRule.angleTextBank.'
+          : '')
+      : '';
+
   const systemPrompt =
-    'You are an award-winning Viral Cinema Video Director for TikTok & YouTube Shorts. ' +
+    'You are an award-winning Viral Cinema Video Director for TikTok, Instagram Reels & YouTube Shorts. ' +
     'Return compact valid JSON ONLY: {"clips":[{"angleTitle":string,"hookSummary":string,"hookBannerText":string,"ctaText":string,"segments":[{"mediaAssetId":string,"startSec":number,"endSec":number,"zoom":number,"cropX":"center"|"left"|"right","transition":"cut"|"fade"|"dissolve"|"smoothleft"|"smoothright"|"wipeleft"|"fadeblack"|"circleopen","speed":number,"motion":"none"|"push_in"|"pull_out"}]}]}. ' +
     `Create EXACTLY ${params.targetConfig.batchCount} clips. ` +
     'Use ONLY exact mediaAssetId values from rawVideos[] with 0 <= startSec < endSec <= durationSec and speed between 0.8 and 1.25. ' +
     'NEVER put audience demographics, country codes, or parenthetical tags like "(US)" or "(Young Creators & Professionals)" inside hookBannerText or ctaText. ' +
-    `${remixDirective} ${endingInstruction} ${languageRule} ${memoryDirective}`.trim();
+    `${remixDirective} ${endingInstruction} ${languageRule} ${memoryDirective} ${musicLiveDirective}`.trim();
 
   const wordsPerVideoBudget = Math.max(55, Math.floor(220 / Math.max(1, rawSources.length)));
   const rawVideosPayload = rawSources.map((src, idx) => {
@@ -799,7 +870,13 @@ export async function planMultiVariantEdls(params: {
       filename: src.originalFilename ?? `raw-${idx + 1}.mp4`,
       durationSec: Math.round(src.durationSec * 100) / 100,
       storyboardGridTimestampsSec: sb?.frameTimestampsSec ?? null,
-      transcriptSample: sample || '(visual only / rely on storyboard frames)'
+      audioEnergyPeaksSec: (src.energyPeaks ?? []).map((p) => ({
+        startSec: p.startSec,
+        endSec: p.endSec,
+        energyScore: p.energyScore,
+        label: p.label
+      })),
+      transcriptSample: sample || '(visual/music audio / rely on energy peaks & storyboard frames)'
     };
   });
 
@@ -937,6 +1014,7 @@ export async function planMultiVariantEdls(params: {
         hookSummary,
         edl: buildCompleteEdl({
           targetConfig: params.targetConfig,
+          rulebook: params.rulebook,
           segments: finalSegments,
           hookText: hookBannerText,
           ctaText,

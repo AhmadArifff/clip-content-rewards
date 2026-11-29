@@ -33,80 +33,73 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.3.0-M23A';
+export const CURRENT_SYSTEM_VERSION = 'v2.3.0-M23B';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
   {
     key: 'platform_tiktok_youtube',
-    label: 'Platform TikTok (9:16), YouTube Shorts (9:16), YouTube Long (16:9)',
+    label: 'Platform TikTok (9:16), Instagram Reels (9:16), YouTube Shorts (9:16), YouTube Long (16:9)',
     category: 'platform',
     status: 'supported',
-    moduleRef: 'M6 AI Video Generator',
-    fact: 'Mendukung ekspor 9:16 & 16:9 H.264/AAC siap tayang TikTok dan YouTube lengkap dengan Safe-Zone overlay 2026.'
+    moduleRef: 'M6/M23B AI Video Generator',
+    fact: 'Mendukung ekspor 9:16 & 16:9 H.264/AAC siap tayang TikTok, Instagram Reels, dan YouTube lengkap dengan Safe-Zone overlay 2026.'
   },
   {
     key: 'instagram_reels_target',
     label: 'Platform Target Khusus Instagram Reels',
     category: 'platform',
-    status: 'gap',
-    moduleRef: null,
-    fact: 'PlatformTargetSchema dan Target Matrix Generator saat ini baru mencakup tiktok, youtube_shorts, dan youtube_long; instagram_reels belum tersedia di generator & playbook.',
-    plannedUpgrade: 'Tambahkan instagram_reels pada PlatformTargetSchema, Brief Parser, Target Matrix Generator, dan template Upload Playbook (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Music & Reels Pack',
+    fact: 'Instagram Reels 9:16 sudah tersedia penuh di PlatformTargetSchema, Brief Parser, Target Matrix Generator, Safe-Zone, Upload Playbook, dan Autopsi Performa.'
   },
   {
     key: 'strict_keep_live_audio_lock',
     label: 'Kunci Audio Live Asli 100% (Anti-Ducking, Anti-BGM, Anti-Pitch Shift)',
     category: 'audio',
-    status: 'partial',
-    moduleRef: 'M5 Media Probe + M6 Audio Pipeline + M22 Originality Shield',
-    fact: 'Mode original_normalized sudah ada, namun Media Probe masih menyarankan ducking_20 untuk musik keras (> -12 dB), AI Director masih bebas mengubah speed (menggeser nada), dan Originality Shield masih menyarankan Ducking 15% + speed 1.08x.',
-    plannedUpgrade: 'Tambahkan mode audioPolicy strict_keep_original yang mengunci originalVolume=1.0, muteOriginal=false, speed=1.0, serta Mode Aman Musik pada Originality Shield (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Strict Live Audio Lock + Originality Shield Mode Aman Musik',
+    fact: 'Mode audioPolicy strict_keep_original mengunci originalVolume=1.0, muteOriginal=false, speed=1.0, Upload Playbook anti-BGM, dan Originality Shield Mode Aman Musik Live.'
   },
   {
     key: 'music_energy_peak_detector',
     label: 'Detektor Klimaks Musik, Harmoni & Sorakan Penonton (Audio Energy Peak)',
     category: 'audio',
-    status: 'gap',
-    moduleRef: null,
-    fact: 'Media Probe saat ini baru mendeteksi jeda hening (silencedetect) dan transkrip bicara (Whisper STT); belum ada detektor puncak energi RMS/loudness per detik untuk menemukan momen musikal terkuat.',
-    plannedUpgrade: 'Tambahkan pemindai puncak energi audio FFmpeg (windowed RMS/astats per detik) agar AI Director otomatis membuka klip pada momen harmoni/chorus terkuat (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Media Probe Energy Peak Detector',
+    fact: 'Media Probe memindai puncak energi audio 100% lokal via FFmpeg PCM RMS 8kHz mono untuk menemukan Top 5 detik klimaks musik agar AI Director langsung membuka pada momen terkuat.'
   },
   {
     key: 'lowercase_onscreen_text_bank',
     label: 'Aturan Huruf On-Screen Text (Lowercase/Preserve) & Bank Kalimat per Angle',
     category: 'subtitle',
-    status: 'partial',
-    moduleRef: 'M6/M20 ASS Subtitle & Hook Banner Builder',
-    fact: 'HookBanner saat ini meng-hardcode huruf kapital penuh (.toUpperCase()) dan BriefRulebook belum menyimpan bank kalimat on-screen text terstruktur per angle.',
-    plannedUpgrade: 'Dukung opsi textCase (lowercase/preserve/uppercase) di ASS builder serta field angleTextBank pada BriefRulebook & AI Director (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Brief Parser + ASS Clean Caption Builder',
+    fact: 'Mendukung textCase lowercase/preserve/uppercase, gaya clean_caption tanpa kotak gelap tebal, serta ekstraksi otomatis bank kalimat per angle dari brief.'
   },
   {
     key: 'safe_emoji_ass_render',
     label: 'Penanganan Aman Emoji Warna pada Burn-In Teks FFmpeg Windows',
     category: 'subtitle',
-    status: 'partial',
-    moduleRef: 'M20 ASS Subtitle Builder',
-    fact: 'Filter libass Windows dengan font standar Segoe UI berisiko merender emoji warna (seperti 😭/☠️) menjadi kotak kosong jika tidak disanitasi atau diganti fallback aman.',
-    plannedUpgrade: 'Tambahkan sanitasi emoji aman khusus burn-in ASS sambil tetap mempertahankan emoji asli pada caption copy-paste di Upload Playbook (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B ASS Emoji Sanitizer',
+    fact: 'Emoji warna disanitasi bersih saat burn-in ASS (bebas kotak kosong di Windows libass) sambil tetap menjaga emoji asli pada teks caption copy-paste di Upload Playbook.'
   },
   {
     key: 'single_min_duration_parser',
     label: 'Ekstraktor Durasi Minimum Tunggal ("8 seconds minimum")',
     category: 'workflow',
-    status: 'partial',
-    moduleRef: 'M5 Brief Parser',
-    fact: 'Ekstraktor heuristik lokal saat ini memprioritaskan pola rentang durasi (misal 15-60 detik); kalimat durasi minimum tunggal seperti "8 seconds minimum" dapat jatuh ke default 15 detik bila AI offline.',
-    plannedUpgrade: 'Perluas regex parser lokal agar menangkap pola "at least N seconds", "N seconds minimum", dan "minimal N detik" secara presisi (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Brief Parser',
+    fact: 'Parser lokal dan AI menangkap pola durasi minimum tunggal ("8 seconds minimum", "at least 8 seconds", "minimal 8 detik") secara akurat.'
   },
   {
     key: 'brief_payout_qualification_gate',
     label: 'Gerbang Kelayakan Pencairan Payout & Tabel Minimum Engagement Rate',
     category: 'payout',
-    status: 'gap',
-    moduleRef: null,
-    fact: 'Tab Autopsi M22 saat ini menilai performa viral generik, belum memvalidasi ambang batas view wajib submit (misal >= 2.000 views), tabel minimum engagement rate per platform/tier view, dan checklist syarat halaman/bukti rekaman layar.',
-    plannedUpgrade: 'Tambahkan blok payoutQualification pada BriefRulebook dan kartu Status Lolos/Belum Lolos Pencairan otomatis di Tab Autopsi M22 (M23B).'
+    status: 'supported',
+    moduleRef: 'M23B Payout Qualification Gate di Tab Autopsi',
+    fact: 'Tab Autopsi otomatis memverifikasi batas minimum views submit (misal >= 2.000 views), tabel minimum Engagement Rate per platform/tier view, dan checklist syarat bukti screen-record.'
   },
   {
     key: 'real_frame_cover_non_ai',

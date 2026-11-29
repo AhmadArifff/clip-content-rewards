@@ -1,9 +1,11 @@
 import {
+  PayoutQualificationCheckSchema,
   PerformanceAutopsySchema,
   ScreenshotExtractPrefillSchema,
   type BriefRulebook,
   type EdlDocument,
   type OriginalityAudit,
+  type PayoutQualificationCheck,
   type PerformanceAutopsy,
   type PerformanceMetricInput,
   type PerformancePlatform,
@@ -260,6 +262,102 @@ function locateDropSegment(edl: EdlDocument | null, dropSec: number | null | und
 }
 
 // Autopsi 4 Pilar berbasis metrik nyata x fakta EDL x Originality Shield x Target Matrix
+// Evaluasi kelayakan pencairan payout terhadap aturan eksplisit brief (min views, tabel ER per platform & tier view, checklist)
+export function evaluatePayoutQualification(params: {
+  rulebook: BriefRulebook | null;
+  platform: PerformancePlatform;
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+}): PayoutQualificationCheck | undefined {
+  const pq = params.rulebook?.payoutQualification;
+  if (!pq) return undefined;
+
+  const hasRules =
+    pq.minViewsToSubmit > 0 ||
+    pq.engagementTiers.length > 0 ||
+    pq.accountRequirements.length > 0 ||
+    pq.instantDisqualifiers.length > 0 ||
+    Boolean(pq.submissionProofGuide);
+  if (!hasRules) return undefined;
+
+  const views = Math.max(0, params.views);
+  const totalInteractions = Math.max(0, params.likes + params.comments + params.shares + params.saves);
+  const rawErPct = views > 0 ? Math.round((totalInteractions / views) * 10000) / 100 : 0;
+
+  const viewsPassed = pq.minViewsToSubmit <= 0 || views >= pq.minViewsToSubmit;
+
+  // Cari tier engagement rate sesuai platform & kisaran views saat ini
+  const platTiers = pq.engagementTiers.filter((t) => t.platform === params.platform);
+  const matchedTier =
+    platTiers.find((t) => views >= t.minViews && (t.maxViews === null || views < t.maxViews)) ??
+    platTiers[0] ??
+    null;
+
+  const requiredEr = matchedTier ? matchedTier.minEngagementRatePct : null;
+  const engagementPassed = requiredEr === null || rawErPct >= requiredEr;
+
+  const matchedTierLabel = matchedTier
+    ? matchedTier.maxViews === null
+      ? `${matchedTier.minViews.toLocaleString('id-ID')}+ views (Min ER ${matchedTier.minEngagementRatePct}%)`
+      : `${matchedTier.minViews.toLocaleString('id-ID')}-${matchedTier.maxViews.toLocaleString('id-ID')} views (Min ER ${matchedTier.minEngagementRatePct}%)`
+    : 'Tidak ada ambang ER khusus platform ini';
+
+  const checklist: PayoutQualificationCheck['checklist'] = [];
+
+  if (pq.minViewsToSubmit > 0) {
+    checklist.push({
+      label: `Batas Minimum Submit Analytics (${pq.minViewsToSubmit.toLocaleString('id-ID')} views)`,
+      status: viewsPassed ? 'pass' : 'fail',
+      detail: viewsPassed
+        ? `Lolos: ${views.toLocaleString('id-ID')} views telah melewati ambang ${pq.minViewsToSubmit.toLocaleString('id-ID')}.`
+        : `Belum lolos: baru ${views.toLocaleString('id-ID')} views (kurang ${(pq.minViewsToSubmit - views).toLocaleString('id-ID')} views lagi sebelum submit).`
+    });
+  }
+
+  if (requiredEr !== null) {
+    checklist.push({
+      label: `Minimum Engagement Rate (${matchedTierLabel})`,
+      status: engagementPassed ? 'pass' : 'fail',
+      detail: engagementPassed
+        ? `Lolos: ER aktual ${rawErPct.toFixed(2)}% >= syarat minimal ${requiredEr}%.`
+        : `Belum lolos: ER aktual ${rawErPct.toFixed(2)}% masih di bawah batas ${requiredEr}% (dorong like/komentar/save).`
+    });
+  }
+
+  for (const reqItem of pq.accountRequirements.slice(0, 5)) {
+    checklist.push({
+      label: reqItem,
+      status: 'manual_check',
+      detail: 'Pastikan terpenuhi pada akun & postingan sebelum mengirim bukti analytics.'
+    });
+  }
+
+  for (const disq of pq.instantDisqualifiers.slice(0, 4)) {
+    checklist.push({
+      label: `Hindari Diskualifikasi: ${disq}`,
+      status: 'manual_check',
+      detail: 'Pelanggaran poin ini membatalkan klaim payout.'
+    });
+  }
+
+  return PayoutQualificationCheckSchema.parse({
+    hasBriefRules: true,
+    eligibleToSubmit: viewsPassed && engagementPassed,
+    viewsPassed,
+    currentViews: views,
+    requiredMinViews: pq.minViewsToSubmit,
+    engagementPassed,
+    currentEngagementRatePct: rawErPct,
+    requiredEngagementRatePct: requiredEr,
+    matchedTierLabel,
+    checklist,
+    submissionProofGuide: pq.submissionProofGuide
+  });
+}
+
 export async function runPerformanceAutopsy(params: {
   userId: string;
   input: PerformanceMetricInput;
@@ -270,7 +368,7 @@ export async function runPerformanceAutopsy(params: {
   originalityAudit: OriginalityAudit | null;
   angleTitle: string;
 }): Promise<PerformanceAutopsy> {
-  const { input, edl, actualDurationSec, targetConfig, originalityAudit } = params;
+  const { input, edl, actualDurationSec, targetConfig, rulebook, originalityAudit } = params;
   const views = input.views;
   const totalEng = input.likes + input.comments * 3 + input.shares * 4 + input.saves * 3;
   const engagementRatePct = views > 0 ? Math.min(100, Math.round((totalEng / views) * 10000) / 100) : 0;
@@ -338,6 +436,8 @@ export async function runPerformanceAutopsy(params: {
     views >= 5000 ||
     (views >= 1500 && (avgPctViewed === null || avgPctViewed >= 75) && (input.stayedToWatchPct === null || input.stayedToWatchPct === undefined || input.stayedToWatchPct >= 68));
 
+  const strictLiveAudio = rulebook?.audioPolicy === 'strict_keep_original';
+
   if (isWinner && p1Status !== 'critical') {
     rootCauseCategory = 'winning_formula';
     verdict = 'winner';
@@ -346,28 +446,40 @@ export async function runPerformanceAutopsy(params: {
     rootCauseCategory = 'duplicate_originality';
     verdict = 'algorithm_blocked';
     verdictLabel = 'TERTAHAN ALGORITMA / RISIKO DUPLIKAT';
-    presetCodes.add('duck_original_15');
+    if (!strictLiveAudio) presetCodes.add('duck_original_15');
     presetCodes.add('zoom_in_115');
-    reeditCommands.push('Ubah colorGrade ke viral_high_contrast, terapkan zoom 1.15x dengan push_in, potong 1.5 detik pembukaan agar hook beda total dari raw, dan kecilkan audio asli ke 15% untuk ditambah Trending Sound.');
+    reeditCommands.push(
+      strictLiveAudio
+        ? 'Ubah colorGrade ke viral_high_contrast, terapkan zoom 1.15x dengan gerak push_in, dan pilih momen klimaks musik berbeda (WAJIB pertahankan audio live asli 100% dan speed 1.0x sesuai brief).'
+        : 'Ubah colorGrade ke viral_high_contrast, terapkan zoom 1.15x dengan push_in, potong 1.5 detik pembukaan agar hook beda total dari raw, dan kecilkan audio asli ke 15% untuk ditambah Trending Sound.'
+    );
   } else if (p2Status === 'critical') {
     rootCauseCategory = 'hook_scroll_stop';
     verdict = 'reedit_reupload';
     verdictLabel = 'RE-EDIT HOOK 0-3s & RE-UPLOAD';
     presetCodes.add('cut_slow_intro_2s');
     presetCodes.add('zoom_in_115');
-    reeditCommands.push('Potong 1.8 detik awal Segmen #1 yang lambat, percepat pembukaan ke 1.15x dengan gerak kamera push_in dan transisi smoothleft agar menahan swipe di 3 detik pertama.');
+    reeditCommands.push(
+      strictLiveAudio
+        ? 'Mulai tepat di detik klimaks harmoni/vokal terkuat pada Segmen #1 dengan gerak kamera push_in dan teks on-screen lebih menggigit tanpa mengubah audio live asli (speed tetap 1.0x).'
+        : 'Potong 1.8 detik awal Segmen #1 yang lambat, percepat pembukaan ke 1.15x dengan gerak kamera push_in dan transisi smoothleft agar menahan swipe di 3 detik pertama.'
+    );
   } else if (p3Status === 'critical') {
     rootCauseCategory = 'mid_retention_pacing';
     verdict = 'reedit_reupload';
     verdictLabel = 'RE-EDIT PACING TENGAH & RE-UPLOAD';
-    presetCodes.add('tighten_silence');
-    reeditCommands.push('Rapatkan pacing dan jeda hening, naikkan tempo ke 1.12x dengan transisi dissolve/smoothleft agar retensi tengah tidak anjlok.');
+    if (!strictLiveAudio) presetCodes.add('tighten_silence');
+    reeditCommands.push(
+      strictLiveAudio
+        ? 'Fokuskan klip pada potongan 12-18 detik puncak energi musik paling kuat dengan framing lebih dekat (zoom 1.12x) tanpa mengubah kecepatan audio (tetap 1.0x).'
+        : 'Rapatkan pacing dan jeda hening, naikkan tempo ke 1.12x dengan transisi dissolve/smoothleft agar retensi tengah tidak anjlok.'
+    );
   } else {
     rootCauseCategory = 'engagement_seo';
     verdict = 'needs_packaging';
     verdictLabel = 'OPTIMASI PACKAGING, SEO & INTERAKSI';
     presetCodes.add('inject_brief_cta');
-    reeditCommands.push('Sisipkan CTA pemicu komentar di 3 detik terakhir dan pastikan warna viral_high_contrast serta posisi subtitle Safe-Zone 66%.');
+    reeditCommands.push('Sisipkan CTA pemicu komentar di 3 detik terakhir dan pastikan warna viral_high_contrast serta posisi teks layar di Safe-Zone.');
   }
 
   const pillars: PerformanceAutopsy['pillars'] = [
@@ -451,6 +563,16 @@ export async function runPerformanceAutopsy(params: {
     nextActions.push('Kunci pola hook & ritme klip ini di Rolling Campaign Playbook, lalu buat 2-3 variasi baru dengan struktur serupa (70% Exploit).');
   }
 
+  const payoutQualificationCheck = evaluatePayoutQualification({
+    rulebook,
+    platform: input.platform,
+    views,
+    likes: input.likes,
+    comments: input.comments,
+    shares: input.shares,
+    saves: input.saves
+  });
+
   return PerformanceAutopsySchema.parse({
     mode: 'local_deterministic',
     verdict,
@@ -463,6 +585,7 @@ export async function runPerformanceAutopsy(params: {
     pillars,
     nextActions: nextActions.slice(0, 6),
     suggestedReeditPrompt: cleanText(reeditCommands.join(' ')) || 'Pertahankan struktur pemenang ini dan uji variasi hook baru yang lebih tajam.',
-    recommendedPresetCodes: Array.from(presetCodes)
+    recommendedPresetCodes: Array.from(presetCodes),
+    payoutQualificationCheck
   });
 }

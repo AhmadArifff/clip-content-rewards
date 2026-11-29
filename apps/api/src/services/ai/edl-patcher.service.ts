@@ -326,8 +326,10 @@ export function verifyAndDiffEdlPatch(params: {
   afterEdl: EdlDocument;
   availableSources: AvailablePatchSource[];
   targetConfig: TargetConfig;
+  rulebook?: BriefRulebook | null;
 }): VerifiedPatchOutcome {
-  const { beforeEdl, afterEdl, availableSources, targetConfig } = params;
+  const { beforeEdl, afterEdl, availableSources, targetConfig, rulebook } = params;
+  const strictLiveAudio = rulebook?.audioPolicy === 'strict_keep_original';
   const warnings: string[] = [];
   const sourceById = new Map(availableSources.map((s) => [s.id, s]));
   const fallbackSource = availableSources[0];
@@ -356,7 +358,13 @@ export function verifyAndDiffEdlPatch(params: {
       );
     }
     const endSec = Math.round(Math.max(startSec + 0.5, rawEnd) * 100) / 100;
-    const speed = Math.round(Math.min(1.6, Math.max(0.6, seg.speed ?? 1.0)) * 100) / 100;
+    let speed = Math.round(Math.min(1.6, Math.max(0.6, seg.speed ?? 1.0)) * 100) / 100;
+    if (strictLiveAudio && Math.abs(speed - 1.0) >= 0.02) {
+      warnings.push(
+        `Pencegahan gagal payout: Brief mengunci audio live asli 100%, kecepatan Segmen #${idx + 1} (${speed}x) dikembalikan otomatis ke 1.0x.`
+      );
+      speed = 1.0;
+    }
     const zoom = Math.round(Math.min(2.5, Math.max(1.0, seg.zoom ?? 1.0)) * 100) / 100;
     const transitionDurationSec = Math.round(Math.min(0.45, Math.max(0.18, seg.transitionDurationSec ?? 0.3)) * 100) / 100;
 
@@ -386,8 +394,23 @@ export function verifyAndDiffEdlPatch(params: {
     nextCtaText = beforeEdl.complianceOverlays.ctaText;
   }
 
+  // Kunci audio live asli 100% pada brief musik live agar prompt/preset tidak memicu diskualifikasi payout
+  let nextAudio = afterEdl.audio;
+  if (strictLiveAudio && (afterEdl.audio.muteOriginal || afterEdl.audio.originalVolume < 0.95)) {
+    warnings.push(
+      'Pencegahan gagal payout: Brief ini melarang mute/ducking atau musik tambahan. Audio asli tetap dikunci pada 100% tanpa perubahan.'
+    );
+    nextAudio = {
+      ...afterEdl.audio,
+      muteOriginal: false,
+      originalVolume: 1.0,
+      intendedPlatformSound: 'none'
+    };
+  }
+
   const sanitizedEdl = EdlSchema.parse({
     ...afterEdl,
+    audio: nextAudio,
     segments: sanitizedSegments,
     hookBanner: {
       ...afterEdl.hookBanner,
@@ -522,7 +545,8 @@ export async function planEdlPatchWithPrompt(params: {
     beforeEdl: params.currentEdl,
     afterEdl: detApplied,
     availableSources,
-    targetConfig: params.targetConfig
+    targetConfig: params.targetConfig,
+    rulebook: params.rulebook
   });
 
   const brainKey = await getActiveKeyForRole(params.userId, 'brain');
@@ -582,7 +606,8 @@ export async function planEdlPatchWithPrompt(params: {
       beforeEdl: params.currentEdl,
       afterEdl: aiApplied,
       availableSources,
-      targetConfig: params.targetConfig
+      targetConfig: params.targetConfig,
+      rulebook: params.rulebook
     });
 
     // Zero Silent No-Op Guard: jika AI mengklaim sukses namun tidak mengubah apa pun sementara fallback deterministik punya perubahan nyata

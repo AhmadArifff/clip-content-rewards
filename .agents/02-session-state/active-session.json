@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_V2_M23A",
-  "current_sprint": "M23A / Pilar A Completed (Brief Capability Guard, Radar Insight Fitur /capabilities & Phased Pillar Workflow Governance)",
-  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional dengan arsitektur self-evolving (M0-M23A: Brief Capability Guard + Radar Fitur /capabilities, Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance) menuju Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance).",
+  "status": "COMPLETED_V2_M23B",
+  "current_sprint": "M23B / Pilar B Completed (Music Live Performance Adaptation Pack, Instagram Reels, Strict Live Audio Lock, Energy Peak Detector & Payout Qualification Gate)",
+  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional dengan arsitektur self-evolving (M0-M23B: Brief Capability Guard + Radar Fitur /capabilities, Music Live Performance Pack + Payout Qualification Gate, Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance).",
   "last_updated": "2026-11-29",
   "completed_milestones": [
     {
@@ -175,22 +175,23 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-29",
       "details": "Mengkonsolidasikan aturan permanen Phased Pillar Delivery & Post-Test Audit Loop ke AGENTS.md, .agents/rules/01-workflow-discipline.md, PRD.md v1.8, & MILESTONE.md; menambahkan Prisma SystemFeatureInsight & CampaignBrief.capabilityAuditJson; membangun system-capability-registry.ts (membaca indeks nyata .agents/menu-docs/README.md + manifest kapabilitas engine), brief-capability-guard.service.ts (deteksi dwibahasa EN/ID + guard PDF scan/pendek + opsional BYOK AI), capability-insight.service/controller/routes.ts (deduplikasi demandCount per campaign, pelestarian status kurasi, zero dead-link campaignExists, ekspor Blueprint Milestone Markdown); membangun menu sidebar baru /capabilities (3 tema + live badge sync + search + catatan/versi rilis) & BriefCapabilityGuardCard.vue di Studio Campaign; serta menu-doc V2 #16 radar-kapabilitas-fitur.md & 4/4 Vitest m23a."
-    }
-  ],
-  "in_progress_milestones": [
+    },
     {
       "id": "M23B_MUSIC_LIVE_PERFORMANCE_AND_PAYOUT_GATE",
-      "title": "V2 (Pilar B - Menunggu Approval M23A): Paket Adaptasi Brief Musik Live Performance & Payout Qualification Gate",
-      "status": "PLANNED_NEXT"
+      "title": "V2 (Pilar B): Paket Adaptasi Brief Musik Live Performance, Instagram Reels, Energy Peak Detector & Payout Qualification Gate",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-29",
+      "details": "Menambahkan instagram_reels lintas PlatformTargetSchema/Campaign/Generator/Playbook; memperluas BriefRulebookSchema (contentCategory, audioPolicy strict_keep_original, onScreenTextRule lowercase + angleTextBank, payoutQualification + tiered ER, durasi minimum tunggal 8s); membangun detectAudioEnergyPeaks() lokal FFmpeg PCM RMS 8kHz mono; mengunci audio live 100% + speed 1.0x pada edl-director, edl-patcher (pencegahan gagal payout), viral-evaluator, performance-autopsy, & originality-shield (Mode Aman Musik Live); menambahkan ASS HookClean lowercase + sanitizeAssBurnInText() bebas emoji kotak kosong di Windows libass; menambahkan Gerbang Kelayakan Pencairan Payout di Tab Autopsi; meng-upgrade manifest kapabilitas v2.3.0-M23B + auto-shipped insights; serta uji real-FFmpeg m23b.music-live-and-payout-gate.test.ts."
     }
   ],
+  "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Push M22 (a0c5202) ke main & dev",
-    "Tetapkan permanen Phased Pillar Delivery & Post-Test Audit Loop di AGENTS.md, 01-workflow-discipline.md, PRD.md v1.8, & MILESTONE.md",
-    "Tambahkan Prisma SystemFeatureInsight & CampaignBrief.capabilityAuditJson (db:push sukses)",
-    "Bangun system-capability-registry.ts + brief-capability-guard.service.ts + capability-insight.service/controller/routes.ts",
-    "Bangun halaman menu /capabilities (3 tema) + BriefCapabilityGuardCard.vue + live sidebar badge sync",
-    "Self-Audit & Fix 5 edge-case M23A (PDF scan/pendek anti-100%, deteksi EN+ID, anti-dead-link campaign terhapus, live sidebar event sync, search & inline catatan/versi rilis)"
+    "Push M23A (c9ad9e0) ke main & dev",
+    "Tambahkan instagram_reels, BriefRulebook musik/payout, AudioEnergyPeak, & PayoutQualificationCheck di @clip/shared",
+    "Bangun detectAudioEnergyPeaks() PCM RMS 8kHz mono di media-probe.service.ts & parser brief musik/ER/lowercase di brief-parser.service.ts",
+    "Tambahkan ASS HookClean lowercase & sanitizeAssBurnInText() bebas emoji tofu di ass-subtitle.builder.ts",
+    "Kunci audio live 100% + speed 1.0x di edl-director, edl-patcher, viral-evaluator, performance-autopsy, & originality-shield (Mode Aman Musik Live)",
+    "Tambahkan kartu Gerbang Kelayakan Pencairan Payout di PerformanceAutopsyPanel.vue, info brief musik & energy peaks di studio.vue, serta upgrade manifest v2.3.0-M23B"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -205,7 +206,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Minta review & approval eksplisit user atas Pilar A (M23A: Brief Capability Guard + Menu /capabilities + Self-Audit Edge-Cases)",
-    "Setelah disetujui user -> commit & push M23A ke main & dev -> lanjut Review & Eksekusi Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance & Payout Qualification Gate)"
+    "Minta review & approval eksplisit user atas Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance, Instagram Reels, Energy Peak Detector & Payout Qualification Gate)",
+    "Setelah disetujui user -> commit & push M23B ke main & dev"
   ]
 }

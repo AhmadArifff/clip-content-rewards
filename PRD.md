@@ -4,8 +4,8 @@
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
 **Date:** 2026-11-29
-**Version:** v1.8
-**Status:** Production V2 Active (M0-M22 Verified | M23A Capability Guard & Radar Active | M23B Music Live Performance Planned)
+**Version:** v1.9
+**Status:** Production V2 Active (M0-M23B Verified | Self-Evolving Capability Guard + Music Live Performance & Payout Gate Active)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -422,7 +422,12 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 **I want to** memilih `instagram_reels` sebagai platform target, mengunci audio live 100% (`speed=1.0`, zero ducking/pitch-shift, Originality Shield Mode Aman Musik), mendeteksi puncak energi/klimaks musik lokal via FFmpeg, merender teks on-screen sesuai aturan huruf (`lowercase`/`preserve`/`uppercase`) dari bank kalimat brief, serta mengecek kelayakan pencairan payout secara otomatis di Tab Autopsi,
 **So that** klip musik live performance tetap otentik, membuka langsung pada momen musikal terkuat, dan 100% mematuhi aturan bayaran brief.
 
-**Priority:** `P0 (V2 Music & Payout Compliance)` | **Milestone:** `M23B (Pilar B - Planned)`
+**Priority:** `P0 (V2 Music & Payout Compliance)` | **Milestone:** `M23B (Pilar B - Done)`
+
+**Acceptance Criteria:**
+- [x] **Given** user membuat campaign atau mengunggah brief musik *live performance* (`TikTok · Instagram Reels · YouTube Shorts`, `8 seconds minimum`, `keep live audio / no added music`, `lowercase on-screen text` + bank kalimat per angle, `>= 2,000 views` + tabel Minimum Engagement Rate), **When** `brief-parser.service.ts` berjalan, **Then** sistem mengekstrak `instagram_reels`, `minSec: 8`, `contentCategory: 'music_live_performance'`, `audioPolicy: 'strict_keep_original'`, `onScreenTextRule`, dan `payoutQualification` secara terstruktur.
+- [x] **Given** video mentah konser diunggah, **When** `media-probe.service.ts` & `edl-director.service.ts` berjalan, **Then** sistem memindai Top 5 puncak energi audio lokal via FFmpeg PCM RMS (`energyPeaks`), mengunci `originalVolume = 1.0`, `muteOriginal = false`, `speed = 1.0` (termasuk di `edl-patcher` & `viral-evaluator`), merender teks `HookClean` sesuai `textCase: 'lowercase'` bebas emoji kotak kosong di Windows `libass`, dan menjalankan Originality Shield dalam **Mode Aman Musik Live**.
+- [x] **Given** user mencatat performa pasca-upload di Tab **Autopsi**, **Then** sistem otomatis mengevaluasi **Gerbang Kelayakan Pencairan Payout Brief** (`LOLOS` vs `BELUM LOLOS` berdasarkan batas views & ER standar per platform/tier view) serta memperbarui status kapabilitas di Radar Fitur (`/capabilities`) menjadi `shipped` (`v2.3.0-M23B`).
 
 #### Story 8.7: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M24` - Backlog Opsional)
 **As a** kreator yang ingin menyisipkan adegan B-Roll generatif baru dari nol (di luar rekaman kamera mentah),

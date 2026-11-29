@@ -385,6 +385,81 @@ onMounted(loadPerformance);
         </div>
       </div>
 
+      <!-- Gerbang Kelayakan Pencairan Payout Brief (M23B) -->
+      <div
+        v-if="latestAutopsy.payoutQualificationCheck?.hasBriefRules"
+        class="p-4 rounded space-y-3 text-xs"
+        style="background: var(--bg-elevated); border: var(--border-width) solid var(--border-color);"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold">Gerbang Kelayakan Pencairan Payout Brief</p>
+            <p class="text-[11px] studio-muted">
+              Validasi otomatis terhadap batas views &amp; tabel minimum Engagement Rate dari dokumen brief campaign.
+            </p>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded text-[11px] font-mono font-extrabold"
+            :class="latestAutopsy.payoutQualificationCheck.eligibleToSubmit ? 'studio-badge-ok' : 'studio-badge-warn'"
+          >
+            {{
+              latestAutopsy.payoutQualificationCheck.eligibleToSubmit
+                ? 'LOLOS SYARAT PENCAIRAN'
+                : 'BELUM LOLOS SYARAT PENCAIRAN'
+            }}
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 font-mono text-[11px]">
+          <span
+            class="px-2 py-1 rounded"
+            :class="latestAutopsy.payoutQualificationCheck.viewsPassed ? 'studio-badge-ok' : 'studio-badge-err'"
+          >
+            Views: {{ latestAutopsy.payoutQualificationCheck.currentViews.toLocaleString('id-ID') }} / Min {{ latestAutopsy.payoutQualificationCheck.requiredMinViews.toLocaleString('id-ID') }}
+          </span>
+          <span
+            v-if="latestAutopsy.payoutQualificationCheck.requiredEngagementRatePct !== null"
+            class="px-2 py-1 rounded"
+            :class="latestAutopsy.payoutQualificationCheck.engagementPassed ? 'studio-badge-ok' : 'studio-badge-err'"
+          >
+            ER Standar (Like+Komen+Share+Save): {{ latestAutopsy.payoutQualificationCheck.currentEngagementRatePct.toFixed(2) }}% (Syarat >= {{ latestAutopsy.payoutQualificationCheck.requiredEngagementRatePct }}%)
+          </span>
+        </div>
+
+        <ul class="space-y-1.5">
+          <li
+            v-for="(chk, cIdx) in latestAutopsy.payoutQualificationCheck.checklist"
+            :key="cIdx"
+            class="flex items-start gap-2 text-[11px]"
+          >
+            <span
+              class="px-1.5 py-0.5 rounded font-mono font-bold shrink-0"
+              :class="
+                chk.status === 'pass'
+                  ? 'studio-badge-ok'
+                  : chk.status === 'fail'
+                    ? 'studio-badge-err'
+                    : 'studio-badge-warn'
+              "
+            >
+              {{ chk.status === 'pass' ? 'LOLOS' : chk.status === 'fail' ? 'KURANG' : 'CEK MANUAL' }}
+            </span>
+            <div>
+              <p class="font-semibold">{{ chk.label }}</p>
+              <p class="studio-muted">{{ chk.detail }}</p>
+            </div>
+          </li>
+        </ul>
+
+        <p
+          v-if="latestAutopsy.payoutQualificationCheck.submissionProofGuide"
+          class="p-2.5 rounded text-[11px] font-medium"
+          style="background: var(--bg-surface); border: 1px solid var(--border-color);"
+        >
+          Panduan Bukti Submit: {{ latestAutopsy.payoutQualificationCheck.submissionProofGuide }}
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <article
           v-for="p in latestAutopsy.pillars"

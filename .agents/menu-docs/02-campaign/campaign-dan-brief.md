@@ -104,6 +104,7 @@ graph TD
 | Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-26 | `HEAD` | AhmadArifff | **M5** | Implementasi CRUD Campaign, parser `.pdf/.docx/.doc`/teks, BYOK LLM JSON adapter, heuristic fallback, & Editable Brief Rulebook UI (3 tema). |
+| 2026-11-29 | `HEAD` | AhmadArifff | **M23A/B** | Integrasi Brief Capability Guard otomatis saat upload brief, dukungan `instagram_reels`, durasi minimum tunggal (`8s`), kunci audio live musik (`strict_keep_original`), bank teks layar (`lowercase`), & tabel syarat payout ER. |
 
 ---
 

@@ -176,6 +176,30 @@ export const capabilityInsightService = {
       syncedCount += 1;
     }
 
+    const syncedKeys = new Set(actionableFindings.map((f) => f.capabilityKey));
+    const snapshot = loadSystemCapabilitySnapshot();
+    const supportedKeys = new Set(
+      snapshot.engineSpecs.filter((s) => s.status === 'supported').map((s) => s.key)
+    );
+    // Tandai otomatis insight lama sebagai 'shipped' bila kapabilitasnya kini sudah terakomodir penuh di versi engine terbaru
+    const upgradedRows = await prisma.systemFeatureInsight.findMany({
+      where: {
+        userId,
+        status: { in: ['discovered', 'planned', 'in_progress'] }
+      }
+    });
+    for (const row of upgradedRows) {
+      if (supportedKeys.has(row.capabilityKey) && !syncedKeys.has(row.capabilityKey)) {
+        await prisma.systemFeatureInsight.update({
+          where: { id: row.id },
+          data: {
+            status: 'shipped',
+            shippedVersion: snapshot.systemVersion
+          }
+        });
+      }
+    }
+
     return { syncedCount, newInsightsCount };
   },
 

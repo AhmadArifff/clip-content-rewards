@@ -134,8 +134,17 @@ function formatSrtTime(sec: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
 }
 
+// Bersihkan emoji warna Unicode agar Windows libass tidak merender kotak kosong (tofu) pada MP4
+export function sanitizeAssBurnInText(text: string): string {
+  return String(text ?? '')
+    .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, '')
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function escapeAssText(text: string): string {
-  return text
+  return sanitizeAssBurnInText(text)
     .replace(/\\/g, '\\\\')
     .replace(/\{/g, '(')
     .replace(/\}/g, ')')
@@ -333,6 +342,7 @@ export function writeAssAndSrtFiles(params: {
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     `Style: Caption,${fontName},${captionFontSize},${captionPrimary},&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,2,2,${marginL},${marginR},${computedMarginV},1`,
     `Style: HookBanner,${fontName},${isVertical ? 44 : 42},&H00FFFFFF,&H00FFFFFF,${hookOutline},${hookBack},-1,0,0,0,100,100,0,0,3,14,0,8,${marginL},${marginR},${hookMarginV},1`,
+    `Style: HookClean,${fontName},${isVertical ? 48 : 44},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,8,${marginL},${marginR},${hookMarginV},1`,
     `Style: CtaOverlay,${fontName},${isVertical ? 36 : 34},&H00FFFFFF,&H00FFFFFF,${ctaBg},${ctaBg},-1,0,0,0,100,100,0,0,3,10,0,2,${marginL},${marginR},${ctaMarginV},1`,
     '',
     '[Events]',
@@ -341,15 +351,26 @@ export function writeAssAndSrtFiles(params: {
 
   let eventCount = 0;
 
-  // Layer 1: Hook Banner (0-3 detik pertama)
+  // Layer 1: Hook Banner / On-Screen Text (menghormati textCase: lowercase | preserve | uppercase & gaya clean_caption)
   if (edl.hookBanner.enabled && edl.hookBanner.text.trim().length > 0) {
     const start = Math.min(edl.hookBanner.startSec, Math.max(0, totalDurationSec - 0.5));
     const end = Math.min(totalDurationSec, Math.max(start + 0.8, edl.hookBanner.endSec));
-    const wrappedHook = wrapAssLines(edl.hookBanner.text.toUpperCase(), isVertical ? 22 : 42);
-    assLines.push(
-      `Dialogue: 2,${formatAssTime(start)},${formatAssTime(end)},HookBanner,,0,0,0,,${wrappedHook}`
-    );
-    eventCount += 1;
+    const sanitized = sanitizeAssBurnInText(edl.hookBanner.text);
+    const textCase = edl.hookBanner.textCase ?? 'uppercase';
+    const casedHook =
+      textCase === 'lowercase'
+        ? sanitized.toLowerCase()
+        : textCase === 'preserve'
+          ? sanitized
+          : sanitized.toUpperCase();
+    const hookStyleName = edl.hookBanner.displayStyle === 'clean_caption' ? 'HookClean' : 'HookBanner';
+    const wrappedHook = wrapAssLines(casedHook, isVertical ? 24 : 42);
+    if (wrappedHook.length > 0) {
+      assLines.push(
+        `Dialogue: 2,${formatAssTime(start)},${formatAssTime(end)},${hookStyleName},,0,0,0,,${wrappedHook}`
+      );
+      eventCount += 1;
+    }
   }
 
   // Layer 2: Subtitle Word-Level dalam Safe-Zone

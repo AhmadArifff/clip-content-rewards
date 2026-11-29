@@ -275,7 +275,8 @@ export const clipService = {
     const regenOriginality = await auditClipOriginality({
       edl: rendered.clampedEdl,
       renderedVideoRelPath: rendered.outputVideoRelPath,
-      sourceFilePathById: regenSourcePathById
+      sourceFilePathById: regenSourcePathById,
+      audioPolicy: rulebook?.audioPolicy
     }).catch(() => null);
 
     const newVer = await batchRepository.createClipVersion({
@@ -559,7 +560,8 @@ export const clipService = {
     const tlOriginality = await auditClipOriginality({
       edl: rendered.clampedEdl,
       renderedVideoRelPath: rendered.outputVideoRelPath,
-      sourceFilePathById: tlSourcePathById
+      sourceFilePathById: tlSourcePathById,
+      audioPolicy: rulebook?.audioPolicy
     }).catch(() => null);
 
     const newVer = await batchRepository.createClipVersion({

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import {
   OriginalityAuditSchema,
+  type BriefAudioPolicy,
   type EdlDocument,
   type OriginalityAudit
 } from '@clip/shared';
@@ -94,8 +95,10 @@ export async function auditClipOriginality(params: {
   edl: EdlDocument;
   renderedVideoRelPath: string | null;
   sourceFilePathById: Record<string, string>;
+  audioPolicy?: BriefAudioPolicy;
 }): Promise<OriginalityAudit> {
-  const { edl, renderedVideoRelPath, sourceFilePathById } = params;
+  const { edl, renderedVideoRelPath, sourceFilePathById, audioPolicy } = params;
+  const musicLiveSafeMode = audioPolicy === 'strict_keep_original';
   const timeline = computeEdlSegmentTimeline(edl.segments);
   const uniqueSourcesCount = new Set(edl.segments.map((s) => s.mediaAssetId)).size;
   const segmentCount = edl.segments.length;
@@ -179,9 +182,16 @@ export async function auditClipOriginality(params: {
   structuralEditScore = Math.min(100, structuralEditScore);
 
   // 3. Skor Transformasi Sidik Jari Audio (0-100)
+  // Saat Mode Aman Musik Live aktif (brief mewajibkan pertahankan audio live asli), audio 100% utuh dinilai AMAN (tidak dihukum!)
   let audioTransformScore = 25;
   let audioModeSummary = 'Original 100% tunggal (identik raw)';
-  if (edl.audio.muteOriginal || edl.audio.originalVolume <= 0) {
+  if (musicLiveSafeMode) {
+    const keptLiveClean = !edl.audio.muteOriginal && edl.audio.originalVolume >= 0.95 && !hasSpeedVariation;
+    audioTransformScore = keptLiveClean ? 88 : 40;
+    audioModeSummary = keptLiveClean
+      ? 'Mode Aman Musik Live: Audio asli 100% & tempo 1.0x dikunci sesuai syarat brief'
+      : 'PERINGATAN BRIEF MUSIK: Audio atau speed berubah padahal brief melarang ubah audio live';
+  } else if (edl.audio.muteOriginal || edl.audio.originalVolume <= 0) {
     audioTransformScore = 95;
     audioModeSummary = 'Mute 0% (diganti Trending Sound platform)';
   } else if (edl.audio.originalVolume <= 0.35) {
@@ -209,7 +219,7 @@ export async function auditClipOriginality(params: {
   const recommendations: string[] = [];
   const promptFixes: string[] = [];
 
-  if (uniqueSourcesCount === 1 && segmentCount <= 2) {
+  if (uniqueSourcesCount === 1 && segmentCount <= 2 && !musicLiveSafeMode) {
     recommendations.push('Video hanya memakai 1 sumber mentah utuh; gabungkan B-Roll lewat mode Cinema AI Remix atau pecah jadi beberapa potongan cepat agar berbeda dari clipper lain.');
   }
   if (!hasColorGrade) {
@@ -220,13 +230,22 @@ export async function auditClipOriginality(params: {
     recommendations.push('Frame masih statis; tambahkan dynamic crop (auto_face_track), zoom 1.15x, atau gerak kamera push_in agar perceptual hash berbeda nyata dari raw.');
     promptFixes.push('terapkan zoom 1.15x dan gerak kamera push_in');
   }
-  if (audioTransformScore < 60) {
+  if (musicLiveSafeMode) {
+    if (edl.audio.muteOriginal || edl.audio.originalVolume < 0.95 || hasSpeedVariation) {
+      recommendations.push('Brief ini MEWAJIBKAN audio live asli 100% tanpa perubahan tempo. Kembalikan audio ke 100% dan speed 1.0x agar tidak ditolak payout!');
+      promptFixes.push('kembalikan audio asli 100% tanpa mute dan kunci speed ke 1.0x');
+    }
+  } else if (audioTransformScore < 60) {
     recommendations.push('Audio asli 100% tanpa perubahan tempo sangat mudah terbaca sama oleh audio fingerprinting; kecilkan ke Ducking 15% untuk ditambah Trending Sound atau ubah tempo 1.08x.');
     promptFixes.push('kecilkan audio asli ke Ducking 15% dan percepat pacing ke 1.08x');
   }
   if (visualCheckedAgainstRaw && visualPhashDeltaPct < 20) {
-    recommendations.push(`Divergensi visual dHash terhadap raw masih rendah (${visualPhashDeltaPct.toFixed(0)}%); pertimbangkan ganti urutan hook pembuka & tambahkan transisi smoothleft.`);
-    promptFixes.push('potong 1.5 detik awal dan gunakan transisi smoothleft');
+    recommendations.push(
+      musicLiveSafeMode
+        ? `Divergensi visual dHash terhadap raw masih rendah (${visualPhashDeltaPct.toFixed(0)}%); pilih momen puncak lagu yang berbeda & tambahkan zoom 1.12x atau teks on-screen khas brief tanpa mengubah audio.`
+        : `Divergensi visual dHash terhadap raw masih rendah (${visualPhashDeltaPct.toFixed(0)}%); pertimbangkan ganti urutan hook pembuka & tambahkan transisi smoothleft.`
+    );
+    promptFixes.push(musicLiveSafeMode ? 'terapkan zoom 1.12x tanpa mengubah audio asli' : 'potong 1.5 detik awal dan gunakan transisi smoothleft');
   }
 
   const suggestedFixPrompt =
@@ -238,6 +257,7 @@ export async function auditClipOriginality(params: {
     originalityScore,
     riskLevel,
     metadataStripped: true,
+    musicLiveSafeMode,
     visualPhashDeltaPct,
     visualCheckedAgainstRaw,
     structuralEditScore,

@@ -46,6 +46,7 @@ const submitting = ref(false);
 
 const platformLabels: Record<PlatformTarget, string> = {
   tiktok: 'TikTok 9:16',
+  instagram_reels: 'Instagram Reels',
   youtube_shorts: 'YouTube Shorts',
   youtube_long: 'YouTube 16:9'
 };
@@ -218,7 +219,7 @@ onMounted(async () => {
           <span class="block text-xs font-semibold">Target Platform</span>
           <div class="flex flex-wrap gap-2">
             <button
-              v-for="p in (['tiktok', 'youtube_shorts', 'youtube_long'] as PlatformTarget[])"
+              v-for="p in (['tiktok', 'instagram_reels', 'youtube_shorts', 'youtube_long'] as PlatformTarget[])"
               :key="p"
               type="button"
               class="studio-btn-secondary text-xs"

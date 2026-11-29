@@ -90,17 +90,18 @@ function buildDeterministicFindings(
   }) => {
     const spec = getEngineSpecByKey(params.specKey);
     if (!spec) return;
+    const isSupported = spec.status === 'supported';
     pushFinding({
       capabilityKey: spec.key,
       requirementTitle: params.requirementTitle,
       category: spec.category,
       status: spec.status,
-      severity: params.severity,
+      severity: isSupported ? 'low' : params.severity,
       briefEvidence: extractEvidenceSnippet(rawText, params.evidencePattern),
       matchedSystemModule: spec.moduleRef,
       systemFact: spec.fact,
-      payoutRiskNote: params.payoutRiskNote ?? '',
-      proposedUpgrade: params.customUpgrade ?? spec.plannedUpgrade ?? ''
+      payoutRiskNote: isSupported ? '' : (params.payoutRiskNote ?? ''),
+      proposedUpgrade: isSupported ? '' : (params.customUpgrade ?? spec.plannedUpgrade ?? '')
     });
   };
 
