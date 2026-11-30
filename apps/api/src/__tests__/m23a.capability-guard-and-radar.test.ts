@@ -75,20 +75,20 @@ describe('M23A Brief Capability Guard & Self-Evolving Feature Insight Radar', ()
 
     const audit = uploadRes.body.data.capabilityAudit;
     expect(audit).toBeTruthy();
-    expect(audit.gapCount).toBeGreaterThanOrEqual(2);
+    expect(audit.gapCount).toBeGreaterThanOrEqual(1);
 
     const findingMap = new Map<string, { status: string; severity: string }>(
       audit.findings.map((f: { capabilityKey: string; status: string; severity: string }) => [f.capabilityKey, f])
     );
-    // Kapabilitas yang sudah selesai di M23B sekarang berstatus supported
+    // Kapabilitas yang sudah selesai di M23B & M24C sekarang berstatus supported
     expect(findingMap.get('instagram_reels_target')?.status).toBe('supported');
     expect(findingMap.get('strict_keep_live_audio_lock')?.status).toBe('supported');
     expect(findingMap.get('lowercase_onscreen_text_bank')?.status).toBe('supported');
     expect(findingMap.get('brief_payout_qualification_gate')?.status).toBe('supported');
     expect(findingMap.get('real_frame_cover_non_ai')?.status).toBe('supported');
-    // Celah fitur nyata di luar M23B tetap terdeteksi sebagai gap/partial & masuk Radar
+    expect(findingMap.get('ai_voiceover_dubbing_tts')?.status).toBe('supported');
+    // Celah fitur nyata di luar M23B/M24C tetap terdeteksi sebagai gap/partial & masuk Radar
     expect(findingMap.get('cloud_folder_direct_import')?.status).toBe('gap');
-    expect(findingMap.get('ai_voiceover_dubbing_tts')?.status).toBe('gap');
     expect(findingMap.get('export_4k_60fps_preset')?.status).toBe('partial');
 
     const detailRes = await agent.get(`/api/campaigns/${campaignId1}`);
@@ -97,7 +97,7 @@ describe('M23A Brief Capability Guard & Self-Evolving Feature Insight Radar', ()
 
     const overviewRes = await agent.get('/api/capabilities/overview');
     expect(overviewRes.status).toBe(200);
-    expect(overviewRes.body.data.summary.discoveredCount).toBeGreaterThanOrEqual(3);
+    expect(overviewRes.body.data.summary.discoveredCount).toBeGreaterThanOrEqual(2);
     const cloudInsight = overviewRes.body.data.insights.find(
       (i: { capabilityKey: string }) => i.capabilityKey === 'cloud_folder_direct_import'
     );

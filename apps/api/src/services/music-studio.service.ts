@@ -7,12 +7,14 @@ import {
   CinemaColorGradeSchema,
   EdlSchema,
   MusicBeatGridSchema,
+  MusicGenerationReceiptSchema,
   MusicHookCaptionKitSchema,
   MusicRenderJobStateSchema,
   MusicShotAssetSchema,
   MusicStoryboardSchema,
   OriginalityAuditSchema,
   TargetConfigSchema,
+  type AiMediaCostEstimate,
   type AnalyzeMusicManualInput,
   type AssignMusicAssetInput,
   type BriefAiVisualPolicy,
@@ -20,9 +22,12 @@ import {
   type CinemaColorGrade,
   type CreateMusicProjectInput,
   type DeviceFeasibilityReport,
+  type EstimateAiMediaInput,
+  type GenerateAiMediaInput,
   type GenerateMusicStoryboardInput,
   type MusicAudioSourceMode,
   type MusicBeatGrid,
+  type MusicGenerationReceipt,
   type MusicHookCaptionKit,
   type MusicOutputAudioMode,
   type MusicProjectEngineTier,
@@ -31,6 +36,8 @@ import {
   type MusicStoryboard,
   type RenderMusicProjectInput,
   type ServiceResult,
+  type SynthesizeMusicTtsInput,
+  type ToggleMusicVoiceoverInput,
   type UpdateMusicProjectInput,
   type UpdateMusicStoryboardInput
 } from '@clip/shared';
@@ -38,9 +45,20 @@ import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 import { resolveSafeStoragePath } from '../config/storage.js';
 import { renderQueueWorker } from '../workers/render-queue.worker.js';
+import {
+  estimateAiMediaGeneration,
+  executeAiMediaGeneration,
+  validateComfyUiWorkflowJson,
+  validateModeProviderCombo,
+  type ComfyWorkflowValidationResult
+} from './ai/ai-media-bridge.service.js';
 import { evaluateDeviceFeasibilityWithOptionalAi } from './ai/feasibility-advisor.service.js';
 import { getActiveKeyForRole } from './ai/llm-json.adapter.js';
 import { transcribeMediaWithAutoChunking } from './ai/stt.adapter.js';
+import {
+  splitScriptIntoSafeChunks,
+  synthesizeMusicProjectVoiceover
+} from './ai/tts-narration.service.js';
 import { evaluateClipVersion } from './ai/viral-evaluator.service.js';
 import { probeDeviceHardwareProfile } from './device-profiler.service.js';
 import {
@@ -62,6 +80,7 @@ const MAX_IMAGE_ASSET_BYTES = 15 * 1024 * 1024;
 const MAX_ASSETS_PER_PROJECT = 16;
 
 const MusicShotAssetListSchema = z.array(MusicShotAssetSchema);
+const MusicGenerationReceiptListSchema = z.array(MusicGenerationReceiptSchema);
 
 const liveRenderStates = new Map<string, MusicRenderJobState>();
 
@@ -162,6 +181,11 @@ export interface SerializedMusicProject {
   lastCoverImagePath: string | null;
   lastRenderDurationMs: number | null;
   lastRenderError: string | null;
+  generationReceipts: MusicGenerationReceipt[];
+  voiceoverFilePath: string | null;
+  voiceoverScriptText: string | null;
+  voiceoverProvider: string | null;
+  voiceoverEnabled: boolean;
   renderState: MusicRenderJobState;
   status: string;
   createdAt: string;
@@ -211,6 +235,11 @@ function serializeProject(
     lastCoverImagePath: row.lastCoverImagePath ?? null,
     lastRenderDurationMs: row.lastRenderDurationMs ?? null,
     lastRenderError: row.lastRenderError ?? null,
+    generationReceipts: safeParseJson(row.generationReceiptsJson, MusicGenerationReceiptListSchema) ?? [],
+    voiceoverFilePath: row.voiceoverFilePath ?? null,
+    voiceoverScriptText: row.voiceoverScriptText ?? null,
+    voiceoverProvider: row.voiceoverProvider ?? null,
+    voiceoverEnabled: Boolean(row.voiceoverEnabled),
     renderState: buildFallbackRenderState(row),
     status: row.status,
     createdAt: row.createdAt.toISOString(),
@@ -1187,6 +1216,9 @@ export const musicStudioService = {
           burnInLyrics: input.burnInLyrics,
           hookText,
           forceLowercaseOverlay: lowercaseRequired,
+          voiceoverFilePath: fresh.voiceoverFilePath,
+          voiceoverEnabled: Boolean(fresh.voiceoverEnabled),
+          blockVoiceoverForLiveAudio: linked?.rulebook?.audioPolicy === 'strict_keep_original',
           onProgress: (pct, stageLabel) => {
             setLiveRenderState(projectId, {
               status: 'rendering',
@@ -1463,6 +1495,404 @@ export const musicStudioService = {
         contentType: kind === 'video' ? 'video/mp4' : 'image/jpeg',
         sizeBytes: stat.size,
         filename: kind === 'video' ? `${safeSlug}-9x16.mp4` : `${safeSlug}-cover.jpg`
+      }
+    };
+  },
+
+  // =========================================================================
+  // M24C: Optional AI Visual Bridge (Cost/GPU/Payout Guard) & Voiceover TTS
+  // =========================================================================
+
+  validateComfyWorkflow(workflowJson: string): ServiceResult<ComfyWorkflowValidationResult> {
+    return {
+      ok: true,
+      data: validateComfyUiWorkflowJson(workflowJson)
+    };
+  },
+
+  async estimateAiMedia(
+    userId: string,
+    projectId: string,
+    input: EstimateAiMediaInput
+  ): Promise<ServiceResult<AiMediaCostEstimate>> {
+    const comboCheck = validateModeProviderCombo(input.mode, input.provider);
+    if (!comboCheck.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_MODE_PROVIDER_COMBO',
+        message: comboCheck.message,
+        statusCode: 400
+      };
+    }
+
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'MUSIC_PROJECT_NOT_FOUND',
+        message: 'Proyek studio musik tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const storyboard = safeParseJson(existing.storyboardJson, MusicStoryboardSchema);
+    if (!storyboard) {
+      return {
+        ok: false,
+        code: 'STORYBOARD_REQUIRED',
+        message: 'Susun Storyboard terlebih dahulu sebelum menghitung estimasi generator visual AI.',
+        statusCode: 400
+      };
+    }
+
+    const linked = await loadCampaignRulebookForUser(userId, existing.campaignId);
+    const effectivePolicy: BriefAiVisualPolicy =
+      linked?.rulebook?.aiVisualPolicy === 'forbidden_no_ai' || existing.aiVisualPolicy === 'forbidden_no_ai'
+        ? 'forbidden_no_ai'
+        : 'allowed';
+
+    const existingAssets = safeParseJson(existing.shotAssetsJson, MusicShotAssetListSchema) ?? [];
+    const existingReceipts = safeParseJson(existing.generationReceiptsJson, MusicGenerationReceiptListSchema) ?? [];
+
+    const estimate = await estimateAiMediaGeneration({
+      userId,
+      projectId,
+      aiVisualPolicy: effectivePolicy,
+      storyboard,
+      existingAssets,
+      existingReceipts,
+      input
+    });
+
+    return { ok: true, data: estimate };
+  },
+
+  async generateAiMedia(
+    userId: string,
+    projectId: string,
+    input: GenerateAiMediaInput
+  ): Promise<
+    ServiceResult<{
+      project: SerializedMusicProject;
+      generatedShotIndices: number[];
+      skippedCachedShotIndices: number[];
+      failedShots: Array<{ shotIndex: number; reason: string }>;
+    }>
+  > {
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'MUSIC_PROJECT_NOT_FOUND',
+        message: 'Proyek studio musik tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const storyboard = safeParseJson(existing.storyboardJson, MusicStoryboardSchema);
+    if (!storyboard) {
+      return {
+        ok: false,
+        code: 'STORYBOARD_REQUIRED',
+        message: 'Susun Storyboard terlebih dahulu sebelum menjalankan generator visual AI.',
+        statusCode: 400
+      };
+    }
+
+    const linked = await loadCampaignRulebookForUser(userId, existing.campaignId);
+    const effectivePolicy: BriefAiVisualPolicy =
+      linked?.rulebook?.aiVisualPolicy === 'forbidden_no_ai' || existing.aiVisualPolicy === 'forbidden_no_ai'
+        ? 'forbidden_no_ai'
+        : 'allowed';
+
+    const existingAssets = safeParseJson(existing.shotAssetsJson, MusicShotAssetListSchema) ?? [];
+    const existingReceipts = safeParseJson(existing.generationReceiptsJson, MusicGenerationReceiptListSchema) ?? [];
+
+    const genRes = await executeAiMediaGeneration({
+      userId,
+      projectId,
+      aiVisualPolicy: effectivePolicy,
+      storyboard,
+      existingAssets,
+      existingReceipts,
+      input
+    });
+
+    if (!genRes.ok) {
+      return genRes;
+    }
+
+    const updated = await prisma.musicStudioProject.update({
+      where: { id: projectId },
+      data: {
+        shotAssetsJson: JSON.stringify(genRes.updatedAssets),
+        generationReceiptsJson: JSON.stringify(genRes.updatedReceipts)
+      },
+      include: { campaign: { select: { id: true, title: true } } }
+    });
+
+    return {
+      ok: true,
+      data: {
+        project: serializeProject(updated),
+        generatedShotIndices: genRes.generatedShotIndices,
+        skippedCachedShotIndices: genRes.skippedCachedShotIndices,
+        failedShots: genRes.failedShots
+      }
+    };
+  },
+
+  async synthesizeVoiceover(
+    userId: string,
+    projectId: string,
+    input: SynthesizeMusicTtsInput
+  ): Promise<
+    ServiceResult<{
+      project: SerializedMusicProject;
+      durationSec: number;
+      chunkCount: number;
+      chunksPreview: string[];
+    }>
+  > {
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'MUSIC_PROJECT_NOT_FOUND',
+        message: 'Proyek studio musik tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const linked = await loadCampaignRulebookForUser(userId, existing.campaignId);
+    if (linked?.rulebook?.audioPolicy === 'strict_keep_original') {
+      return {
+        ok: false,
+        code: 'LIVE_AUDIO_LOCKED_NO_VOICEOVER',
+        message:
+          'Brief campaign ini mengunci audio live asli 100% tanpa audio tambahan. Narasi voiceover diblokir otomatis demi melindungi kelayakan payout.',
+        statusCode: 403
+      };
+    }
+
+    try {
+      const chunksPreview = splitScriptIntoSafeChunks(input.scriptText, 150);
+      const result = await synthesizeMusicProjectVoiceover({
+        userId,
+        projectId,
+        input
+      });
+
+      // Hapus file VO lama milik proyek agar tidak menumpuk di storage
+      if (existing.voiceoverFilePath && existing.voiceoverFilePath !== result.voiceoverRelPath) {
+        try {
+          const oldAbs = resolveSafeStoragePath(existing.voiceoverFilePath);
+          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
+        } catch {
+          // Abaikan
+        }
+      }
+
+      const updated = await prisma.musicStudioProject.update({
+        where: { id: projectId },
+        data: {
+          voiceoverFilePath: result.voiceoverRelPath,
+          voiceoverScriptText: input.scriptText,
+          voiceoverProvider: result.providerUsed,
+          voiceoverEnabled: input.enableOnRender
+        },
+        include: { campaign: { select: { id: true, title: true } } }
+      });
+
+      return {
+        ok: true,
+        data: {
+          project: serializeProject(updated),
+          durationSec: result.durationSec,
+          chunkCount: result.chunkCount,
+          chunksPreview
+        }
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        code: 'TTS_SYNTHESIS_FAILED',
+        message: err instanceof Error ? err.message : 'Gagal mensintesis suara narasi TTS.',
+        statusCode: 400
+      };
+    }
+  },
+
+  async uploadVoiceover(
+    userId: string,
+    projectId: string,
+    file: Express.Multer.File | undefined
+  ): Promise<ServiceResult<SerializedMusicProject>> {
+    if (!file) {
+      return {
+        ok: false,
+        code: 'VOICEOVER_FILE_REQUIRED',
+        message: 'Pilih berkas audio narasi (.wav, .mp3, atau .m4a) terlebih dahulu.',
+        statusCode: 400
+      };
+    }
+
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'MUSIC_PROJECT_NOT_FOUND',
+        message: 'Proyek studio musik tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const linked = await loadCampaignRulebookForUser(userId, existing.campaignId);
+    if (linked?.rulebook?.audioPolicy === 'strict_keep_original') {
+      return {
+        ok: false,
+        code: 'LIVE_AUDIO_LOCKED_NO_VOICEOVER',
+        message: 'Brief campaign mengunci audio live asli 100%; penambahan voiceover diblokir demi keamanan payout.',
+        statusCode: 403
+      };
+    }
+
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.wav';
+    if (!ALLOWED_AUDIO_EXTS.has(ext)) {
+      return {
+        ok: false,
+        code: 'UNSUPPORTED_AUDIO_FORMAT',
+        message: 'Format narasi tidak didukung. Gunakan .wav, .mp3, .m4a, atau .ogg.',
+        statusCode: 400
+      };
+    }
+
+    const safeRelPath = `music-studio/${projectId}/voiceover/upload_${Date.now()}${ext}`;
+    const absPath = resolveSafeStoragePath(safeRelPath);
+    fs.mkdirSync(path.dirname(absPath), { recursive: true });
+    fs.writeFileSync(absPath, file.buffer);
+
+    const dur = await probeAudioDurationSec(safeRelPath);
+    if (dur === null || dur < 0.3) {
+      if (fs.existsSync(absPath)) fs.unlinkSync(absPath);
+      return {
+        ok: false,
+        code: 'INVALID_VOICEOVER_FILE',
+        message: 'Berkas narasi tidak dapat dibaca sebagai audio yang valid.',
+        statusCode: 400
+      };
+    }
+
+    if (existing.voiceoverFilePath && existing.voiceoverFilePath !== safeRelPath) {
+      try {
+        const oldAbs = resolveSafeStoragePath(existing.voiceoverFilePath);
+        if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
+      } catch {
+        // Abaikan
+      }
+    }
+
+    const updated = await prisma.musicStudioProject.update({
+      where: { id: projectId },
+      data: {
+        voiceoverFilePath: safeRelPath,
+        voiceoverProvider: 'uploaded_vo',
+        voiceoverEnabled: true
+      },
+      include: { campaign: { select: { id: true, title: true } } }
+    });
+
+    return { ok: true, data: serializeProject(updated) };
+  },
+
+  async toggleVoiceover(
+    userId: string,
+    projectId: string,
+    input: ToggleMusicVoiceoverInput
+  ): Promise<ServiceResult<SerializedMusicProject>> {
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing) {
+      return {
+        ok: false,
+        code: 'MUSIC_PROJECT_NOT_FOUND',
+        message: 'Proyek studio musik tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const linked = await loadCampaignRulebookForUser(userId, existing.campaignId);
+    if (input.voiceoverEnabled && linked?.rulebook?.audioPolicy === 'strict_keep_original') {
+      return {
+        ok: false,
+        code: 'LIVE_AUDIO_LOCKED_NO_VOICEOVER',
+        message: 'Brief campaign mengunci audio live asli 100%; narasi voiceover tidak dapat diaktifkan.',
+        statusCode: 403
+      };
+    }
+
+    const updated = await prisma.musicStudioProject.update({
+      where: { id: projectId },
+      data: {
+        voiceoverEnabled: input.voiceoverEnabled,
+        ...(input.voiceoverScriptText !== undefined ? { voiceoverScriptText: input.voiceoverScriptText } : {})
+      },
+      include: { campaign: { select: { id: true, title: true } } }
+    });
+
+    return { ok: true, data: serializeProject(updated) };
+  },
+
+  async resolveVoiceoverAudioFile(
+    userId: string,
+    projectId: string
+  ): Promise<ServiceResult<{ absPath: string; contentType: string; sizeBytes: number }>> {
+    const existing = await prisma.musicStudioProject.findFirst({
+      where: { id: projectId, userId }
+    });
+    if (!existing || !existing.voiceoverFilePath) {
+      return {
+        ok: false,
+        code: 'VOICEOVER_NOT_FOUND',
+        message: 'Audio narasi voiceover belum tersedia untuk proyek ini.',
+        statusCode: 404
+      };
+    }
+
+    const absPath = resolveSafeStoragePath(existing.voiceoverFilePath);
+    if (!fs.existsSync(absPath)) {
+      return {
+        ok: false,
+        code: 'VOICEOVER_FILE_MISSING',
+        message: 'Berkas audio narasi tidak ditemukan di penyimpanan lokal.',
+        statusCode: 404
+      };
+    }
+
+    const ext = path.extname(absPath).toLowerCase();
+    const contentType =
+      ext === '.mp3'
+        ? 'audio/mpeg'
+        : ext === '.m4a'
+          ? 'audio/mp4'
+          : ext === '.ogg'
+            ? 'audio/ogg'
+            : 'audio/wav';
+    return {
+      ok: true,
+      data: {
+        absPath,
+        contentType,
+        sizeBytes: fs.statSync(absPath).size
       }
     };
   }

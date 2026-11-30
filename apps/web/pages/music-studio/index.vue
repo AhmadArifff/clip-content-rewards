@@ -7,6 +7,7 @@ import type {
   GenerateMusicStoryboardInput,
   MusicAudioSourceMode,
   MusicBeatGrid,
+  MusicGenerationReceipt,
   MusicHookCaptionKit,
   MusicOutputAudioMode,
   MusicProjectEngineTier,
@@ -30,6 +31,7 @@ import StudioShell from '~/components/layout/StudioShell.vue';
 import DeviceFeasibilityPanel from '~/components/music/DeviceFeasibilityPanel.vue';
 import MusicStoryboardPanel from '~/components/music/MusicStoryboardPanel.vue';
 import MusicVisualRenderPanel from '~/components/music/MusicVisualRenderPanel.vue';
+import MusicAiBridgeAndTtsPanel from '~/components/music/MusicAiBridgeAndTtsPanel.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useThemeCopy } from '~/composables/useThemeCopy';
 
@@ -69,6 +71,11 @@ interface MusicProjectItem {
   lastCoverImagePath: string | null;
   lastRenderDurationMs: number | null;
   lastRenderError: string | null;
+  generationReceipts: MusicGenerationReceipt[];
+  voiceoverFilePath: string | null;
+  voiceoverScriptText: string | null;
+  voiceoverProvider: string | null;
+  voiceoverEnabled: boolean;
   renderState: MusicRenderJobState;
   status: string;
   createdAt: string;
@@ -933,6 +940,19 @@ async function handleDeleteProject(projectId: string) {
         @assign-asset="handleAssignVisualAsset"
         @delete-asset="handleDeleteVisualAsset"
         @render="handleStartMusicRender"
+      />
+      <!-- PANEL 5: Jembatan Opsional AI Visual (Gratis/BYOK) & Narasi Voiceover TTS -->
+      <MusicAiBridgeAndTtsPanel
+        :project-id="activeProject?.id ?? null"
+        :storyboard="activeProject?.storyboard ?? null"
+        :ai-visual-policy="editAiPolicy"
+        :generation-receipts="activeProject?.generationReceipts ?? []"
+        :voiceover-file-path="activeProject?.voiceoverFilePath ?? null"
+        :voiceover-script-text="activeProject?.voiceoverScriptText ?? null"
+        :voiceover-provider="activeProject?.voiceoverProvider ?? null"
+        :voiceover-enabled="Boolean(activeProject?.voiceoverEnabled)"
+        @project-updated="(proj) => replaceProjectInList(proj as MusicProjectItem)"
+        @notify="(n) => { notice = n; }"
       />
     </div>
   </StudioShell>

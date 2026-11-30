@@ -435,6 +435,9 @@ export async function renderMusicStoryboardToMp4(params: {
   burnInLyrics: boolean;
   hookText: string;
   forceLowercaseOverlay: boolean;
+  voiceoverFilePath?: string | null;
+  voiceoverEnabled?: boolean;
+  blockVoiceoverForLiveAudio?: boolean;
   onProgress?: (pct: number, stageLabel: string) => void;
 }): Promise<RenderMusicStoryboardResult> {
   const startedMs = Date.now();
@@ -518,8 +521,25 @@ export async function renderMusicStoryboardToMp4(params: {
     }
   }
 
-  // Input Audio (Lagu Asli 100% speed 1.0x atau Mute 0% anullsrc valid AAC stereo)
+  // Verifikasi track narasi Voiceover TTS opsional (diblokir otomatis bila brief mewajibkan strict live audio!)
+  let resolvedVoAbs: string | null = null;
+  if (params.voiceoverEnabled && !params.blockVoiceoverForLiveAudio && params.voiceoverFilePath) {
+    try {
+      const voCandidate = resolveSafeStoragePath(params.voiceoverFilePath);
+      if (fs.existsSync(voCandidate)) {
+        const voInfo = await probeAudioStreamInfo(voCandidate);
+        if (voInfo.hasAudio) {
+          resolvedVoAbs = voCandidate;
+        }
+      }
+    } catch {
+      resolvedVoAbs = null;
+    }
+  }
+
+  // Input Audio (Lagu Asli 100% speed 1.0x atau Mute 0% anullsrc + Opsional Auto-Ducking VO TTS)
   const audioInputIdx = nextInputIdx;
+  nextInputIdx += 1;
   if (resolvedAudioAbs) {
     const maxSafeOffset =
       resolvedAudioDurationSec > 2 ? Math.max(0, resolvedAudioDurationSec - 1.5) : 0;
@@ -533,8 +553,26 @@ export async function renderMusicStoryboardToMp4(params: {
       resolvedAudioAbs
     );
     const fadeStart = Math.max(0, totalDurationSec - 0.25);
+    if (resolvedVoAbs) {
+      const voInputIdx = nextInputIdx;
+      nextInputIdx += 1;
+      ffmpegArgs.push('-t', totalDurationSec.toFixed(3), '-i', resolvedVoAbs);
+      // Auto-ducking lagu latar ke 25% saat narasi TTS aktif agar suara narator jernih
+      filterParts.push(
+        `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.25,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[abgm]`,
+        `[${voInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.0,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[avo]`,
+        `[abgm][avo]amix=inputs=2:duration=first:normalize=0[aout]`
+      );
+    } else {
+      filterParts.push(
+        `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[aout]`
+      );
+    }
+  } else if (resolvedVoAbs) {
+    // Mode tanpa file lagu (Official Sound Manual) namun user mengaktifkan narasi VO
+    ffmpegArgs.push('-t', totalDurationSec.toFixed(3), '-i', resolvedVoAbs);
     filterParts.push(
-      `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[aout]`
+      `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[aout]`
     );
   } else {
     ffmpegArgs.push(

@@ -8,18 +8,19 @@ lead_developer: "AhmadArifff"
 status: "Done"
 last_commit: "HEAD"
 last_updated: "2026-11-30"
-tags: ["music-studio", "sound-only", "device-profiler", "feasibility-advisor", "beat-grid", "shot-director", "instagram-agent", "still-to-film-25d", "ffmpeg-canvas"]
+tags: ["music-studio", "sound-only", "device-profiler", "feasibility-advisor", "beat-grid", "shot-director", "instagram-agent", "still-to-film-25d", "ffmpeg-canvas", "comfyui-guard", "audio8-tts", "voiceover-ducking"]
 database_tables:
   - "music_studio_projects"
   - "campaign_briefs"
   - "generation_batches"
   - "clips"
   - "clip_versions"
+  - "api_keys"
 ---
 
-# Semantic Music Video Studio, Device Feasibility Advisor & Local Cinematic Renderer
+# Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer & AI/TTS Bridge
 
-> **Informasi Modul**: Route: `/music-studio` & `/campaigns/:id/studio` | Penanggung Jawab: **AhmadArifff** | Status: **`Done` (Pilar M24A + M24B)** | Terakhir Diperbarui: **2026-11-30**
+> **Informasi Modul**: Route: `/music-studio`, `/campaigns/:id/studio` & `/settings/api-keys` | Penanggung Jawab: **AhmadArifff** | Status: **`Done` (Pilar M24A + M24B + M24C)** | Terakhir Diperbarui: **2026-11-30**
 
 ---
 
@@ -40,6 +41,7 @@ database_tables:
 4. **Ekstraksi Beat Grid & Struktur Lagu**: Backend menjalankan FFmpeg PCM s16le 8kHz mono onset/energy envelope secara 100% lokal (atau kalkulasi BPM manual) untuk menghasilkan tempo BPM, interval beat (`60/BPM`), durasi bar (`240/BPM`), Top 5 puncak energi, dan pembagian bagian lagu (*Intro -> Verse -> Build-Up -> Chorus -> Outro*).
 5. **Storyboard Shot-Director & Hook/Caption Linter**: Kreator mengklik **Buat Storyboard Sinematik Terkunci Beat** -> sistem menyusun shot vertikal 9:16 dengan aturan Frame 0 Poster, gerak kamera ramah vertikal, prompt visual per shot, serta Linter Caption `instagram-agent` (Skor Hook 0-100, pratinjau lipatan 125 karakter, batas 5 hashtag, dan pembersih anti-slop).
 6. **Aset Visual Per Shot, Render MP4 Lokal & Penyatuan Pipeline `Clip` (`M24B`)**: Kreator mengunggah foto estetik (Opsi B: Kamera 2.5D skala aman `540x960` -> `1080x1920`), klip B-Roll lokal (Opsi A2 Beat-Sync), atau membiarkan shot kosong (otomatis Opsi A1: Code-Artistic Canvas 100% gratis). Klik **Render Video Sinematik 1080x1920** -> antrean `renderQueueWorker` (concurrency 1) merakit MP4 dengan `xfade`, Color Grading SIMD, ASS Safe-Zone Lyrics, `-map_metadata -1`, Audio Lagu 100% / Mute 0%, dan otomatis menyimpannya ke `GenerationBatch` -> `Clip` -> `ClipVersion v1` lengkap dengan **Skor Viral, Upload Playbook, dan Originality Shield**.
+7. **Jembatan Opsional AI Visual & Narasi Voiceover TTS (`M24C`)**: Pada Panel 5 (`MusicAiBridgeAndTtsPanel.vue`), kreator dapat mengisi keyframe Opsi B otomatis via jalur **100% Gratis (`pollinations_free` `$0`)** maupun BYOK Cloud (`gemini`, `openai`, `fal`), menghubungkan **Opsi C1 ComfyUI Lokal/LAN (`:8188`)** dengan *Hardware Hard-Guard CUDA >= 8 GB* + validator *API Prompt JSON*, atau **Opsi C2 Cloud Video (`fal`)** dengan **Mandatory Cost Approval Token** (semua diblokir `403` jika brief melarang AI). Tersedia pula Tab **Narasi Voiceover TTS** (`windows_sapi_free` 100% offline gratis Windows, server lokal/LAN `audio8-tts` chunking `<= 150 karakter`, BYOK OpenAI TTS, atau upload VO) yang dicampur otomatis ke MP4 dengan *auto-ducking* lagu latar `25%` (terkunci `403` pada brief `strict_keep_original`).
 
 ### Diagram Alir Proses (Mermaid)
 ```mermaid
@@ -57,10 +59,10 @@ graph TD
 
 ### Peta Komponen Arsitektur
 - **Frontend Page**: `apps/web/pages/music-studio/index.vue`
-- **Frontend Components**: `apps/web/components/music/DeviceFeasibilityPanel.vue`, `apps/web/components/music/MusicStoryboardPanel.vue`, `apps/web/components/music/MusicVisualRenderPanel.vue`, `apps/web/components/studio/BriefCapabilityGuardCard.vue`, `apps/web/components/layout/StudioShell.vue`
-- **Shared Zod Contracts**: `packages/shared/src/index.ts` (`BriefVisualSourceModeSchema`, `BriefAiVisualPolicySchema`, `DeviceHardwareProfileSchema`, `DeviceFeasibilityReportSchema`, `MusicBeatGridSchema`, `MusicStoryboardSchema`, `MusicHookCaptionKitSchema`, `MusicShotAssetSchema`, `RenderMusicProjectInputSchema`, `MusicRenderJobStateSchema`)
+- **Frontend Components**: `apps/web/components/music/DeviceFeasibilityPanel.vue`, `apps/web/components/music/MusicStoryboardPanel.vue`, `apps/web/components/music/MusicVisualRenderPanel.vue`, `apps/web/components/music/MusicAiBridgeAndTtsPanel.vue`, `apps/web/components/studio/BriefCapabilityGuardCard.vue`, `apps/web/components/layout/StudioShell.vue`
+- **Shared Zod Contracts**: `packages/shared/src/index.ts` (`BriefVisualSourceModeSchema`, `BriefAiVisualPolicySchema`, `DeviceHardwareProfileSchema`, `DeviceFeasibilityReportSchema`, `MusicBeatGridSchema`, `MusicStoryboardSchema`, `MusicHookCaptionKitSchema`, `MusicShotAssetSchema`, `RenderMusicProjectInputSchema`, `MusicRenderJobStateSchema`, `AiMediaCostEstimateSchema`, `GenerateAiMediaInputSchema`, `SynthesizeMusicTtsInputSchema`)
 - **Backend Route & Controller**: `apps/api/src/routes/music-studio.routes.ts`, `apps/api/src/controllers/music-studio.controller.ts`
-- **Backend Services & Worker**: `apps/api/src/services/device-profiler.service.ts`, `apps/api/src/services/ai/feasibility-advisor.service.ts`, `apps/api/src/services/music-semantic-analyzer.service.ts`, `apps/api/src/services/media/music-video-renderer.service.ts`, `apps/api/src/services/music-studio.service.ts`, `apps/api/src/workers/render-queue.worker.ts`
+- **Backend Services & Worker**: `apps/api/src/services/device-profiler.service.ts`, `apps/api/src/services/ai/feasibility-advisor.service.ts`, `apps/api/src/services/ai/ai-media-bridge.service.ts`, `apps/api/src/services/ai/tts-narration.service.ts`, `apps/api/src/services/music-semantic-analyzer.service.ts`, `apps/api/src/services/media/music-video-renderer.service.ts`, `apps/api/src/services/music-studio.service.ts`, `apps/api/src/workers/render-queue.worker.ts`
 
 ---
 
@@ -126,7 +128,8 @@ graph TD
 | Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-30 | `97c175b` | AhmadArifff | **M24A (V2)** | Pembangunan awal menu `/music-studio`, Detektor Brief Sound-Only & AI Policy, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg PCM Beat Grid Analyzer, Shot-Director Storyboard Editor, dan Instagram-Agent Hook/Caption Linter. |
-| 2026-11-30 | `HEAD` | AhmadArifff | **M24B (V2)** | Penambahan mesin render FFmpeg lokal gratis Opsi A1 (Code-Artistic Canvas), Opsi A2 (Local B-Roll Beat-Sync), dan Opsi B (Still-to-Film 2.5D half-res `540x960`), manajemen aset per shot, pratinjau HTTP 206 + unduh MP4/cover, serta integrasi penuh ke `GenerationBatch` -> `Clip` -> `ClipVersion` (Skor Viral, Playbook, Originality Shield, Kalender & Autopsi). |
+| 2026-11-30 | `94b2547` | AhmadArifff | **M24B (V2)** | Penambahan mesin render FFmpeg lokal gratis Opsi A1 (Code-Artistic Canvas), Opsi A2 (Local B-Roll Beat-Sync), dan Opsi B (Still-to-Film 2.5D half-res `540x960`), manajemen aset per shot, pratinjau HTTP 206 + unduh MP4/cover, serta integrasi penuh ke `GenerationBatch` -> `Clip` -> `ClipVersion` (Skor Viral, Playbook, Originality Shield, Kalender & Autopsi). |
+| 2026-11-30 | `HEAD` | AhmadArifff | **M24C (V2)** | Penambahan jembatan opsional AI Visual (jalur `$0` Pollinations, BYOK Gemini/OpenAI/fal, ComfyUI lokal/LAN dengan CUDA Hard-Guard & validator API Prompt JSON, Cloud Video dengan Mandatory Cost Approval Token + Payout Guard `403`, cache receipt per shot) serta Narasi Voiceover TTS (`windows_sapi_free` `$0` offline, `audio8-tts` chunk `<= 150c`, OpenAI TTS, upload VO, & FFmpeg auto-ducking `25%` terkunci aman pada brief live audio), menutup celah `ai_voiceover_dubbing_tts` (`v2.6.0-M24C`). |
 
 ---
 
@@ -143,6 +146,8 @@ graph TD
 | **5** | **Banner Pengalihan Sound-Only**<br>File: `apps/web/components/studio/BriefCapabilityGuardCard.vue` | `<NuxtLink>` | Navigasi `/music-studio?campaignId=:id` | Membaca `audit.visualSourceMode` dari `campaign_briefs` | `campaign_briefs` (`SELECT`) |
 | **6** | **Galeri Aset Visual & Pemetaan Shot**<br>File: `apps/web/components/music/MusicVisualRenderPanel.vue` | `fetch(FormData)` & `apiRequest()` | `POST /api/music-studio/projects/:id/assets`<br>`PATCH .../assets/assign`<br>`DELETE .../assets/:assetId` | `musicStudioController -> musicStudioService.upload/assign/deleteShotAsset -> probeVisualAssetMetadata` | `music_studio_projects.shot_assets_json` + `storage/music-studio/:id/assets/` |
 | **7** | **Tombol Render MP4, Progress & Preview 9:16**<br>File: `apps/web/components/music/MusicVisualRenderPanel.vue` | `apiRequest()` & `<video>` Range | `POST /api/music-studio/projects/:id/render`<br>`GET .../render-status`<br>`GET .../preview-video` & `preview-cover` | `musicStudioController -> musicStudioService.startProjectRender -> renderQueueWorker -> renderMusicStoryboardToMp4 -> evaluateClipVersion` | `generation_batches`, `clips`, `clip_versions`, `music_studio_projects`, `storage/renders/` |
+| **8** | **Tab AI Keyframe & Video Bridge (Cost Gate)**<br>File: `apps/web/components/music/MusicAiBridgeAndTtsPanel.vue` | `apiRequest()` | `POST .../ai-media/estimate`<br>`POST .../ai-media/generate`<br>`POST /api/music-studio/comfyui/validate-workflow` | `musicStudioController -> musicStudioService.estimate/generateAiMedia -> ai-media-bridge.service` | `music_studio_projects.shot_assets_json`, `generation_receipts_json`, `storage/music-studio/:id/assets/` |
+| **9** | **Tab Narasi Voiceover TTS & Auto-Ducking**<br>File: `apps/web/components/music/MusicAiBridgeAndTtsPanel.vue` | `apiRequest()` & `fetch(FormData)` | `POST .../voiceover/synthesize`<br>`POST .../voiceover/upload`<br>`PATCH .../voiceover/toggle`<br>`GET .../voiceover/audio` | `musicStudioController -> musicStudioService.synthesize/upload/toggleVoiceover -> tts-narration.service` | `music_studio_projects.voiceover_*`, `storage/music-studio/:id/voiceover/` |
 
 ### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
 - **Konten #1 (Device Feasibility Advisor):** Klik *Pindai Ulang Perangkat* -> API mengembalikan `{ hardware: { cpuLogicalCores: 8, ramTotalGB: 7.28, gpuVramMB: 512, isCudaCapable: false }, options: [option_a_cpu: 'recommended', option_b_still2film: 'recommended', option_c1_local_gpu: 'not_recommended_cloud_only', option_c2_cloud_video: 'possible_with_caution'] }` -> Drawer 5 dimensi menampilkan dampak RAM, ETA, kualitas hasil, dan mitigasi bug.

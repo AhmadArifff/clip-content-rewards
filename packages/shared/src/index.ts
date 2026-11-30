@@ -13,11 +13,14 @@ export const AiProviderSchema = z.enum([
   'anthropic',
   'openrouter',
   'groq',
-  'deepgram'
+  'deepgram',
+  'fal',
+  'comfyui_local',
+  'audio8_tts'
 ]);
 export type AiProvider = z.infer<typeof AiProviderSchema>;
 
-export const AiKeyRoleSchema = z.enum(['brain', 'stt', 'tts']);
+export const AiKeyRoleSchema = z.enum(['brain', 'stt', 'tts', 'image', 'video']);
 export type AiKeyRole = z.infer<typeof AiKeyRoleSchema>;
 
 export const PlatformTargetSchema = z.enum([
@@ -1410,6 +1413,105 @@ export const MusicRenderJobStateSchema = z.object({
   updatedAt: z.string().min(8)
 });
 export type MusicRenderJobState = z.infer<typeof MusicRenderJobStateSchema>;
+
+// M24C: Optional AI Visual Bridge (Free + BYOK Cloud Image, ComfyUI Guard, Cloud Video Cost Gate) & Voiceover TTS
+export const AiMediaBridgeModeSchema = z.enum([
+  'option_b_cloud_image',
+  'option_c1_comfyui_local',
+  'option_c2_cloud_video'
+]);
+export type AiMediaBridgeMode = z.infer<typeof AiMediaBridgeModeSchema>;
+
+export const AiMediaProviderChoiceSchema = z.enum([
+  'pollinations_free',
+  'gemini',
+  'openai',
+  'fal',
+  'comfyui_local'
+]);
+export type AiMediaProviderChoice = z.infer<typeof AiMediaProviderChoiceSchema>;
+
+export const MusicGenerationReceiptSchema = z.object({
+  shotIndex: z.number().int().min(1).max(20),
+  mode: AiMediaBridgeModeSchema,
+  provider: AiMediaProviderChoiceSchema,
+  model: z.string().min(1).max(120),
+  promptHash: z.string().min(4).max(64),
+  assetId: z.string().min(1),
+  estimatedCostUsd: z.number().min(0),
+  createdAt: z.string().min(8)
+});
+export type MusicGenerationReceipt = z.infer<typeof MusicGenerationReceiptSchema>;
+
+export const EstimateAiMediaInputSchema = z.object({
+  mode: AiMediaBridgeModeSchema,
+  provider: AiMediaProviderChoiceSchema,
+  shotIndices: z.array(z.number().int().min(1).max(20)).min(1).max(12),
+  forceRegenerate: z.boolean().optional().default(false),
+  comfyEndpointUrl: z.string().trim().max(300).optional(),
+  comfyWorkflowJson: z.string().max(120000).optional()
+});
+export type EstimateAiMediaInput = z.infer<typeof EstimateAiMediaInputSchema>;
+
+export const AiMediaCostEstimateSchema = z.object({
+  projectId: z.string().min(1),
+  mode: AiMediaBridgeModeSchema,
+  provider: AiMediaProviderChoiceSchema,
+  modelLabel: z.string().min(1).max(140),
+  shotsToGenerate: z.array(z.number().int().min(1).max(20)),
+  shotsSkippedCached: z.array(z.number().int().min(1).max(20)),
+  perShotCostUsd: z.number().min(0),
+  totalEstimatedCostUsd: z.number().min(0),
+  isFreeMode: z.boolean(),
+  currencyNote: z.string().max(300),
+  hardwareBlocked: z.boolean().default(false),
+  hardwareBlockReason: z.string().max(320).default(''),
+  policyBlocked: z.boolean().default(false),
+  policyBlockReason: z.string().max(320).default(''),
+  costApprovalToken: z.string().nullable().default(null),
+  expiresAt: z.string().nullable().default(null)
+});
+export type AiMediaCostEstimate = z.infer<typeof AiMediaCostEstimateSchema>;
+
+export const GenerateAiMediaInputSchema = z.object({
+  mode: AiMediaBridgeModeSchema,
+  provider: AiMediaProviderChoiceSchema,
+  shotIndices: z.array(z.number().int().min(1).max(20)).min(1).max(12),
+  forceRegenerate: z.boolean().optional().default(false),
+  confirmCostApproval: z.boolean().default(false),
+  costApprovalToken: z.string().trim().min(8).max(240),
+  comfyEndpointUrl: z.string().trim().max(300).optional(),
+  comfyWorkflowJson: z.string().max(120000).optional()
+});
+export type GenerateAiMediaInput = z.infer<typeof GenerateAiMediaInputSchema>;
+
+export const ValidateComfyWorkflowInputSchema = z.object({
+  workflowJson: z.string().min(2).max(120000)
+});
+export type ValidateComfyWorkflowInput = z.infer<typeof ValidateComfyWorkflowInputSchema>;
+
+export const TtsProviderChoiceSchema = z.enum([
+  'windows_sapi_free',
+  'audio8_tts',
+  'openai'
+]);
+export type TtsProviderChoice = z.infer<typeof TtsProviderChoiceSchema>;
+
+export const SynthesizeMusicTtsInputSchema = z.object({
+  scriptText: z.string().trim().min(3).max(2500),
+  provider: TtsProviderChoiceSchema.default('windows_sapi_free'),
+  voiceName: z.string().trim().max(100).optional().default('alloy'),
+  speed: z.number().min(0.75).max(1.35).optional().default(1.0),
+  audio8EndpointUrl: z.string().trim().max(300).optional(),
+  enableOnRender: z.boolean().optional().default(true)
+});
+export type SynthesizeMusicTtsInput = z.infer<typeof SynthesizeMusicTtsInputSchema>;
+
+export const ToggleMusicVoiceoverInputSchema = z.object({
+  voiceoverEnabled: z.boolean(),
+  voiceoverScriptText: z.string().max(2500).optional()
+});
+export type ToggleMusicVoiceoverInput = z.infer<typeof ToggleMusicVoiceoverInputSchema>;
 
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }

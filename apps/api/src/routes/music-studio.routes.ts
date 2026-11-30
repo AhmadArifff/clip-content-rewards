@@ -43,3 +43,16 @@ musicStudioRouter.post('/music-studio/projects/:id/render', musicStudioControlle
 musicStudioRouter.get('/music-studio/projects/:id/render-status', musicStudioController.renderStatus);
 musicStudioRouter.get('/music-studio/projects/:id/preview-video', musicStudioController.previewVideo);
 musicStudioRouter.get('/music-studio/projects/:id/preview-cover', musicStudioController.previewCover);
+
+musicStudioRouter.post('/music-studio/comfyui/validate-workflow', musicStudioController.validateComfyWorkflow);
+musicStudioRouter.post('/music-studio/projects/:id/ai-media/estimate', musicStudioController.estimateAiMedia);
+musicStudioRouter.post('/music-studio/projects/:id/ai-media/generate', musicStudioController.generateAiMedia);
+
+musicStudioRouter.post('/music-studio/projects/:id/voiceover/synthesize', musicStudioController.synthesizeVoiceover);
+musicStudioRouter.post(
+  '/music-studio/projects/:id/voiceover/upload',
+  audioUpload.single('voiceover'),
+  musicStudioController.uploadVoiceover
+);
+musicStudioRouter.patch('/music-studio/projects/:id/voiceover/toggle', musicStudioController.toggleVoiceover);
+musicStudioRouter.get('/music-studio/projects/:id/voiceover/audio', musicStudioController.serveVoiceoverAudio);

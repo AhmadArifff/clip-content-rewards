@@ -6,10 +6,15 @@ import {
   AssignMusicAssetInputSchema,
   BriefAiVisualPolicySchema,
   CreateMusicProjectInputSchema,
+  EstimateAiMediaInputSchema,
+  GenerateAiMediaInputSchema,
   GenerateMusicStoryboardInputSchema,
   RenderMusicProjectInputSchema,
+  SynthesizeMusicTtsInputSchema,
+  ToggleMusicVoiceoverInputSchema,
   UpdateMusicProjectInputSchema,
-  UpdateMusicStoryboardInputSchema
+  UpdateMusicStoryboardInputSchema,
+  ValidateComfyWorkflowInputSchema
 } from '@clip/shared';
 import { musicStudioService } from '../services/music-studio.service.js';
 import { sendServiceResult } from '../utils/http.js';
@@ -321,6 +326,104 @@ export const musicStudioController = {
       if (isDownload) {
         res.setHeader('Content-Disposition', `attachment; filename="${result.data.filename}"`);
       }
+      fs.createReadStream(result.data.absPath).pipe(res);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async validateComfyWorkflow(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = ValidateComfyWorkflowInputSchema.parse(req.body ?? {});
+      const result = musicStudioService.validateComfyWorkflow(parsed.workflowJson);
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async estimateAiMedia(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = EstimateAiMediaInputSchema.parse(req.body ?? {});
+      const result = await musicStudioService.estimateAiMedia(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async generateAiMedia(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = GenerateAiMediaInputSchema.parse(req.body ?? {});
+      const result = await musicStudioService.generateAiMedia(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async synthesizeVoiceover(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = SynthesizeMusicTtsInputSchema.parse(req.body ?? {});
+      const result = await musicStudioService.synthesizeVoiceover(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async uploadVoiceover(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await musicStudioService.uploadVoiceover(
+        req.user!.sub,
+        String(req.params.id),
+        req.file
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async toggleVoiceover(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = ToggleMusicVoiceoverInputSchema.parse(req.body ?? {});
+      const result = await musicStudioService.toggleVoiceover(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async serveVoiceoverAudio(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await musicStudioService.resolveVoiceoverAudioFile(
+        req.user!.sub,
+        String(req.params.id)
+      );
+      if (!result.ok) {
+        sendServiceResult(res, result);
+        return;
+      }
+      res.setHeader('Content-Type', result.data.contentType);
+      res.setHeader('Content-Length', String(result.data.sizeBytes));
+      res.setHeader('Cache-Control', 'no-store');
       fs.createReadStream(result.data.absPath).pipe(res);
     } catch (err) {
       next(err);

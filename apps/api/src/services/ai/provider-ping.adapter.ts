@@ -1,5 +1,6 @@
 import type { AiProvider } from '@clip/shared';
 import { sanitizeSecretFromText } from '../../utils/crypto.js';
+import { validateLocalOrLanEndpointUrl } from './ai-media-bridge.service.js';
 
 export interface ProviderPingResult {
   ok: boolean;
@@ -45,13 +46,45 @@ export async function pingAiProvider(
         url = 'https://api.deepgram.com/v1/projects';
         headers.Authorization = `Token ${rawApiKey}`;
         break;
+      case 'fal':
+        url = 'https://rest.alpha.fal.ai/tokens/';
+        headers.Authorization = `Key ${rawApiKey}`;
+        break;
+      case 'comfyui_local': {
+        const check = validateLocalOrLanEndpointUrl(rawApiKey);
+        if (!check.ok) {
+          return { ok: false, statusMessage: check.reason, latencyMs: Date.now() - started };
+        }
+        url = `${check.normalizedUrl}/system_stats`;
+        break;
+      }
+      case 'audio8_tts': {
+        const check = validateLocalOrLanEndpointUrl(rawApiKey);
+        if (!check.ok) {
+          return { ok: false, statusMessage: check.reason, latencyMs: Date.now() - started };
+        }
+        url = `${check.normalizedUrl}/v1/models`;
+        break;
+      }
     }
 
-    const res = await fetch(url, {
+    let res = await fetch(url, {
       method: 'GET',
       headers,
       signal: controller.signal
     });
+
+    // Audio8 TTS 0.1B ONNX (:8024) hanya mengekspos /health (bukan /v1/models seperti SGLang :8010 / llama.cpp :8080)
+    if (provider === 'audio8_tts' && !res.ok) {
+      const check = validateLocalOrLanEndpointUrl(rawApiKey);
+      if (check.ok) {
+        res = await fetch(`${check.normalizedUrl}/health`, {
+          method: 'GET',
+          headers,
+          signal: controller.signal
+        });
+      }
+    }
 
     const latencyMs = Date.now() - started;
 
@@ -108,11 +141,16 @@ export async function pingAiProvider(
   } catch (err) {
     const latencyMs = Date.now() - started;
     const msg = err instanceof Error ? sanitizeSecretFromText(err.message, [rawApiKey]) : 'Network error';
+    const isLocalBridge = provider === 'comfyui_local' || provider === 'audio8_tts';
     return {
       ok: false,
       statusMessage: msg.includes('abort')
-        ? 'Koneksi ke penyedia AI melebihi batas waktu (8 detik). Periksa koneksi internet Anda.'
-        : 'Gagal menghubungi server penyedia AI. Periksa koneksi internet Anda.',
+        ? isLocalBridge
+          ? 'Koneksi ke server lokal/LAN melebihi batas waktu (8 detik). Pastikan service sedang berjalan.'
+          : 'Koneksi ke penyedia AI melebihi batas waktu (8 detik). Periksa koneksi internet Anda.'
+        : isLocalBridge
+          ? 'Gagal menghubungi server lokal/LAN. Pastikan ComfyUI/Audio8 sudah dijalankan dan alamat port benar.'
+          : 'Gagal menghubungi server penyedia AI. Periksa koneksi internet Anda.',
       latencyMs
     };
   } finally {

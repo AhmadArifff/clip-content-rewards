@@ -4,8 +4,8 @@
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
 **Date:** 2026-11-30
-**Version:** v2.2
-**Status:** Production V2 Active (M0-M24B Verified | M24C Planned)
+**Version:** v2.3
+**Status:** Production V2 Active (M0-M24C Complete & Verified)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -602,3 +602,4 @@ Setiap video dihasilkan dan diedit ulang melalui satu kontrak JSON yang divalida
 | `v1.7` | 2026-11-29 | AhmadArifff & AI Architect | M22 Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory (Epic 8 Story 8.4, 100% Gratis): FFmpeg `-map_metadata -1` + 64-bit Visual dHash/Struktur/Audio Anti-Duplicate Shield (soft advisory non-blocking), Screenshot Analytics Pre-Fill -> Konfirmasi 2 Detik -> Autopsi 4 Pilar berkorelasi segmen EDL, Bulk Upsert CSV YouTube Studio, dan Rolling Campaign Playbook (`>=3` sampel kuat + 70% Exploit / 30% Explore) terhubung ke AI Director (`M23` Seedance/Veo opsional). |
 | `v2.1` | 2026-11-30 | AhmadArifff & AI Architect | M24A (Pilar A) Semantic Music Video Studio (`/music-studio`), Sound-Only Brief Router & Hardware-Aware AI Feasibility Advisor: Deteksi `visualSourceMode` (`sound_only_free_visual` vs `approved_footage_only`) & `aiVisualPolicy` (`allowed` vs `forbidden_no_ai`) di Brief Parser & Capability Guard (`v2.4.0-M24A`) dengan pengalihan 1-klik dari Studio Campaign ke `/music-studio`; Device Readiness Profiler read-only & Advisor 5 Dimensi anti-halusinasi untuk Opsi A/B/C1/C2; FFmpeg PCM Beat Grid + Mode Official Sound Manual; serta Storyboard 6 lapis `shot-director` & Linter Caption `instagram-agent` pada 3 tema switchable. |
 | `v2.2` | 2026-11-30 | AhmadArifff & AI Architect | M24B (Pilar B) Local 100% Free Cinematic Music Renderer (Opsi A1 Canvas + Opsi A2 Local B-Roll) & Still-to-Film 2.5D Camera Engine (Opsi B half-res `540x960`): Galeri aset visual per shot + pemetaan slot, antrean render berbagi `MAX_RENDER_CONCURRENCY=1`, offset mulai Chorus, 5 Color Grading SIMD, `xfade` beat-synced, ASS Safe-Zone Lyrics bebas emoji tofu, `-map_metadata -1`, Audio Lagu 100% vs Mute `0%`, preview HTTP `206 Range`, serta integrasi penuh ke `GenerationBatch` -> `Clip` -> `ClipVersion` (`v2.5.0-M24B`). |
+| `v2.3` | 2026-11-30 | AhmadArifff & AI Architect | M24C (Pilar C) Optional AI Visual Bridge & Voiceover TTS (`v2.6.0-M24C`): Jalur `$0` gratis (Pollinations 9:16 Keyframe + Windows Offline TTS + Audio8 TTS lokal/LAN) & BYOK Cloud Pro (`gemini`, `openai`, `fal`, `comfyui_local`) lengkap dengan SSRF Guard, Hardware Hard-Guard CUDA >= 8 GB, validator ComfyUI API Prompt JSON, Mandatory Cost Preview & Signed Approval Token, Payout Guard `403`, cache receipt per shot, chunking TTS `<= 150 karakter`, normalisasi `-14 LUFS`, serta auto-ducking FFmpeg `25%` (menutup celah `ai_voiceover_dubbing_tts` menjadi `supported`). |

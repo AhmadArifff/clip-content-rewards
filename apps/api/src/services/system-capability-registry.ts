@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.5.0-M24B';
+export const CURRENT_SYSTEM_VERSION = 'v2.6.0-M24C';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -150,6 +150,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     fact: 'Mendukung render MP4 1080x1920 30 FPS 100% lokal (Opsi A1 Code-Artistic Canvas, Opsi A2 Local B-Roll Beat-Sync, Opsi B Still-to-Film 2.5D half-res 540x960) dan otomatis menyatu ke Clip Campaign (Viral Score, Playbook, Originality Shield, Kalender/Excel, & Autopsi).'
   },
   {
+    key: 'ai_visual_bridge_cost_and_gpu_guarded',
+    label: 'Jembatan AI Visual Opsional (Gratis Pollinations / BYOK Cloud Image / ComfyUI CUDA Guard / Cloud Video Cost Gate)',
+    category: 'visual',
+    status: 'supported',
+    moduleRef: 'M24C AI Visual Bridge & Cost/GPU/Payout Guard',
+    fact: 'Mengisi keyframe Opsi B 2.5D otomatis (mode $0 Pollinations atau BYOK Gemini/OpenAI/fal.ai), jembatan ComfyUI lokal/LAN dengan Hardware Hard-Guard CUDA >= 8 GB + validator API Prompt JSON, serta Cloud Video dengan Mandatory Cost Approval Token & Payout Guard 403.'
+  },
+  {
     key: 'cloud_folder_direct_import',
     label: 'Sinkronisasi Langsung Folder Cloud (Dropbox / Google Drive / Frame.io)',
     category: 'ingestion',
@@ -160,12 +168,11 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
   },
   {
     key: 'ai_voiceover_dubbing_tts',
-    label: 'AI Voiceover / Dubbing Narasi Otomatis (TTS)',
+    label: 'AI Voiceover / Dubbing Narasi Otomatis (TTS + Auto-Ducking FFmpeg)',
     category: 'audio',
-    status: 'gap',
-    moduleRef: null,
-    fact: 'Role kunci TTS sudah disiapkan di brankas BYOK, namun pipeline render FFmpeg saat ini belum mencampur track narasi TTS otomatis ke dalam EDL.',
-    plannedUpgrade: 'Tambahkan modul sintesis narasi TTS lokal/BYOK dengan auto-ducking audio latar di pipeline EDL.'
+    status: 'supported',
+    moduleRef: 'M24C Voiceover TTS (Windows Offline Gratis / Audio8 TTS / OpenAI TTS + FFmpeg Mixer)',
+    fact: 'Mendukung sintesis narasi 100% gratis lokal (Windows Offline SAPI & server lokal/LAN audio8-tts chunking <= 150 karakter), BYOK OpenAI TTS, serta upload VO dengan normalisasi -14 LUFS dan auto-ducking lagu latar 25% di renderer FFmpeg (terkunci aman bila brief mewajibkan audio live asli).'
   },
   {
     key: 'export_4k_60fps_preset',

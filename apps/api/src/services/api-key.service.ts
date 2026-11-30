@@ -4,12 +4,15 @@ import { decryptSecret, encryptSecret, maskApiKey } from '../utils/crypto.js';
 import { pingAiProvider } from './ai/provider-ping.adapter.js';
 
 export const PROVIDER_DEFAULT_MODELS: Record<AiProvider, { role: AiKeyRole; models: string[] }> = {
-  gemini: { role: 'brain', models: ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'] },
-  openai: { role: 'brain', models: ['gpt-4o-mini', 'gpt-4o', 'whisper-1'] },
+  gemini: { role: 'brain', models: ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash-exp-image-generation'] },
+  openai: { role: 'brain', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-image-1', 'tts-1', 'whisper-1'] },
   anthropic: { role: 'brain', models: ['claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'] },
   openrouter: { role: 'brain', models: ['google/gemini-2.5-flash', 'openai/gpt-4o-mini', 'anthropic/claude-3.5-sonnet'] },
   groq: { role: 'stt', models: ['whisper-large-v3-turbo', 'whisper-large-v3'] },
-  deepgram: { role: 'stt', models: ['nova-3', 'nova-2'] }
+  deepgram: { role: 'stt', models: ['nova-3', 'nova-2'] },
+  fal: { role: 'image', models: ['fal-ai/flux/schnell', 'fal-ai/wan-t2v', 'fal-ai/kling-video/v1.6/standard/text-to-video'] },
+  comfyui_local: { role: 'video', models: ['flux-schnell-local', 'wan2.1-t2v-local', 'sdxl-local'] },
+  audio8_tts: { role: 'tts', models: ['audio8/tts-0.6b', 'audio8/tts-0.1b'] }
 };
 
 export const apiKeyService = {

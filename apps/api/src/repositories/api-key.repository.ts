@@ -27,6 +27,13 @@ export const apiKeyRepository = {
     });
   },
 
+  listRawActiveByUser(userId: string) {
+    return prisma.apiKey.findMany({
+      where: { userId, isActive: true },
+      orderBy: { createdAt: 'desc' }
+    });
+  },
+
   create(data: {
     userId: string;
     provider: string;

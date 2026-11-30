@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "AWAITING_USER_REVIEW_M24B",
-  "current_sprint": "M24B (Pilar B) Local 100% Free Cinematic Renderer (Opsi A1/A2) & Still-to-Film 2.5D Engine (Opsi B) + Campaign Clip Pipeline - Verified & Self-Audited",
-  "active_goal": "Menyelesaikan Pilar M24B (Render MP4 1080x1920 100% gratis lokal Opsi A1 Canvas, Opsi A2 B-Roll, & Opsi B Still-to-Film 2.5D half-res, galeri aset per shot, preview HTTP 206, dan penyatuan otomatis ke Clip Campaign lengkap dengan Skor Viral, Playbook & Originality Shield) lalu menunggu review & approval user sebelum push GitHub dan lanjut Review Task M24C.",
+  "status": "COMPLETED_M24_ALL_PILLARS",
+  "current_sprint": "M24 (Pilar A, B, C) Semantic Music Video Studio, Local Renderer, Optional AI Visual Bridge ($0 Pollinations / BYOK / ComfyUI Guard) & Voiceover TTS - Approved & Released",
+  "active_goal": "Seluruh Milestone 24 (Pilar A, B, dan C) telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Siap menerima arahan fitur, riset, atau milestone berikutnya.",
   "last_updated": "2026-11-30",
   "completed_milestones": [
     {
@@ -196,20 +196,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-30",
       "details": "Memperluas MusicStudioProject (7 kolom aset/render) & kontrak Zod M24B; membangun music-video-renderer.service.ts (Opsi A1 Code-Artistic Gradient Canvas, Opsi A2 Local B-Roll Beat-Sync, Opsi B Still-to-Film 2.5D 9 kamera shot-director skala aman 540x960 anti-OOM RAM 8GB, xfade beat-synced, Color Grading SIMD, ASS Safe-Zone Lyrics bebas emoji tofu, -map_metadata -1, Audio Lagu 100% + apad vs Mute 0% anullsrc < -60dB, & cover.jpg asli); menghubungkan antrean renderQueueWorker (concurrency=1), API upload/assign/hapus/serve aset, render/status, HTTP 206 Range preview, serta auto-create GenerationBatch/Clip/ClipVersion (Skor Viral, Playbook, Originality Shield + wadah Studio Musik Mandiri); membangun MusicVisualRenderPanel.vue; upgrade registry v2.5.0-M24B; serta menutup 5 celah self-audit (probe audio stream + clamp offset, fallback Canvas bila file aset hilang, cleanup Clip/Batch failed on error, auto-resume polling saat refresh, & uji real-FFmpeg m24b)."
-    }
-  ],
-  "in_progress_milestones": [
+    },
     {
       "id": "M24C_OPTIONAL_AI_VISUAL_BRIDGE_AND_TTS",
-      "title": "V2 (M24 Pilar C - Menunggu Approval M24B): Opsi B Cloud Image, Opsi C ComfyUI Lokal (CUDA Guard) / Cloud AI Video (Cost Gate) & audio8-tts",
-      "status": "PLANNED"
+      "title": "V2 (M24 Pilar C): Optional AI Visual Bridge ($0 Pollinations / BYOK / ComfyUI CUDA Guard) & Voiceover TTS ($0 Windows Offline + Audio8 TTS <=150c + Auto-Ducking)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-30",
+      "details": "Memperluas AiProviderSchema (fal, comfyui_local, audio8_tts), AiKeyRoleSchema (image, video), kontrak Zod M24C, dan 5 kolom Prisma MusicStudioProject (generationReceiptsJson, voiceoverFilePath/ScriptText/Provider/Enabled); membangun ai-media-bridge.service.ts (anti-SSRF lokal/LAN, validator ComfyUI API Prompt Graph vs Canvas UI JSON, HMAC-SHA256 Mandatory Cost Approval Token 10 menit, Payout Guard 403 forbidden_no_ai, Hardware Hard-Guard ComfyUI <8GB/non-CUDA, Receipt Cache $0 retake, & 5 penyedia: $0 Pollinations Free 9:16, Gemini Image, OpenAI Image, fal.ai Image/Video, ComfyUI) dan tts-narration.service.ts (chunking <=150 karakter, $0 Windows Offline SAPI via env-var aman, Audio8 TTS /v1/audio/speech, OpenAI TTS, FFmpeg concat + -14 LUFS); meng-upgrade music-video-renderer.service.ts (amix musik latar 25% auto-ducking + proteksi 403 Live Audio), provider-ping.adapter.ts (termasuk fallback /health Audio8 :8024), Registry v2.6.0-M24C (ai_voiceover_dubbing_tts: supported), UI MusicAiBridgeAndTtsPanel.vue + /settings/api-keys; serta menutup 5 celah self-audit (audio8 /health fallback, validasi combo mode/provider 400, pruning batas 24 aset, reset estimasi UI saat ubah provider/ComfyUI, & dukungan MIME .ogg)."
     }
   ],
+  "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Push M24A (97c175b) ke main & dev",
-    "Implementasi penuh M24B (Pilar B): FFmpeg Local Renderer Opsi A1 Canvas, Opsi A2 B-Roll Beat-Sync, & Opsi B Still-to-Film 2.5D half-res 540x960 + Galeri Aset Per Shot + HTTP 206 Preview + Penyatuan otomatis ke Clip Campaign (Skor Viral, Playbook, Originality Shield)",
-    "Self-Audit Edge-Case & Fix Loop M24B: probe stream audio & clamp audioStartOffsetSec + apad, fallback Canvas jika aset hilang di disk, anti-ghost batch/clip failed pada catch, auto-resume polling pasca-refresh, & verifikasi real-FFmpeg m24b.music-studio-renderer.test.ts",
-    "Update dokumentasi V2 #17 (semantic-music-studio.md), PRD.md v2.2, MILESTONE.md, Registry v2.5.0-M24B & sync-docs.js"
+    "Push M24B (94b2547) ke main & dev",
+    "Implementasi penuh M24C (Pilar C): Jembatan AI Visual Opsional dengan jalur 100% Gratis ($0 Pollinations 9:16) + BYOK Cloud + ComfyUI Lokal CUDA Guard + Cost Approval Token Gate + Payout Guard 403, serta Narasi Voiceover TTS ($0 Windows Offline SAPI + Audio8 TTS <=150c + OpenAI TTS + Upload VO + FFmpeg -14 LUFS auto-ducking 25%)",
+    "Self-Audit Edge-Case & Hardening Loop M24C: fallback ping /health untuk Audio8 0.1B ONNX (:8024), validasi kombinasi mode/provider 400 INVALID_MODE_PROVIDER_COMBO, pruning otomatis batas 24 aset per proyek, invalidasi estimasi biaya UI saat ubah provider/ComfyUI, MIME audio/ogg, & verifikasi real-FFmpeg m24c.ai-bridge-and-tts.test.ts",
+    "Update dokumentasi V2 #17 (semantic-music-studio.md + menu-docs/README.md), PRD.md v2.3, MILESTONE.md, Registry v2.6.0-M24C & sync-docs.js"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -224,7 +225,6 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Sajikan Laporan Review Before vs After + Hasil Self-Audit M24B kepada user -> STOP & tunggu approval eksplisit",
-    "Setelah disetujui user -> commit & push M24B ke GitHub (main & dev) -> sajikan Review Task 8 Pilar untuk M24C (Opsi B Cloud Image, Opsi C ComfyUI Lokal CUDA Guard / Cloud Video Cost Gate & audio8-tts)"
+    "Menunggu arahan user untuk fitur berikutnya, pengujian Playwright E2E opsional, atau item baru dari Radar Kapabilitas (/capabilities)"
   ]
 }
