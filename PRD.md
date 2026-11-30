@@ -3,9 +3,9 @@
 **Product:** Clip Content Rewards (`clip-content-rewards`)
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
-**Date:** 2026-11-29
-**Version:** v1.9
-**Status:** Production V2 Active (M0-M23B Verified | Self-Evolving Capability Guard + Music Live Performance & Payout Gate Active)
+**Date:** 2026-11-30
+**Version:** v2.0
+**Status:** Production V2 Active (M0-M23B Verified | M24A-C Semantic Music Video Studio & Hardware Feasibility Blueprint Locked)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -429,12 +429,17 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [x] **Given** video mentah konser diunggah, **When** `media-probe.service.ts` & `edl-director.service.ts` berjalan, **Then** sistem memindai Top 5 puncak energi audio lokal via FFmpeg PCM RMS (`energyPeaks`), mengunci `originalVolume = 1.0`, `muteOriginal = false`, `speed = 1.0` (termasuk di `edl-patcher` & `viral-evaluator`), merender teks `HookClean` sesuai `textCase: 'lowercase'` bebas emoji kotak kosong di Windows `libass`, dan menjalankan Originality Shield dalam **Mode Aman Musik Live**.
 - [x] **Given** user mencatat performa pasca-upload di Tab **Autopsi**, **Then** sistem otomatis mengevaluasi **Gerbang Kelayakan Pencairan Payout Brief** (`LOLOS` vs `BELUM LOLOS` berdasarkan batas views & ER standar per platform/tier view) serta memperbarui status kapabilitas di Radar Fitur (`/capabilities`) menjadi `shipped` (`v2.3.0-M23B`).
 
-#### Story 8.7: Opsional BYOK Generative Video B-Roll Bridge (Seedance / Veo / fal.ai) (`M24` - Backlog Opsional)
-**As a** kreator yang ingin menyisipkan adegan B-Roll generatif baru dari nol (di luar rekaman kamera mentah),
-**I want to** menyambungkan kunci BYOK penyedia video generatif opsional (seperti Seedance via fal.ai / Atlas Cloud atau Google Veo) di `/settings/api-keys`,
-**So that** AI Director dapat menghasilkan klip B-Roll 5 detik berbayar per penggunaan hanya saat diaktifkan eksplisit oleh saya dan menggabungkannya ke timeline `M19`.
+#### Story 8.7: Semantic Music Video Studio (`/music-studio`), Hardware-Aware AI Feasibility Advisor & 3-Opsi Engine (`M24A` -> `M24B` -> `M24C`)
+**As a** kreator *Content Rewards* yang menerima brief musik *Sound-Only* (wajib pakai lagu/sound resmi, visual bebas berkreasi sesuai genre, lirik, dan tema sinematik),
+**I want to** tetap memulai dari menu Campaign agar brief dideteksi otomatis (`approved_footage_only` vs `sound_only_free_visual` + `aiVisualPolicy`), lalu dialihkan ke menu khusus **`/music-studio`** yang terlebih dahulu memindai spesifikasi nyata perangkat saya (CPU, RAM, GPU/VRAM, Disk) dan membandingkannya dengan persyaratan **Opsi A (100% Gratis CPU)**, **Opsi B (Hybrid Still-to-Film 2.5D)**, serta **Opsi C (GPU Lokal ComfyUI / Cloud BYOK AI Video)** lengkap dengan penjelasan detail dampak perangkat, estimasi lama render, ekspektasi hasil, dan mitigasi bug sebelum saya memilih opsi dan merender video sinematik,
+**So that** saya dapat menghasilkan video musik sinematik 9:16 yang menyatu ke ekosistem Skor Viral/Playbook/Autopsi Campaign tanpa takut laptop hang/OOM, tanpa boncos biaya API, dan 100% patuh aturan brief.
 
-**Priority:** `P2 (Optional Paid BYOK Expansion)` | **Milestone:** `M24 (Planned)`
+**Priority:** `P1 (V2 Expansion - Phased M24A -> M24B -> M24C)` | **Blueprint:** [blueprint-m24-semantic-music-studio.md](./.agents/knowledge/blueprint-m24-semantic-music-studio.md)
+
+**Acceptance Criteria Per Pilar:**
+- [ ] **`M24A` (Pilar A - Deteksi Brief, Device Profiler & AI Feasibility Advisor + Storyboard Semantik):** Brief Parser mendeteksi `visualSourceMode` & `aiVisualPolicy` + menampilkan tombol 1-klik ke `/music-studio`; backend membaca spesifikasi perangkat lokal nyata (CPU, RAM, GPU/VRAM, Disk, FFmpeg encoders, ComfyUI `:8188`) dan menghasilkan laporan kelayakan 5 dimensi (Verdict, Dampak, Estimasi Lama, Kualitas Hasil, Bug & Solusi) untuk Opsi A/B/C; modul analisis audio mengekstrak BPM Beat Grid, struktur lagu, lirik, mood/genre, serta Storyboard `shot-director` + hook/caption `instagram-agent`.
+- [ ] **`M24B` (Pilar B - Renderer Opsi A 100% Gratis CPU + Mesin Kamera 2.5D Opsi B Lokal):** Opsi A merender *Code-Artistic / Kinetic Lyric* & *Semantic Stock / Local B-Roll* terkunci ketukan beat (mendukung audio lagu 100% maupun Mute 0% siap tempel Official Sound); Opsi B merender gambar diam (unggahan user atau cloud) menjadi film 2.5D (`zoompan` half-res anti-OOM + transisi `xfade`); hasil MP4 langsung masuk ke tabel `Clip` Campaign asal.
+- [ ] **`M24C` (Pilar C - Opsional AI Visual Generator Bridge & `audio8-tts`):** Jembatan BYOK Cloud Image (untuk Opsi B otomatis), ComfyUI Lokal `:8188` (terkunci keras jika perangkat non-CUDA / VRAM < 8 GB), dan Cloud BYOK AI Video (Seedance/Veo/fal.ai/`make-an-anime`) dengan **Mandatory Cost Estimate Gate** + guard keras `aiVisualPolicy: forbidden_no_ai`, plus opsi narasi `audio8-tts`.
 
 ---
 

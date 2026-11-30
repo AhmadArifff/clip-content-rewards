@@ -3,10 +3,10 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_V2_M23B",
-  "current_sprint": "M23B / Pilar B Completed (Music Live Performance Adaptation Pack, Instagram Reels, Strict Live Audio Lock, Energy Peak Detector & Payout Qualification Gate)",
-  "active_goal": "Membangun aplikasi lokal clip-content-rewards 100% gratis operasional dengan arsitektur self-evolving (M0-M23B: Brief Capability Guard + Radar Fitur /capabilities, Music Live Performance Pack + Payout Qualification Gate, Algorithm Autopsy + 70/30 Memory, Originality Shield, Multi-Persona Critic Council, Precision Subtitle Sync, Cinema Remix, & Maintenance).",
-  "last_updated": "2026-11-29",
+  "status": "PLANNING_V2_M24_LOCKED",
+  "current_sprint": "M24 Governance & 3-Option Blueprint Locked (.agents + 80 Global Skills + Hardware Feasibility Advisor)",
+  "active_goal": "Menyusun tata kelola & blueprint bertahap M24 (M24A -> M24B -> M24C) untuk menu baru /music-studio (Semantic Music Video Studio untuk brief Sound-Only Visual Bebas) dilengkapi Hardware-Aware Device Profiler & AI Feasibility Advisor (Opsi A CPU Gratis, Opsi B Still-to-Film 2.5D, Opsi C GPU Lokal ComfyUI / Cloud AI Video).",
+  "last_updated": "2026-11-30",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -184,14 +184,29 @@
       "details": "Menambahkan instagram_reels lintas PlatformTargetSchema/Campaign/Generator/Playbook; memperluas BriefRulebookSchema (contentCategory, audioPolicy strict_keep_original, onScreenTextRule lowercase + angleTextBank, payoutQualification + tiered ER, durasi minimum tunggal 8s); membangun detectAudioEnergyPeaks() lokal FFmpeg PCM RMS 8kHz mono; mengunci audio live 100% + speed 1.0x pada edl-director, edl-patcher (pencegahan gagal payout), viral-evaluator, performance-autopsy, & originality-shield (Mode Aman Musik Live); menambahkan ASS HookClean lowercase + sanitizeAssBurnInText() bebas emoji kotak kosong di Windows libass; menambahkan Gerbang Kelayakan Pencairan Payout di Tab Autopsi; meng-upgrade manifest kapabilitas v2.3.0-M23B + auto-shipped insights; serta uji real-FFmpeg m23b.music-live-and-payout-gate.test.ts."
     }
   ],
-  "in_progress_milestones": [],
+  "in_progress_milestones": [
+    {
+      "id": "M24A_MUSIC_STUDIO_ROUTER_DEVICE_PROFILER_AND_FEASIBILITY",
+      "title": "V2 (M24 Pilar A - Menunggu Review & Approval): Sound-Only Brief Router, Menu /music-studio, Device Profiler & AI Feasibility Advisor + Semantic Storyboard",
+      "status": "BLUEPRINT_READY"
+    },
+    {
+      "id": "M24B_FREE_CPU_CINEMATIC_AND_STILL_TO_FILM_25D_RENDERER",
+      "title": "V2 (M24 Pilar B - Planned): Opsi A (100% Gratis CPU Code-Artistic + Stock/B-Roll Beat-Sync) & Opsi B (Still-to-Film 2.5D Camera Engine)",
+      "status": "PLANNED"
+    },
+    {
+      "id": "M24C_OPTIONAL_AI_VISUAL_BRIDGE_AND_TTS",
+      "title": "V2 (M24 Pilar C - Planned): Opsi B Cloud Image, Opsi C ComfyUI Lokal (CUDA Guard) / Cloud AI Video (Cost Gate) & audio8-tts",
+      "status": "PLANNED"
+    }
+  ],
   "recent_changes_summary": [
-    "Push M23A (c9ad9e0) ke main & dev",
-    "Tambahkan instagram_reels, BriefRulebook musik/payout, AudioEnergyPeak, & PayoutQualificationCheck di @clip/shared",
-    "Bangun detectAudioEnergyPeaks() PCM RMS 8kHz mono di media-probe.service.ts & parser brief musik/ER/lowercase di brief-parser.service.ts",
-    "Tambahkan ASS HookClean lowercase & sanitizeAssBurnInText() bebas emoji tofu di ass-subtitle.builder.ts",
-    "Kunci audio live 100% + speed 1.0x di edl-director, edl-patcher, viral-evaluator, performance-autopsy, & originality-shield (Mode Aman Musik Live)",
-    "Tambahkan kartu Gerbang Kelayakan Pencairan Payout di PerformanceAutopsyPanel.vue, info brief musik & energy peaks di studio.vue, serta upgrade manifest v2.3.0-M23B"
+    "Push M23B (ce56791) ke main & dev",
+    "Audit 80 paket skill global (138 SKILL.md unik) & perbarui .agents/skills/README.md (34 Core Skills + pemetaan 3-Tier Opsi A/B/C untuk /music-studio)",
+    "Probe spesifikasi hardware nyata perangkat lokal (AMD Ryzen 3 7320U 4C/8T, 8 GB RAM, AMD Radeon iGPU 512 MB non-CUDA, 268 GB Disk bebas)",
+    "Susun blueprint lengkap .agents/knowledge/blueprint-m24-semantic-music-studio.md + Bagian 12 pada 50-video-ai-pipeline.md + disambiguasi lintas-menu",
+    "Perbarui PRD.md v2.0 & MILESTONE.md (M24A -> M24B -> M24C)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -206,7 +221,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Minta review & approval eksplisit user atas Pilar B (M23B: Paket Adaptasi Brief Musik Live Performance, Instagram Reels, Energy Peak Detector & Payout Qualification Gate)",
-    "Setelah disetujui user -> commit & push M23B ke main & dev"
+    "Minta review & approval user terhadap pembaruan tata kelola .agents, manifest 80 skill, PRD v2.0, MILESTONE.md, & Blueprint M24 (Opsi A/B/C + Device Feasibility Advisor)",
+    "Setelah disetujui user -> commit & push pembaruan .agents/governance -> sajikan Review Task rinci M24A (Pilar A) sebelum koding"
   ]
 }
