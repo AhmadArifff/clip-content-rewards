@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.4.0-M24A';
+export const CURRENT_SYSTEM_VERSION = 'v2.5.0-M24B';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -145,10 +145,9 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     key: 'semantic_music_video_renderer',
     label: 'Renderer MP4 Otomatis Opsi A (CPU) & Opsi B (Still-to-Film 2.5D) di /music-studio',
     category: 'visual',
-    status: 'partial',
-    moduleRef: 'M24A Storyboard Ready (Renderer M24B)',
-    fact: 'Perencanaan Beat Grid, Storyboard 6 lapis, dan Device Feasibility Advisor sudah siap di M24A; eksekusi render MP4 fisik Opsi A/B terhubung ke Campaign Clip dijadwalkan pada Pilar M24B.',
-    plannedUpgrade: 'Aktifkan renderer Opsi A (Code-Artistic / Stock Beat-Synced) dan Opsi B (Still-to-Film 2.5D half-res) pada Milestone 24 Pilar B.'
+    status: 'supported',
+    moduleRef: 'M24B Local CPU & Still-to-Film 2.5D Music Video Renderer',
+    fact: 'Mendukung render MP4 1080x1920 30 FPS 100% lokal (Opsi A1 Code-Artistic Canvas, Opsi A2 Local B-Roll Beat-Sync, Opsi B Still-to-Film 2.5D half-res 540x960) dan otomatis menyatu ke Clip Campaign (Viral Score, Playbook, Originality Shield, Kalender/Excel, & Autopsi).'
   },
   {
     key: 'cloud_folder_direct_import',

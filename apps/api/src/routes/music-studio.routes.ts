@@ -29,3 +29,17 @@ musicStudioRouter.post(
 musicStudioRouter.post('/music-studio/projects/:id/analyze-audio', musicStudioController.analyzeAudio);
 musicStudioRouter.post('/music-studio/projects/:id/generate-storyboard', musicStudioController.generateStoryboard);
 musicStudioRouter.patch('/music-studio/projects/:id/storyboard', musicStudioController.saveStoryboard);
+
+musicStudioRouter.post(
+  '/music-studio/projects/:id/assets',
+  audioUpload.single('asset'),
+  musicStudioController.uploadAsset
+);
+musicStudioRouter.patch('/music-studio/projects/:id/assets/assign', musicStudioController.assignAsset);
+musicStudioRouter.delete('/music-studio/projects/:id/assets/:assetId', musicStudioController.deleteAsset);
+musicStudioRouter.get('/music-studio/projects/:id/assets/:assetId/file', musicStudioController.serveAsset);
+
+musicStudioRouter.post('/music-studio/projects/:id/render', musicStudioController.renderProject);
+musicStudioRouter.get('/music-studio/projects/:id/render-status', musicStudioController.renderStatus);
+musicStudioRouter.get('/music-studio/projects/:id/preview-video', musicStudioController.previewVideo);
+musicStudioRouter.get('/music-studio/projects/:id/preview-cover', musicStudioController.previewCover);

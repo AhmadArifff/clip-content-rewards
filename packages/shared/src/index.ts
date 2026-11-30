@@ -1351,6 +1351,66 @@ export const UpdateMusicStoryboardInputSchema = z.object({
 });
 export type UpdateMusicStoryboardInput = z.infer<typeof UpdateMusicStoryboardInputSchema>;
 
+// M24B: Visual Assets per Shot, Local CPU/2.5D Render Config & Live Status
+export const MusicShotAssetKindSchema = z.enum(['image', 'video']);
+export type MusicShotAssetKind = z.infer<typeof MusicShotAssetKindSchema>;
+
+export const MusicShotAssetSchema = z.object({
+  id: z.string().min(1),
+  kind: MusicShotAssetKindSchema,
+  originalName: z.string().min(1).max(240),
+  filePath: z.string().min(1),
+  mimeType: z.string().min(1).max(120),
+  sizeBytes: z.number().int().min(0),
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
+  durationSec: z.number().min(0).nullable().default(null),
+  assignedShotIndex: z.number().int().min(1).max(20).nullable().default(null),
+  uploadedAt: z.string().min(8)
+});
+export type MusicShotAsset = z.infer<typeof MusicShotAssetSchema>;
+
+export const AssignMusicAssetInputSchema = z.object({
+  assetId: z.string().min(1),
+  assignedShotIndex: z.number().int().min(1).max(20).nullable()
+});
+export type AssignMusicAssetInput = z.infer<typeof AssignMusicAssetInputSchema>;
+
+export const MusicTransitionStyleSchema = z.enum([
+  'fade',
+  'dissolve',
+  'smoothleft',
+  'circleopen',
+  'cut'
+]);
+export type MusicTransitionStyle = z.infer<typeof MusicTransitionStyleSchema>;
+
+export const RenderMusicProjectInputSchema = z.object({
+  audioStartOffsetSec: z.number().min(0).max(600).optional().default(0),
+  colorGradePreset: CinemaColorGradeSchema.optional().default('cinematic_teal_orange'),
+  transitionStyle: MusicTransitionStyleSchema.optional().default('fade'),
+  burnInLyrics: z.boolean().optional().default(true),
+  saveToCampaignClip: z.boolean().optional().default(true),
+  targetPlatform: PlatformTargetSchema.optional().default('tiktok'),
+  targetCountry: z.string().trim().min(2).max(16).optional().default('ID')
+});
+export type RenderMusicProjectInput = z.infer<typeof RenderMusicProjectInputSchema>;
+
+export const MusicRenderJobStateSchema = z.object({
+  projectId: z.string().min(1),
+  status: z.enum(['idle', 'queued', 'rendering', 'completed', 'failed']),
+  progressPct: z.number().int().min(0).max(100),
+  stageLabel: z.string().max(200),
+  errorMessage: z.string().max(400).nullable().default(null),
+  clipId: z.string().nullable().default(null),
+  batchId: z.string().nullable().default(null),
+  outputVideoPath: z.string().nullable().default(null),
+  coverImagePath: z.string().nullable().default(null),
+  renderDurationMs: z.number().int().nullable().default(null),
+  updatedAt: z.string().min(8)
+});
+export type MusicRenderJobState = z.infer<typeof MusicRenderJobStateSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

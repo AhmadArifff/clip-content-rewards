@@ -8,15 +8,18 @@ lead_developer: "AhmadArifff"
 status: "Done"
 last_commit: "HEAD"
 last_updated: "2026-11-30"
-tags: ["music-studio", "sound-only", "device-profiler", "feasibility-advisor", "beat-grid", "shot-director", "instagram-agent"]
+tags: ["music-studio", "sound-only", "device-profiler", "feasibility-advisor", "beat-grid", "shot-director", "instagram-agent", "still-to-film-25d", "ffmpeg-canvas"]
 database_tables:
   - "music_studio_projects"
   - "campaign_briefs"
+  - "generation_batches"
+  - "clips"
+  - "clip_versions"
 ---
 
-# Semantic Music Video Studio, Device Feasibility Advisor & Sound-Only Router
+# Semantic Music Video Studio, Device Feasibility Advisor & Local Cinematic Renderer
 
-> **Informasi Modul**: Route: `/music-studio` & `/campaigns/:id/studio` | Penanggung Jawab: **AhmadArifff** | Status: **`Done` (Pilar M24A)** | Terakhir Diperbarui: **2026-11-30**
+> **Informasi Modul**: Route: `/music-studio` & `/campaigns/:id/studio` | Penanggung Jawab: **AhmadArifff** | Status: **`Done` (Pilar M24A + M24B)** | Terakhir Diperbarui: **2026-11-30**
 
 ---
 
@@ -36,6 +39,7 @@ database_tables:
 3. **Input Lagu atau Official Sound Manual**: Kreator membuat proyek (terhubung Campaign atau mandiri), memilih mode **Upload File Lagu** (`.mp3/.wav/.m4a/.mp4`) atau **Official Sound Manual** (tautan sound + BPM + lirik), serta saklar audio final (`Audio Lagu 100%` vs `Mute 0% Official Sound`).
 4. **Ekstraksi Beat Grid & Struktur Lagu**: Backend menjalankan FFmpeg PCM s16le 8kHz mono onset/energy envelope secara 100% lokal (atau kalkulasi BPM manual) untuk menghasilkan tempo BPM, interval beat (`60/BPM`), durasi bar (`240/BPM`), Top 5 puncak energi, dan pembagian bagian lagu (*Intro -> Verse -> Build-Up -> Chorus -> Outro*).
 5. **Storyboard Shot-Director & Hook/Caption Linter**: Kreator mengklik **Buat Storyboard Sinematik Terkunci Beat** -> sistem menyusun shot vertikal 9:16 dengan aturan Frame 0 Poster, gerak kamera ramah vertikal, prompt visual per shot, serta Linter Caption `instagram-agent` (Skor Hook 0-100, pratinjau lipatan 125 karakter, batas 5 hashtag, dan pembersih anti-slop).
+6. **Aset Visual Per Shot, Render MP4 Lokal & Penyatuan Pipeline `Clip` (`M24B`)**: Kreator mengunggah foto estetik (Opsi B: Kamera 2.5D skala aman `540x960` -> `1080x1920`), klip B-Roll lokal (Opsi A2 Beat-Sync), atau membiarkan shot kosong (otomatis Opsi A1: Code-Artistic Canvas 100% gratis). Klik **Render Video Sinematik 1080x1920** -> antrean `renderQueueWorker` (concurrency 1) merakit MP4 dengan `xfade`, Color Grading SIMD, ASS Safe-Zone Lyrics, `-map_metadata -1`, Audio Lagu 100% / Mute 0%, dan otomatis menyimpannya ke `GenerationBatch` -> `Clip` -> `ClipVersion v1` lengkap dengan **Skor Viral, Upload Playbook, dan Originality Shield**.
 
 ### Diagram Alir Proses (Mermaid)
 ```mermaid
@@ -46,15 +50,17 @@ graph TD
   D --> E["Device Readiness Profiler + Feasibility Advisor 5 Dimensi"]
   E --> F["Upload Audio (FFmpeg Beat Grid) atau Mode Official Sound Manual"]
   F --> G["Generate Storyboard Shot-Director + IG Hook/Caption Linter"]
-  G --> H["Simpan Draft ke music_studio_projects (Siap Render M24B)"]
+  G --> H["Upload Foto 2.5D / B-Roll Lokal (atau Kosong = Opsi A1 Canvas)"]
+  H --> I["RenderQueueWorker -> FFmpeg 1080x1920 (Opsi A1/A2/B 2.5D)"]
+  I --> J["Simpan ke Clip Campaign + Viral Score + Playbook + Preview HTTP 206"]
 ```
 
 ### Peta Komponen Arsitektur
 - **Frontend Page**: `apps/web/pages/music-studio/index.vue`
-- **Frontend Components**: `apps/web/components/music/DeviceFeasibilityPanel.vue`, `apps/web/components/music/MusicStoryboardPanel.vue`, `apps/web/components/studio/BriefCapabilityGuardCard.vue`, `apps/web/components/layout/StudioShell.vue`
-- **Shared Zod Contracts**: `packages/shared/src/index.ts` (`BriefVisualSourceModeSchema`, `BriefAiVisualPolicySchema`, `DeviceHardwareProfileSchema`, `DeviceFeasibilityReportSchema`, `MusicBeatGridSchema`, `MusicStoryboardSchema`, `MusicHookCaptionKitSchema`)
+- **Frontend Components**: `apps/web/components/music/DeviceFeasibilityPanel.vue`, `apps/web/components/music/MusicStoryboardPanel.vue`, `apps/web/components/music/MusicVisualRenderPanel.vue`, `apps/web/components/studio/BriefCapabilityGuardCard.vue`, `apps/web/components/layout/StudioShell.vue`
+- **Shared Zod Contracts**: `packages/shared/src/index.ts` (`BriefVisualSourceModeSchema`, `BriefAiVisualPolicySchema`, `DeviceHardwareProfileSchema`, `DeviceFeasibilityReportSchema`, `MusicBeatGridSchema`, `MusicStoryboardSchema`, `MusicHookCaptionKitSchema`, `MusicShotAssetSchema`, `RenderMusicProjectInputSchema`, `MusicRenderJobStateSchema`)
 - **Backend Route & Controller**: `apps/api/src/routes/music-studio.routes.ts`, `apps/api/src/controllers/music-studio.controller.ts`
-- **Backend Services**: `apps/api/src/services/device-profiler.service.ts`, `apps/api/src/services/ai/feasibility-advisor.service.ts`, `apps/api/src/services/music-semantic-analyzer.service.ts`, `apps/api/src/services/music-studio.service.ts`, `apps/api/src/services/brief-parser.service.ts`, `apps/api/src/services/ai/brief-capability-guard.service.ts`
+- **Backend Services & Worker**: `apps/api/src/services/device-profiler.service.ts`, `apps/api/src/services/ai/feasibility-advisor.service.ts`, `apps/api/src/services/music-semantic-analyzer.service.ts`, `apps/api/src/services/media/music-video-renderer.service.ts`, `apps/api/src/services/music-studio.service.ts`, `apps/api/src/workers/render-queue.worker.ts`
 
 ---
 
@@ -62,9 +68,11 @@ graph TD
 
 | Tabel Prisma / Direktori Storage | Kolom / File Kunci | Tipe Aksi | Skenario Alur | Keterangan & Logika Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `music_studio_projects` | `id`, `user_id`, `campaign_id`, `selected_engine_tier`, `audio_source_mode`, `output_audio_mode`, `ai_visual_policy`, `bpm`, `beat_grid_json`, `storyboard_json`, `hook_caption_kit_json`, `status` | `INSERT` / `UPDATE` / `DELETE` / `SELECT` | **Core Flow** | Transisi status: `draft` -> `analyzed` -> `storyboard_ready` -> `rendered` (M24B) |
+| `music_studio_projects` | `id`, `user_id`, `campaign_id`, `shot_assets_json`, `audio_start_offset_sec`, `color_grade_preset`, `last_rendered_clip_id`, `last_output_video_path`, `status` | `INSERT` / `UPDATE` / `DELETE` / `SELECT` | **Core Flow** | Transisi status: `draft` -> `analyzed` -> `storyboard_ready` -> `rendered` |
+| `generation_batches`, `clips`, `clip_versions` | `batch_diversity_mode: 'music_studio_semantic'`, `output_video_path`, `viral_score_total`, `upload_playbook_json`, `originality_audit_json` | `INSERT` / `UPDATE` | **Clip Pipeline (`M24B`)** | Menyatukan hasil render `/music-studio` ke Clip Inspector, Kalender/Excel, Bulk ZIP & Autopsi |
 | `campaign_briefs` | `parsed_rulebook_json`, `capability_audit_json` | `UPDATE` / `SELECT` | **Single-Door Entry** | Menyimpan `visualSourceMode` & `aiVisualPolicy` hasil ekstraksi brief |
-| `storage/music-studio/<projectId>/` | `source_<ts>.<ext>` | `WRITE` / `DELETE` | **Audio Upload** | Menyimpan berkas lagu unggahan (validasi FFprobe wajib; otomatis dibersihkan saat ganti file atau hapus proyek) |
+| `storage/music-studio/<projectId>/` | `source_<ts>.<ext>`, `assets/msa_*.<ext>` | `WRITE` / `DELETE` | **Audio & Visual Assets** | Menyimpan berkas lagu & foto/B-Roll per shot (validasi FFprobe wajib; otomatis bersih saat hapus proyek) |
+| `storage/renders/<batchId>/<clipId>/v1/` | `video.mp4`, `subtitles.ass`, `subtitles.srt`, `cover.jpg` | `WRITE` / `READ` | **M24B Render Output** | Format output standar yang kompatibel 100% dengan Clip Inspector, Download Satuan & Bulk ZIP |
 
 ---
 
@@ -87,6 +95,9 @@ graph TD
 | 3 | **Brief Live Performance ("Approved folder only") mengandung kata "music/song"** | Salah redirect ke `/music-studio` padahal wajib memakai video konser resmi. | Aturan prioritas 1 `hasStrictApprovedFootageRequirement()` mengunci `approved_footage_only` bahkan jika respons AI keliru. |
 | 4 | **Upload file rusak / bukan audio ber-ekstensi `.mp3`** | Beat Grid menghasilkan angka palsu dan file rusak menumpuk di disk. | `uploadProjectAudio()` memverifikasi durasi lewat `ffprobe`; jika gagal, file langsung dihapus dan API mengembalikan `400 INVALID_AUDIO_FILE`. |
 | 5 | **Lagu singkat (10s) dengan banyak shot (8 shot) pada BPM pelan (60 BPM)** | Shot terakhir melewati batas durasi lagu aktual. | `buildBeatSnappedWindows()` menurunkan `beatsPerShot` ke 1 beat bila perlu dan mengunci akhir shot terakhir tepat di `safeDuration`. |
+| 6 | **Offset mulai lagu melebihi durasi file audio atau file MP4 tanpa stream audio** | FFmpeg error seek past EOF atau gagal memetakan stream `:a`. | `probeAudioStreamInfo()` memeriksa keberadaan track audio & meng-clamp `audioStartOffsetSec`, lalu `apad` menjaga durasi audio utuh (fallback aman ke `anullsrc` bila bisu). |
+| 7 | **File foto/B-Roll hilang dari disk atau rusak saat upload** | Render FFmpeg gagal di tengah jalan atau meninggalkan file rusak. | Upload ditolak `400 INVALID_VISUAL_ASSET` lewat `ffprobe`; jika file terhapus manual sebelum render, slot otomatis jatuh aman ke Opsi A1 Canvas. |
+| 8 | **Render gagal setelah baris `GenerationBatch`/`Clip` dibuat** | Muncul batch/klip berstatus `rendering` macet permanen di Campaign. | Blok `catch` di `startProjectRender()` menandai `Clip` & `GenerationBatch` terkait sebagai `failed` dan menyimpan pesan error ramah. |
 
 ---
 
@@ -106,7 +117,7 @@ graph TD
 - **Pertanyaan:** *Apakah saya harus punya GPU NVIDIA mahal untuk memakai `/music-studio`?*
   - **Jawaban:** Tidak. Pada laptop RAM 8 GB tanpa NVIDIA, **Opsi A (CPU 100% Gratis)** dan **Opsi B (Still-to-Film 2.5D mode hemat RAM 540x960)** tetap berjalan lancar. Opsi C1 GPU Lokal hanya terbuka otomatis jika komputer memiliki GPU CUDA minimal 8 GB VRAM.
 - **Pertanyaan:** *Kapan storyboard di `/music-studio` bisa dirender menjadi MP4 dan masuk ke daftar Clip Campaign?*
-  - **Jawaban:** Pada Pilar **M24A** ini, fondasi deteksi brief, profiler perangkat 5 dimensi, Beat Grid lokal, dan editor Storyboard + Linter Caption sudah selesai dan tersimpan penuh di database. Mesin render MP4 fisik (Opsi A & Opsi B 2.5D) yang mengalirkan hasilnya ke tabel `Clip` Campaign akan diaktifkan di Pilar berikutnya (**M24B**).
+  - **Jawaban:** Sekarang sudah aktif penuh pada Pilar **M24B**! Klik **Render Video Sinematik 1080x1920** di Panel 4 (`MusicVisualRenderPanel.vue`) untuk merender MP4 lokal gratis (Opsi A1 Canvas, Opsi A2 B-Roll, atau Opsi B 2.5D), memutar preview HTTP 206, dan membuka hasil langsung di **Clip Inspector (`/clips/:clipId`)**.
 
 ---
 
@@ -114,7 +125,8 @@ graph TD
 
 | Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-11-30 | `HEAD` | AhmadArifff | **M24A (V2)** | Pembangunan awal menu `/music-studio`, Detektor Brief Sound-Only & AI Policy, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg PCM Beat Grid Analyzer, Shot-Director Storyboard Editor, dan Instagram-Agent Hook/Caption Linter. |
+| 2026-11-30 | `97c175b` | AhmadArifff | **M24A (V2)** | Pembangunan awal menu `/music-studio`, Detektor Brief Sound-Only & AI Policy, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg PCM Beat Grid Analyzer, Shot-Director Storyboard Editor, dan Instagram-Agent Hook/Caption Linter. |
+| 2026-11-30 | `HEAD` | AhmadArifff | **M24B (V2)** | Penambahan mesin render FFmpeg lokal gratis Opsi A1 (Code-Artistic Canvas), Opsi A2 (Local B-Roll Beat-Sync), dan Opsi B (Still-to-Film 2.5D half-res `540x960`), manajemen aset per shot, pratinjau HTTP 206 + unduh MP4/cover, serta integrasi penuh ke `GenerationBatch` -> `Clip` -> `ClipVersion` (Skor Viral, Playbook, Originality Shield, Kalender & Autopsi). |
 
 ---
 
@@ -129,6 +141,8 @@ graph TD
 | **3** | **Upload Audio & Pindai Beat Grid**<br>File: `apps/web/pages/music-studio/index.vue` | `fetch(FormData)` & `apiRequest()` | `POST /api/music-studio/projects/:id/audio`<br>`POST /api/music-studio/projects/:id/analyze-audio` | `musicStudioController -> musicStudioService.upload/analyzeProjectAudio -> analyzeUploadedAudioBeatGrid / buildManualBeatGrid` | `music_studio_projects` (`UPDATE`) + `storage/music-studio/:id/source_*.ext` |
 | **4** | **Tombol Buat & Simpan Storyboard**<br>File: `apps/web/components/music/MusicStoryboardPanel.vue` | `apiRequest()` | `POST /api/music-studio/projects/:id/generate-storyboard`<br>`PATCH /api/music-studio/projects/:id/storyboard` | `musicStudioController -> musicStudioService.generate/saveStoryboard -> generateSemanticMusicStoryboard -> lintInstagramAgentHookAndCaption` | `music_studio_projects` (`UPDATE`) |
 | **5** | **Banner Pengalihan Sound-Only**<br>File: `apps/web/components/studio/BriefCapabilityGuardCard.vue` | `<NuxtLink>` | Navigasi `/music-studio?campaignId=:id` | Membaca `audit.visualSourceMode` dari `campaign_briefs` | `campaign_briefs` (`SELECT`) |
+| **6** | **Galeri Aset Visual & Pemetaan Shot**<br>File: `apps/web/components/music/MusicVisualRenderPanel.vue` | `fetch(FormData)` & `apiRequest()` | `POST /api/music-studio/projects/:id/assets`<br>`PATCH .../assets/assign`<br>`DELETE .../assets/:assetId` | `musicStudioController -> musicStudioService.upload/assign/deleteShotAsset -> probeVisualAssetMetadata` | `music_studio_projects.shot_assets_json` + `storage/music-studio/:id/assets/` |
+| **7** | **Tombol Render MP4, Progress & Preview 9:16**<br>File: `apps/web/components/music/MusicVisualRenderPanel.vue` | `apiRequest()` & `<video>` Range | `POST /api/music-studio/projects/:id/render`<br>`GET .../render-status`<br>`GET .../preview-video` & `preview-cover` | `musicStudioController -> musicStudioService.startProjectRender -> renderQueueWorker -> renderMusicStoryboardToMp4 -> evaluateClipVersion` | `generation_batches`, `clips`, `clip_versions`, `music_studio_projects`, `storage/renders/` |
 
 ### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
 - **Konten #1 (Device Feasibility Advisor):** Klik *Pindai Ulang Perangkat* -> API mengembalikan `{ hardware: { cpuLogicalCores: 8, ramTotalGB: 7.28, gpuVramMB: 512, isCudaCapable: false }, options: [option_a_cpu: 'recommended', option_b_still2film: 'recommended', option_c1_local_gpu: 'not_recommended_cloud_only', option_c2_cloud_video: 'possible_with_caution'] }` -> Drawer 5 dimensi menampilkan dampak RAM, ETA, kualitas hasil, dan mitigasi bug.

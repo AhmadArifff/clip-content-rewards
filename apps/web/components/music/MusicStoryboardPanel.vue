@@ -354,7 +354,7 @@ function handleSaveClick() {
 
           <div class="flex items-center gap-1.5 text-[11px] studio-muted">
             <Film class="w-4 h-4 shrink-0" />
-            <span>Storyboard tersimpan siap dirender ke MP4 &amp; masuk pipeline Campaign pada Pilar M24B.</span>
+            <span>Storyboard tersimpan siap langsung dirender ke MP4 pada panel Aset Visual &amp; Render di bawah.</span>
           </div>
         </div>
       </template>

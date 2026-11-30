@@ -76,6 +76,11 @@ class LocalRenderQueueWorker {
     this.pump();
   }
 
+  enqueueCustomRenderTask(taskFn: () => Promise<void>) {
+    this.queue.push(taskFn);
+    this.pump();
+  }
+
   private pump() {
     while (this.activeWorkers < env.MAX_RENDER_CONCURRENCY && this.queue.length > 0) {
       const task = this.queue.shift();

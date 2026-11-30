@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "AWAITING_USER_REVIEW_M24A",
-  "current_sprint": "M24A (Pilar A) Semantic Music Video Studio, Device Feasibility Advisor & Sound-Only Router - Verified & Self-Audited",
-  "active_goal": "Menyelesaikan Pilar M24A (Detektor Brief Sound-Only, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg Beat Grid, Storyboard Shot-Director & IG Caption Linter, serta menu baru /music-studio 3 tema) lalu menunggu review & approval user sebelum push GitHub dan lanjut Review Task M24B.",
+  "status": "AWAITING_USER_REVIEW_M24B",
+  "current_sprint": "M24B (Pilar B) Local 100% Free Cinematic Renderer (Opsi A1/A2) & Still-to-Film 2.5D Engine (Opsi B) + Campaign Clip Pipeline - Verified & Self-Audited",
+  "active_goal": "Menyelesaikan Pilar M24B (Render MP4 1080x1920 100% gratis lokal Opsi A1 Canvas, Opsi A2 B-Roll, & Opsi B Still-to-Film 2.5D half-res, galeri aset per shot, preview HTTP 206, dan penyatuan otomatis ke Clip Campaign lengkap dengan Skor Viral, Playbook & Originality Shield) lalu menunggu review & approval user sebelum push GitHub dan lanjut Review Task M24C.",
   "last_updated": "2026-11-30",
   "completed_milestones": [
     {
@@ -189,25 +189,27 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-30",
       "details": "Menambahkan model Prisma MusicStudioProject & memperluas BriefRulebookSchema (visualSourceMode, aiVisualPolicy) + kontrak Zod Device Profiler/Feasibility/BeatGrid/Storyboard/HookKit; meng-upgrade brief-parser, brief-capability-guard & system-capability-registry (v2.4.0-M24A) dengan pengalihan 1-klik ke /music-studio?campaignId=...; membangun device-profiler.service.ts (read-only CPU/RAM/GPU/VRAM/Disk/FFmpeg/ComfyUI :8188), feasibility-advisor.service.ts (5 dimensi anti-halusinasi untuk Opsi A/B/C1/C2 + strictest-wins aiVisualPolicy), music-semantic-analyzer.service.ts (FFmpeg PCM Beat Grid + Mode Official Sound Manual + Shot-Director 6-lapis 9:16 + Instagram-Agent 125-char/5-hashtag/anti-slop linter), dan API /api/music-studio/*; membangun menu baru /music-studio (3 tema + DeviceFeasibilityPanel + MusicStoryboardPanel) & menu-doc V2 #17 semantic-music-studio.md; serta memperbaiki 5 celah self-audit (corrupt audio 400, strictest-wins policy, short-clip 8-shot clamp, silent pre-save, & Payout Guard banner)."
+    },
+    {
+      "id": "M24B_FREE_CPU_CINEMATIC_AND_STILL_TO_FILM_25D_RENDERER",
+      "title": "V2 (M24 Pilar B): Local 100% Free Cinematic Renderer (Opsi A1/A2), Still-to-Film 2.5D Engine (Opsi B) & Campaign Clip Pipeline Integration",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-30",
+      "details": "Memperluas MusicStudioProject (7 kolom aset/render) & kontrak Zod M24B; membangun music-video-renderer.service.ts (Opsi A1 Code-Artistic Gradient Canvas, Opsi A2 Local B-Roll Beat-Sync, Opsi B Still-to-Film 2.5D 9 kamera shot-director skala aman 540x960 anti-OOM RAM 8GB, xfade beat-synced, Color Grading SIMD, ASS Safe-Zone Lyrics bebas emoji tofu, -map_metadata -1, Audio Lagu 100% + apad vs Mute 0% anullsrc < -60dB, & cover.jpg asli); menghubungkan antrean renderQueueWorker (concurrency=1), API upload/assign/hapus/serve aset, render/status, HTTP 206 Range preview, serta auto-create GenerationBatch/Clip/ClipVersion (Skor Viral, Playbook, Originality Shield + wadah Studio Musik Mandiri); membangun MusicVisualRenderPanel.vue; upgrade registry v2.5.0-M24B; serta menutup 5 celah self-audit (probe audio stream + clamp offset, fallback Canvas bila file aset hilang, cleanup Clip/Batch failed on error, auto-resume polling saat refresh, & uji real-FFmpeg m24b)."
     }
   ],
   "in_progress_milestones": [
     {
-      "id": "M24B_FREE_CPU_CINEMATIC_AND_STILL_TO_FILM_25D_RENDERER",
-      "title": "V2 (M24 Pilar B - Menunggu Approval M24A): Opsi A (100% Gratis CPU Code-Artistic + Stock/B-Roll Beat-Sync) & Opsi B (Still-to-Film 2.5D Camera Engine)",
-      "status": "PLANNED"
-    },
-    {
       "id": "M24C_OPTIONAL_AI_VISUAL_BRIDGE_AND_TTS",
-      "title": "V2 (M24 Pilar C - Planned): Opsi B Cloud Image, Opsi C ComfyUI Lokal (CUDA Guard) / Cloud AI Video (Cost Gate) & audio8-tts",
+      "title": "V2 (M24 Pilar C - Menunggu Approval M24B): Opsi B Cloud Image, Opsi C ComfyUI Lokal (CUDA Guard) / Cloud AI Video (Cost Gate) & audio8-tts",
       "status": "PLANNED"
     }
   ],
   "recent_changes_summary": [
-    "Push M24 Governance & Blueprint (d1ada91) ke main & dev",
-    "Implementasi penuh M24A (Pilar A): Prisma MusicStudioProject, Sound-Only & AI Visual Policy Detector, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg Beat Grid + Official Sound Manual, Storyboard Shot-Director + IG Hook/Caption Linter, serta menu baru /music-studio (3 tema)",
-    "Self-Audit Edge-Case & Fix Loop M24A: tolak audio rusak 400 tanpa file yatim, aturan strictest-wins aiVisualPolicy, batas aman 8 shot pada klip 10s @ 60 BPM, pre-save sunyi anti-double-toast, & Payout Guard banner",
-    "Update dokumentasi V2 #17 (03-studio/semantic-music-studio.md), PRD.md v2.1, MILESTONE.md, & sync-docs.js"
+    "Push M24A (97c175b) ke main & dev",
+    "Implementasi penuh M24B (Pilar B): FFmpeg Local Renderer Opsi A1 Canvas, Opsi A2 B-Roll Beat-Sync, & Opsi B Still-to-Film 2.5D half-res 540x960 + Galeri Aset Per Shot + HTTP 206 Preview + Penyatuan otomatis ke Clip Campaign (Skor Viral, Playbook, Originality Shield)",
+    "Self-Audit Edge-Case & Fix Loop M24B: probe stream audio & clamp audioStartOffsetSec + apad, fallback Canvas jika aset hilang di disk, anti-ghost batch/clip failed pada catch, auto-resume polling pasca-refresh, & verifikasi real-FFmpeg m24b.music-studio-renderer.test.ts",
+    "Update dokumentasi V2 #17 (semantic-music-studio.md), PRD.md v2.2, MILESTONE.md, Registry v2.5.0-M24B & sync-docs.js"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -222,7 +224,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Sajikan Laporan Review Before vs After + Hasil Self-Audit M24A kepada user -> STOP & tunggu approval eksplisit",
-    "Setelah disetujui user -> commit & push M24A ke GitHub (main & dev) -> sajikan Review Task 8 Pilar untuk M24B (Renderer Opsi A CPU + Opsi B Still-to-Film 2.5D)"
+    "Sajikan Laporan Review Before vs After + Hasil Self-Audit M24B kepada user -> STOP & tunggu approval eksplisit",
+    "Setelah disetujui user -> commit & push M24B ke GitHub (main & dev) -> sajikan Review Task 8 Pilar untuk M24C (Opsi B Cloud Image, Opsi C ComfyUI Lokal CUDA Guard / Cloud Video Cost Gate & audio8-tts)"
   ]
 }

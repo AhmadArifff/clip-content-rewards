@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type {
   BriefAiVisualPolicy,
+  CinemaColorGrade,
   DeviceFeasibilityReport,
   GenerateMusicStoryboardInput,
   MusicAudioSourceMode,
@@ -9,7 +10,10 @@ import type {
   MusicHookCaptionKit,
   MusicOutputAudioMode,
   MusicProjectEngineTier,
-  MusicStoryboard
+  MusicRenderJobState,
+  MusicShotAsset,
+  MusicStoryboard,
+  RenderMusicProjectInput
 } from '@clip/shared';
 import {
   Music2,
@@ -25,6 +29,7 @@ import {
 import StudioShell from '~/components/layout/StudioShell.vue';
 import DeviceFeasibilityPanel from '~/components/music/DeviceFeasibilityPanel.vue';
 import MusicStoryboardPanel from '~/components/music/MusicStoryboardPanel.vue';
+import MusicVisualRenderPanel from '~/components/music/MusicVisualRenderPanel.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useThemeCopy } from '~/composables/useThemeCopy';
 
@@ -56,6 +61,15 @@ interface MusicProjectItem {
   beatGrid: MusicBeatGrid | null;
   storyboard: MusicStoryboard | null;
   hookCaptionKit: MusicHookCaptionKit | null;
+  shotAssets: MusicShotAsset[];
+  audioStartOffsetSec: number;
+  colorGradePreset: CinemaColorGrade;
+  lastRenderedClipId: string | null;
+  lastOutputVideoPath: string | null;
+  lastCoverImagePath: string | null;
+  lastRenderDurationMs: number | null;
+  lastRenderError: string | null;
+  renderState: MusicRenderJobState;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -79,6 +93,10 @@ const uploadingAudio = ref(false);
 const analyzingAudio = ref(false);
 const generatingStoryboard = ref(false);
 const savingStoryboard = ref(false);
+const uploadingAsset = ref(false);
+const startingRender = ref(false);
+const previewCacheBust = ref(Date.now());
+let renderPollTimer: ReturnType<typeof setInterval> | null = null;
 
 // Form proyek baru
 const newTitle = ref('');
@@ -206,11 +224,161 @@ async function loadInitialData() {
   }
 
   await loadDeviceReadiness(false);
+
+  // Lanjutkan polling progres secara otomatis jika halaman direfresh saat render sedang berjalan
+  const active = projects.value.find((p) => p.id === activeProjectId.value);
+  if (active && (active.renderState?.status === 'queued' || active.renderState?.status === 'rendering')) {
+    startRenderPolling(active.id);
+  }
 }
 
 onMounted(() => {
   loadInitialData();
 });
+
+onUnmounted(() => {
+  stopRenderPolling();
+});
+
+function stopRenderPolling() {
+  if (renderPollTimer) {
+    clearInterval(renderPollTimer);
+    renderPollTimer = null;
+  }
+}
+
+function startRenderPolling(projectId: string) {
+  stopRenderPolling();
+  renderPollTimer = setInterval(async () => {
+    try {
+      const res = await apiRequest<MusicRenderJobState>(`/api/music-studio/projects/${projectId}/render-status`);
+      if (!res.data) return;
+      const idx = projects.value.findIndex((p) => p.id === projectId);
+      if (idx >= 0) {
+        projects.value[idx] = {
+          ...projects.value[idx],
+          renderState: res.data,
+          lastRenderedClipId: res.data.clipId ?? projects.value[idx].lastRenderedClipId,
+          lastOutputVideoPath: res.data.outputVideoPath ?? projects.value[idx].lastOutputVideoPath,
+          lastCoverImagePath: res.data.coverImagePath ?? projects.value[idx].lastCoverImagePath,
+          lastRenderDurationMs: res.data.renderDurationMs ?? projects.value[idx].lastRenderDurationMs,
+          lastRenderError: res.data.errorMessage ?? null
+        };
+      }
+      if (res.data.status === 'completed' || res.data.status === 'failed') {
+        stopRenderPolling();
+        previewCacheBust.value = Date.now();
+        if (res.data.status === 'completed') {
+          notice.value = {
+            type: 'ok',
+            text: `${res.data.stageLabel}. Klik "Buka di Clip Inspector" untuk melihat Skor Viral, Upload Playbook & Autopsi.`
+          };
+        } else {
+          notice.value = {
+            type: 'err',
+            text: res.data.errorMessage || 'Render video musik gagal.'
+          };
+        }
+      }
+    } catch {
+      stopRenderPolling();
+    }
+  }, 1500);
+}
+
+async function handleUploadVisualAssets(files: File[]) {
+  if (!activeProject.value || files.length === 0) return;
+  uploadingAsset.value = true;
+  notice.value = null;
+  let uploadedCount = 0;
+  try {
+    for (const file of files) {
+      const form = new FormData();
+      form.append('asset', file);
+      const resp = await fetch(`/api/music-studio/projects/${activeProject.value.id}/assets`, {
+        method: 'POST',
+        credentials: 'include',
+        body: form
+      });
+      const payload = await resp.json();
+      if (!resp.ok || !payload.success) {
+        throw new Error(payload.error?.message || `Gagal mengunggah ${file.name}.`);
+      }
+      replaceProjectInList(payload.data);
+      uploadedCount += 1;
+    }
+    notice.value = {
+      type: 'ok',
+      text: `${uploadedCount} aset visual berhasil diunggah dan siap dipakai mesin render.`
+    };
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal mengunggah aset visual.' };
+  } finally {
+    uploadingAsset.value = false;
+  }
+}
+
+async function handleAssignVisualAsset(payload: { assetId: string; assignedShotIndex: number | null }) {
+  if (!activeProject.value) return;
+  try {
+    const res = await apiRequest<MusicProjectItem>(
+      `/api/music-studio/projects/${activeProject.value.id}/assets/assign`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      }
+    );
+    if (res.data) {
+      replaceProjectInList(res.data);
+    }
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal memetakan aset ke shot.' };
+  }
+}
+
+async function handleDeleteVisualAsset(assetId: string) {
+  if (!activeProject.value) return;
+  try {
+    const res = await apiRequest<MusicProjectItem>(
+      `/api/music-studio/projects/${activeProject.value.id}/assets/${assetId}`,
+      { method: 'DELETE' }
+    );
+    if (res.data) {
+      replaceProjectInList(res.data);
+      notice.value = { type: 'ok', text: 'Aset visual berhasil dihapus dari proyek.' };
+    }
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal menghapus aset visual.' };
+  }
+}
+
+async function handleStartMusicRender(payload: RenderMusicProjectInput) {
+  if (!activeProject.value) return;
+  startingRender.value = true;
+  notice.value = null;
+  try {
+    await handleSaveProjectMeta(true);
+    const projectId = activeProject.value.id;
+    const res = await apiRequest<{ renderState: MusicRenderJobState }>(
+      `/api/music-studio/projects/${projectId}/render`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    if (res.data?.renderState) {
+      const idx = projects.value.findIndex((p) => p.id === projectId);
+      if (idx >= 0) {
+        projects.value[idx] = { ...projects.value[idx], renderState: res.data.renderState };
+      }
+      startRenderPolling(projectId);
+    }
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal memulai render video musik.' };
+  } finally {
+    startingRender.value = false;
+  }
+}
 
 async function handleCreateProject() {
   if (!newTitle.value.trim()) {
@@ -744,6 +912,28 @@ async function handleDeleteProject(projectId: string) {
           />
         </div>
       </div>
+
+      <!-- PANEL 4: Aset Visual Per Shot, Render MP4 (Opsi A / B) & Preview 9:16 -->
+      <MusicVisualRenderPanel
+        :project-id="activeProject?.id ?? null"
+        :storyboard="activeProject?.storyboard ?? null"
+        :beat-grid="activeProject?.beatGrid ?? null"
+        :shot-assets="activeProject?.shotAssets ?? []"
+        :output-audio-mode="editOutputAudioMode"
+        :has-uploaded-audio="Boolean(activeProject?.audioFilePath)"
+        :audio-start-offset-sec="activeProject?.audioStartOffsetSec ?? 0"
+        :color-grade-preset="activeProject?.colorGradePreset ?? 'cinematic_teal_orange'"
+        :render-state="activeProject?.renderState ?? null"
+        :last-rendered-clip-id="activeProject?.lastRenderedClipId ?? null"
+        :last-output-video-path="activeProject?.lastOutputVideoPath ?? null"
+        :uploading-asset="uploadingAsset"
+        :starting-render="startingRender"
+        :preview-cache-bust="previewCacheBust"
+        @upload-assets="handleUploadVisualAssets"
+        @assign-asset="handleAssignVisualAsset"
+        @delete-asset="handleDeleteVisualAsset"
+        @render="handleStartMusicRender"
+      />
     </div>
   </StudioShell>
 </template>
