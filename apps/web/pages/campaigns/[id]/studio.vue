@@ -226,6 +226,8 @@ async function handleConfirmRulebook() {
       brandTone: editTone.value.trim() || 'Natural & Enerjik',
       contentCategory: existingRb?.contentCategory ?? 'general',
       audioPolicy: existingRb?.audioPolicy ?? 'flexible',
+      visualSourceMode: existingRb?.visualSourceMode ?? 'approved_footage_only',
+      aiVisualPolicy: existingRb?.aiVisualPolicy ?? 'allowed',
       onScreenTextRule: existingRb?.onScreenTextRule,
       payoutQualification: existingRb?.payoutQualification
     };
@@ -485,6 +487,8 @@ onMounted(fetchDetail);
             <div
               v-if="
                 detail.brief.rulebook.audioPolicy === 'strict_keep_original' ||
+                detail.brief.rulebook.visualSourceMode === 'sound_only_free_visual' ||
+                detail.brief.rulebook.aiVisualPolicy === 'forbidden_no_ai' ||
                 detail.brief.rulebook.onScreenTextRule?.required ||
                 detail.brief.rulebook.payoutQualification
               "
@@ -493,6 +497,18 @@ onMounted(fetchDetail);
             >
               <p class="font-bold">Aturan Khusus Terdeteksi dari Brief (Aktif Otomatis):</p>
               <div class="flex flex-wrap gap-1.5 font-mono">
+                <span
+                  v-if="detail.brief.rulebook.visualSourceMode === 'sound_only_free_visual'"
+                  class="px-2 py-0.5 rounded studio-badge-ok"
+                >
+                  Mode Sound-Only (Visual Bebas -> Music Studio)
+                </span>
+                <span
+                  v-if="detail.brief.rulebook.aiVisualPolicy === 'forbidden_no_ai'"
+                  class="px-2 py-0.5 rounded studio-badge-err"
+                >
+                  Larangan Visual/Cover AI (Payout Guard Aktif)
+                </span>
                 <span
                   v-if="detail.brief.rulebook.audioPolicy === 'strict_keep_original'"
                   class="px-2 py-0.5 rounded studio-badge-ok"

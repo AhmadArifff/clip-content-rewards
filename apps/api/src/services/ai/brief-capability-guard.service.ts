@@ -3,10 +3,12 @@ import {
   BriefCapabilityAuditSchema,
   BriefCapabilityFindingSchema,
   BriefContentCategorySchema,
+  type BriefAiVisualPolicy,
   type BriefCapabilityAudit,
   type BriefCapabilityFinding,
   type BriefContentCategory,
-  type BriefRulebook
+  type BriefRulebook,
+  type BriefVisualSourceMode
 } from '@clip/shared';
 import {
   compactTextForTokenBudget,
@@ -64,6 +66,38 @@ export function detectBriefContentCategory(rawText: string): BriefContentCategor
     return 'product_ugc';
   }
   return 'general';
+}
+
+const STRICT_APPROVED_FOOTAGE_RX =
+  /(approved\s+folder\s+only|use\s+footage\s+from\s+the\s+approved|footage\s+from\s+the\s+approved|clip\s+the\s+live\s+performance|only\s+use\s+(the\s+)?provided\s+footage|wajib\s+pakai\s+footage\s+resmi|hanya\s+gunakan\s+(video|footage)\s+dari\s+folder)/i;
+
+export function hasStrictApprovedFootageRequirement(rawText: string): boolean {
+  return STRICT_APPROVED_FOOTAGE_RX.test(rawText);
+}
+
+export function detectBriefVisualSourceMode(rawText: string): BriefVisualSourceMode {
+  // Prioritas 1: Jika brief mewajibkan folder footage resmi / cuplikan konser tertentu, kunci ke approved_footage_only
+  if (hasStrictApprovedFootageRequirement(rawText)) {
+    return 'approved_footage_only';
+  }
+
+  // Prioritas 2: Deteksi brief sound-only / visual bebas (EN & ID)
+  const soundOnlyFreeVisualRx =
+    /(sound[\s-]+only|audio[\s-]+only|use\s+(this|the|our)\s+(official\s+)?(sound|song|track|audio)|free\s+visuals?|any\s+visuals?|your\s+own\s+visuals?|create\s+any\s+(video|edit)\s+(with|using)\s+(this|the)\s+(sound|song)|make\s+any\s+edit\s+with\s+this\s+sound|visual\s+bebas|video\s+bebas|bebas\s+buat\s+video|hanya\s+(memakai|pakai|menggunakan)\s+(sound|lagu|audio)|pakai\s+sound\s+(ini|resmi)\s+saja|song\s+seeding|music\s+seeding)/i;
+  if (soundOnlyFreeVisualRx.test(rawText)) {
+    return 'sound_only_free_visual';
+  }
+
+  return 'approved_footage_only';
+}
+
+export function detectBriefAiVisualPolicy(rawText: string): BriefAiVisualPolicy {
+  const noAiVisualRx =
+    /(no\s+ai\s+(generated\s+)?(visuals?|videos?|images?|art|imagery|content|covers?|clips?)|do\s+not\s+use\s+ai[\s-]+generated|ai[\s-]+generated\s+(visuals?|videos?|covers?)\s+(are\s+)?(not\s+allowed|banned|forbidden|prohibited)|you\s+use\s+ai\s+generated|dilarang\s+(pakai|menggunakan)?\s*(visual|video|gambar|cover)\s*ai|tanpa\s+(visual|video|gambar|cover)\s*ai|bebas\s+ai\s+visual)/i;
+  if (noAiVisualRx.test(rawText)) {
+    return 'forbidden_no_ai';
+  }
+  return 'allowed';
 }
 
 function buildDeterministicFindings(
@@ -223,6 +257,26 @@ function buildDeterministicFindings(
       severity: 'low',
       evidencePattern: ultraHdRx,
       payoutRiskNote: 'Output standar studio saat ini 1080x1920 30 FPS.'
+    });
+  }
+
+  // 10b. Deteksi Brief Sound-Only Visual Bebas (M24A Semantic Music Video Studio)
+  const detectedVisualSourceMode = rulebook?.visualSourceMode ?? detectBriefVisualSourceMode(rawText);
+  if (detectedVisualSourceMode === 'sound_only_free_visual') {
+    const soundOnlyPattern =
+      /(sound[\s-]+only|audio[\s-]+only|use\s+(this|the|our)\s+(official\s+)?(sound|song|track)|free\s+visuals?|any\s+visuals?|visual\s+bebas|hanya\s+(memakai|pakai)\s+(sound|lagu)|song\s+seeding|music\s+seeding)/i;
+    pushFromSpec({
+      specKey: 'sound_only_semantic_music_studio',
+      requirementTitle: 'Alur Brief Sound-Only (Visual Bebas) & Perencanaan Storyboard Beat-Locked',
+      severity: 'low',
+      evidencePattern: soundOnlyPattern
+    });
+    pushFromSpec({
+      specKey: 'semantic_music_video_renderer',
+      requirementTitle: 'Renderer MP4 Otomatis Visual Semantik Musik (Opsi A CPU & Opsi B 2.5D)',
+      severity: 'medium',
+      evidencePattern: soundOnlyPattern,
+      payoutRiskNote: 'Storyboard & Beat Grid sudah dapat disusun di /music-studio; render MP4 fisik otomatis hadir di Pilar M24B.'
     });
   }
 
@@ -432,6 +486,8 @@ export async function auditBriefCapabilities(params: {
   }
 
   let detectedCategory = detectBriefContentCategory(rawText);
+  const visualSourceMode = rulebook?.visualSourceMode ?? detectBriefVisualSourceMode(rawText);
+  const aiVisualPolicy = rulebook?.aiVisualPolicy ?? detectBriefAiVisualPolicy(rawText);
   const findings = buildDeterministicFindings(rawText, rulebook, snapshot);
   let analysisMode: BriefCapabilityAudit['analysisMode'] = 'deterministic_docs';
 
@@ -503,6 +559,8 @@ export async function auditBriefCapabilities(params: {
     systemVersion: snapshot.systemVersion,
     docsIndexedCount: snapshot.docsIndexedCount,
     detectedCategory,
+    visualSourceMode,
+    aiVisualPolicy,
     readinessScore: stats.readinessScore,
     readinessVerdict: stats.readinessVerdict,
     supportedCount: stats.supportedCount,

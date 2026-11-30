@@ -23,6 +23,7 @@ model User {
   brandKits       BrandAssetKit[]
   cleanupLogs     StorageCleanupLog[]
   featureInsights SystemFeatureInsight[]
+  musicProjects   MusicStudioProject[]
 
   @@map("users")
 }
@@ -101,6 +102,7 @@ model Campaign {
   batches          GenerationBatch[]
   performanceLogs  ClipPerformanceLog[]
   learningPlaybook CampaignLearningPlaybook?
+  musicProjects    MusicStudioProject[]
 
   @@index([userId, status])
   @@map("campaigns")
@@ -420,4 +422,38 @@ model SystemFeatureInsight {
   @@index([userId, status, severity])
   @@index([userId, demandCount])
   @@map("system_feature_insights")
+}
+
+model MusicStudioProject {
+  id                 String   @id @default(cuid())
+  userId             String   @map("user_id")
+  campaignId         String?  @map("campaign_id")
+  title              String
+  selectedEngineTier String   @default("option_a_cpu") @map("selected_engine_tier")
+  audioSourceMode    String   @default("uploaded_audio") @map("audio_source_mode")
+  outputAudioMode    String   @default("keep_song_100") @map("output_audio_mode")
+  aiVisualPolicy     String   @default("allowed") @map("ai_visual_policy")
+  audioFilePath      String?  @map("audio_file_path")
+  audioOriginalName  String?  @map("audio_original_name")
+  audioDurationSec   Float?   @map("audio_duration_sec")
+  officialSoundUrl   String?  @map("official_sound_url")
+  songTitle          String?  @map("song_title")
+  artistName         String?  @map("artist_name")
+  genre              String?
+  mood               String?
+  bpm                Int      @default(120)
+  lyricsText         String?  @map("lyrics_text")
+  beatGridJson       String?  @map("beat_grid_json")
+  storyboardJson     String?  @map("storyboard_json")
+  hookCaptionKitJson String?  @map("hook_caption_kit_json")
+  status             String   @default("draft")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+  @@index([campaignId])
+  @@map("music_studio_projects")
 }

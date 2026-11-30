@@ -35,6 +35,18 @@ export const BriefAudioPolicySchema = z.enum([
 ]);
 export type BriefAudioPolicy = z.infer<typeof BriefAudioPolicySchema>;
 
+export const BriefVisualSourceModeSchema = z.enum([
+  'approved_footage_only',
+  'sound_only_free_visual'
+]);
+export type BriefVisualSourceMode = z.infer<typeof BriefVisualSourceModeSchema>;
+
+export const BriefAiVisualPolicySchema = z.enum([
+  'allowed',
+  'forbidden_no_ai'
+]);
+export type BriefAiVisualPolicy = z.infer<typeof BriefAiVisualPolicySchema>;
+
 export const OnScreenTextCaseSchema = z.enum(['preserve', 'lowercase', 'uppercase']);
 export type OnScreenTextCase = z.infer<typeof OnScreenTextCaseSchema>;
 
@@ -104,6 +116,8 @@ export const BriefRulebookSchema = z.object({
     'cinema_trailer'
   ]).optional().default('general'),
   audioPolicy: BriefAudioPolicySchema.optional().default('flexible'),
+  visualSourceMode: BriefVisualSourceModeSchema.optional().default('approved_footage_only'),
+  aiVisualPolicy: BriefAiVisualPolicySchema.optional().default('allowed'),
   onScreenTextRule: BriefOnScreenTextRuleSchema.optional(),
   payoutQualification: BriefPayoutQualificationSchema.optional()
 });
@@ -1051,6 +1065,8 @@ export const BriefCapabilityAuditSchema = z.object({
   systemVersion: z.string().min(2).max(40),
   docsIndexedCount: z.number().int().min(0),
   detectedCategory: BriefContentCategorySchema.default('general'),
+  visualSourceMode: BriefVisualSourceModeSchema.optional().default('approved_footage_only'),
+  aiVisualPolicy: BriefAiVisualPolicySchema.optional().default('allowed'),
   readinessScore: z.number().int().min(0).max(100),
   readinessVerdict: z.enum(['ready', 'ready_with_caution', 'needs_upgrade']),
   supportedCount: z.number().int().min(0),
@@ -1096,6 +1112,244 @@ export const UpdateFeatureInsightInputSchema = z.object({
   userNotes: z.string().trim().max(500).nullable().optional()
 });
 export type UpdateFeatureInsightInput = z.infer<typeof UpdateFeatureInsightInputSchema>;
+
+// =========================================================================
+// M24A: Semantic Music Video Studio (/music-studio) & Device Feasibility
+// =========================================================================
+
+export const MusicEngineOptionKeySchema = z.enum([
+  'option_a_cpu',
+  'option_b_still2film',
+  'option_c1_local_gpu',
+  'option_c2_cloud_video'
+]);
+export type MusicEngineOptionKey = z.infer<typeof MusicEngineOptionKeySchema>;
+
+export const MusicProjectEngineTierSchema = z.enum([
+  'option_a_cpu',
+  'option_b_still2film',
+  'option_c_ai_video'
+]);
+export type MusicProjectEngineTier = z.infer<typeof MusicProjectEngineTierSchema>;
+
+export const MusicAudioSourceModeSchema = z.enum([
+  'uploaded_audio',
+  'official_sound_manual'
+]);
+export type MusicAudioSourceMode = z.infer<typeof MusicAudioSourceModeSchema>;
+
+export const MusicOutputAudioModeSchema = z.enum([
+  'keep_song_100',
+  'mute_for_official_sound'
+]);
+export type MusicOutputAudioMode = z.infer<typeof MusicOutputAudioModeSchema>;
+
+export const MusicProjectStatusSchema = z.enum([
+  'draft',
+  'analyzed',
+  'storyboard_ready',
+  'rendered'
+]);
+export type MusicProjectStatus = z.infer<typeof MusicProjectStatusSchema>;
+
+export const FeasibilityVerdictSchema = z.enum([
+  'recommended',
+  'possible_with_caution',
+  'not_recommended_cloud_only'
+]);
+export type FeasibilityVerdict = z.infer<typeof FeasibilityVerdictSchema>;
+
+export const DeviceHardwareProfileSchema = z.object({
+  platform: z.string(),
+  arch: z.string(),
+  cpuModel: z.string(),
+  cpuLogicalCores: z.number().int().min(1),
+  ramTotalGB: z.number().min(0.5),
+  ramFreeGB: z.number().min(0),
+  gpuName: z.string(),
+  gpuVramMB: z.number().int().min(0),
+  isCudaCapable: z.boolean(),
+  diskFreeGB: z.number().min(0),
+  ffmpegAvailable: z.boolean(),
+  ffmpegHardwareEncoders: z.array(z.string()).default([]),
+  comfyUiReachable: z.boolean(),
+  comfyUiEndpoint: z.string().default('http://127.0.0.1:8188'),
+  probedAt: z.string().min(8)
+});
+export type DeviceHardwareProfile = z.infer<typeof DeviceHardwareProfileSchema>;
+
+export const FeasibilityPitfallSchema = z.object({
+  risk: z.string().min(3).max(260),
+  mitigation: z.string().min(3).max(320)
+});
+export type FeasibilityPitfall = z.infer<typeof FeasibilityPitfallSchema>;
+
+export const EngineOptionFeasibilitySchema = z.object({
+  optionKey: MusicEngineOptionKeySchema,
+  selectableTier: MusicProjectEngineTierSchema,
+  title: z.string().min(3).max(140),
+  shortBadge: z.string().min(2).max(60),
+  verdict: FeasibilityVerdictSchema,
+  verdictLabel: z.string().min(2).max(60),
+  availabilityStage: z.enum(['ready_m24a', 'renderer_m24b', 'bridge_m24c']),
+  costSummary: z.string().min(2).max(180),
+  minimumRequirements: z.string().min(4).max(280),
+  hardwareImpact: z.string().min(4).max(420),
+  renderEta: z.string().min(4).max(260),
+  resultQuality: z.string().min(4).max(420),
+  recommendedSettings: z.array(z.string().max(180)).max(6).default([]),
+  knownPitfalls: z.array(FeasibilityPitfallSchema).max(6).default([]),
+  blockedByBriefPolicy: z.boolean().default(false),
+  policyBlockReason: z.string().max(260).default(''),
+  aiDetailedAdvice: z.string().max(600).default('')
+});
+export type EngineOptionFeasibility = z.infer<typeof EngineOptionFeasibilitySchema>;
+
+export const DeviceFeasibilityReportSchema = z.object({
+  hardware: DeviceHardwareProfileSchema,
+  aiVisualPolicy: BriefAiVisualPolicySchema.default('allowed'),
+  recommendedDefaultOption: MusicEngineOptionKeySchema,
+  executiveSummary: z.string().min(4).max(600),
+  options: z.array(EngineOptionFeasibilitySchema).min(3).max(4),
+  aiEnhanced: z.boolean().default(false),
+  aiProviderLabel: z.string().max(120).nullable().default(null),
+  generatedAt: z.string().min(8)
+});
+export type DeviceFeasibilityReport = z.infer<typeof DeviceFeasibilityReportSchema>;
+
+export const MusicSongSectionSchema = z.object({
+  label: z.enum(['Intro', 'Verse', 'Build-Up', 'Chorus', 'Bridge', 'Outro']),
+  startSec: z.number().min(0),
+  endSec: z.number().positive(),
+  energyLevel: z.enum(['low', 'medium', 'high', 'peak']),
+  note: z.string().max(200).default('')
+});
+export type MusicSongSection = z.infer<typeof MusicSongSectionSchema>;
+
+export const MusicBeatGridSchema = z.object({
+  bpm: z.number().int().min(55).max(200),
+  beatIntervalSec: z.number().positive(),
+  barDurationSec: z.number().positive(),
+  durationSec: z.number().positive(),
+  beatTimestamps: z.array(z.number().min(0)).max(240),
+  energyPeakSeconds: z.array(z.number().min(0)).max(10),
+  sections: z.array(MusicSongSectionSchema).min(1).max(10),
+  sourceMethod: z.enum(['ffmpeg_pcm_onset', 'manual_bpm']),
+  analyzedAt: z.string().min(8)
+});
+export type MusicBeatGrid = z.infer<typeof MusicBeatGridSchema>;
+
+export const ShotDirectorCameraMoveSchema = z.enum([
+  'push_in',
+  'pull_out',
+  'tilt_up',
+  'tilt_down',
+  'pedestal_rise',
+  'crane_reveal',
+  'depth_parallax_drift',
+  'static_breathing',
+  'whip_vertical'
+]);
+export type ShotDirectorCameraMove = z.infer<typeof ShotDirectorCameraMoveSchema>;
+
+export const MusicStoryboardShotSchema = z.object({
+  shotIndex: z.number().int().min(1).max(20),
+  startSec: z.number().min(0),
+  endSec: z.number().positive(),
+  sectionLabel: z.string().min(1).max(40),
+  isFrameZeroPoster: z.boolean().default(false),
+  beatAligned: z.boolean().default(true),
+  cameraMove: ShotDirectorCameraMoveSchema,
+  cameraLensAndFraming: z.string().min(2).max(160),
+  visualSubjectPrompt: z.string().min(3).max(420),
+  environmentAndLighting: z.string().min(2).max(240),
+  moodColorPalette: z.string().min(2).max(140),
+  lyricOrTextOverlay: z.string().max(180).default(''),
+  suggestedAssetSource: z.enum(['code_canvas', 'stock_broll', 'still_25d', 'ai_video']),
+  pacingNote: z.string().max(220).default('')
+});
+export type MusicStoryboardShot = z.infer<typeof MusicStoryboardShotSchema>;
+
+export const MusicStoryboardSchema = z.object({
+  themeConcept: z.string().min(3).max(260),
+  visualStyleDirection: z.string().min(3).max(260),
+  genre: z.string().min(2).max(80),
+  mood: z.string().min(2).max(100),
+  bpm: z.number().int().min(55).max(200),
+  targetDurationSec: z.number().min(8).max(90),
+  shots: z.array(MusicStoryboardShotSchema).min(2).max(12),
+  generatedMode: z.enum(['byok_ai', 'deterministic_fallback']),
+  generatedAt: z.string().min(8)
+});
+export type MusicStoryboard = z.infer<typeof MusicStoryboardSchema>;
+
+export const MusicHookCaptionKitSchema = z.object({
+  hookScore: z.number().int().min(0).max(100),
+  hookVerdict: z.enum(['strong', 'solid', 'needs_punch']),
+  hookScoreNotes: z.array(z.string().max(200)).max(5).default([]),
+  hookVariants: z.array(z.string().min(2).max(180)).min(1).max(5),
+  captionFull: z.string().min(4).max(1200),
+  captionFoldPreview125: z.string().max(130),
+  foldPasses125Rule: z.boolean(),
+  hashtags: z.array(z.string().min(2).max(60)).max(10),
+  hashtagCount: z.number().int().min(0).max(10),
+  hashtagPassesCap: z.boolean(),
+  antiSlopClean: z.boolean(),
+  antiSlopWarnings: z.array(z.string().max(200)).max(6).default([]),
+  officialSoundSyncTip: z.string().max(260).default('')
+});
+export type MusicHookCaptionKit = z.infer<typeof MusicHookCaptionKitSchema>;
+
+export const CreateMusicProjectInputSchema = z.object({
+  title: z.string().trim().min(2).max(140),
+  campaignId: z.string().trim().min(1).nullable().optional(),
+  selectedEngineTier: MusicProjectEngineTierSchema.optional().default('option_a_cpu'),
+  audioSourceMode: MusicAudioSourceModeSchema.optional().default('uploaded_audio'),
+  outputAudioMode: MusicOutputAudioModeSchema.optional().default('keep_song_100'),
+  aiVisualPolicy: BriefAiVisualPolicySchema.optional().default('allowed'),
+  officialSoundUrl: z.string().trim().max(400).nullable().optional(),
+  songTitle: z.string().trim().max(140).nullable().optional(),
+  artistName: z.string().trim().max(140).nullable().optional(),
+  genre: z.string().trim().max(80).nullable().optional(),
+  mood: z.string().trim().max(100).nullable().optional(),
+  bpm: z.number().int().min(55).max(200).optional().default(120),
+  lyricsText: z.string().max(8000).nullable().optional()
+});
+export type CreateMusicProjectInput = z.infer<typeof CreateMusicProjectInputSchema>;
+
+export const UpdateMusicProjectInputSchema = CreateMusicProjectInputSchema.partial();
+export type UpdateMusicProjectInput = z.infer<typeof UpdateMusicProjectInputSchema>;
+
+export const AnalyzeMusicManualInputSchema = z.object({
+  bpm: z.number().int().min(55).max(200).optional(),
+  durationSec: z.number().min(8).max(360).optional(),
+  lyricsText: z.string().max(8000).optional(),
+  genre: z.string().trim().max(80).optional(),
+  mood: z.string().trim().max(100).optional(),
+  transcribeAudio: z.boolean().optional().default(false)
+});
+export type AnalyzeMusicManualInput = z.infer<typeof AnalyzeMusicManualInputSchema>;
+
+export const GenerateMusicStoryboardInputSchema = z.object({
+  targetDurationSec: z.number().min(8).max(60).optional().default(18),
+  shotCount: z.number().int().min(3).max(8).optional().default(5),
+  visualThemeHint: z.string().trim().max(320).optional().default(''),
+  preferredStyle: z.enum([
+    'cinematic_mood',
+    'anime_aesthetic',
+    'lyric_kinetic_minimal',
+    'urban_night_neon',
+    'golden_hour_folk'
+  ]).optional().default('cinematic_mood'),
+  selectedEngineTier: MusicProjectEngineTierSchema.optional()
+});
+export type GenerateMusicStoryboardInput = z.infer<typeof GenerateMusicStoryboardInputSchema>;
+
+export const UpdateMusicStoryboardInputSchema = z.object({
+  storyboard: MusicStoryboardSchema,
+  hookCaptionKit: MusicHookCaptionKitSchema.optional()
+});
+export type UpdateMusicStoryboardInput = z.infer<typeof UpdateMusicStoryboardInputSchema>;
 
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }

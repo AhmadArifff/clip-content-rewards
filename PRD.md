@@ -4,8 +4,8 @@
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
 **Date:** 2026-11-30
-**Version:** v2.0
-**Status:** Production V2 Active (M0-M23B Verified | M24A-C Semantic Music Video Studio & Hardware Feasibility Blueprint Locked)
+**Version:** v2.1
+**Status:** Production V2 Active (M0-M24A Verified | M24B-M24C Planned)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -600,3 +600,4 @@ Setiap video dihasilkan dan diedit ulang melalui satu kontrak JSON yang divalida
 | `v1.5` | 2026-11-28 | AhmadArifff & AI Architect | M20 Precision Subtitle Sync Engine & Smart Anti-Double-Caption Detector (Epic 8 Story 8.2, 100% Gratis): Filter halusinasi tanda baca Whisper, isolasi pengelompokan kata per segmen & jeda hening `>= 0.65s`, kompensasi presisi `speed` + `xfade` melalui `computeEdlSegmentTimeline()`, deteksi 3 lapis subtitle bawaan (FFprobe soft stream + Gemini Vision 1x cached pada contact-sheet + saklar manual UI), skip subtitle per segmen (`auto_skip_embedded`), serta pembersihan tag demografi pada Hook Banner. |
 | `v1.6` | 2026-11-28 | AhmadArifff & AI Architect | M21 HD & YouTube 16:9 Cover Candidate Downloader + Multi-Persona Film Critic Council & Anti-Hallucination Prompt Re-Editor (Epic 8 Story 8.3, 100% Gratis): Unduh kandidat cover Full HD & Thumbnail YouTube `1280x720`, Dewan Kritikus 9 lensa (Umum, Matriks Target, Roger Ebert, Cinema Poetica, Pauline Kael, Shandy Gasella, Cine Crib, Tony Zhou, Mark Kermode) dengan kombinasi 1-3 peran & Engine Capability Manifest anti-slop, plus `EdlPatchSchema.colorGrade`, `verifyAndDiffEdlPatch()`, Dry-Run Preview Patch, dan Zero Silent No-Op Guard (`422`). |
 | `v1.7` | 2026-11-29 | AhmadArifff & AI Architect | M22 Post-Upload Algorithm Autopsy, Visual/Audio Originality Shield & 70/30 Closed-Loop Campaign Memory (Epic 8 Story 8.4, 100% Gratis): FFmpeg `-map_metadata -1` + 64-bit Visual dHash/Struktur/Audio Anti-Duplicate Shield (soft advisory non-blocking), Screenshot Analytics Pre-Fill -> Konfirmasi 2 Detik -> Autopsi 4 Pilar berkorelasi segmen EDL, Bulk Upsert CSV YouTube Studio, dan Rolling Campaign Playbook (`>=3` sampel kuat + 70% Exploit / 30% Explore) terhubung ke AI Director (`M23` Seedance/Veo opsional). |
+| `v2.1` | 2026-11-30 | AhmadArifff & AI Architect | M24A (Pilar A) Semantic Music Video Studio (`/music-studio`), Sound-Only Brief Router & Hardware-Aware AI Feasibility Advisor: Deteksi `visualSourceMode` (`sound_only_free_visual` vs `approved_footage_only`) & `aiVisualPolicy` (`allowed` vs `forbidden_no_ai`) di Brief Parser & Capability Guard (`v2.4.0-M24A`) dengan pengalihan 1-klik dari Studio Campaign ke `/music-studio`; Device Readiness Profiler read-only & Advisor 5 Dimensi anti-halusinasi untuk Opsi A/B/C1/C2; FFmpeg PCM Beat Grid + Mode Official Sound Manual; serta Storyboard 6 lapis `shot-director` & Linter Caption `instagram-agent` pada 3 tema switchable. |

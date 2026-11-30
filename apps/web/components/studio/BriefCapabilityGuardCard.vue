@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { BriefCapabilityAudit, BriefContentCategory } from '@clip/shared';
-import { Radar, RefreshCw, ShieldAlert, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-vue-next';
+import { Radar, RefreshCw, ShieldAlert, CheckCircle2, AlertTriangle, ArrowRight, Music2 } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 
 const props = defineProps<{
@@ -137,12 +137,50 @@ function severityLabel(sev: string): string {
         <span class="px-2 py-0.5 rounded" style="background: var(--bg-surface); border: 1px solid var(--border-color);">
           Kategori: {{ categoryLabelMap[audit.detectedCategory] || audit.detectedCategory }}
         </span>
+        <span
+          class="px-2 py-0.5 rounded"
+          :class="audit.visualSourceMode === 'sound_only_free_visual' ? 'studio-badge-ok' : ''"
+          :style="audit.visualSourceMode === 'sound_only_free_visual' ? '' : 'background: var(--bg-surface); border: 1px solid var(--border-color);'"
+        >
+          Visual: {{ audit.visualSourceMode === 'sound_only_free_visual' ? 'Sound-Only (Bebas)' : 'Footage Resmi' }}
+        </span>
+        <span
+          class="px-2 py-0.5 rounded"
+          :class="audit.aiVisualPolicy === 'forbidden_no_ai' ? 'studio-badge-err' : 'studio-badge-ok'"
+        >
+          AI Visual: {{ audit.aiVisualPolicy === 'forbidden_no_ai' ? 'Dilarang Brief' : 'Diizinkan' }}
+        </span>
         <span class="px-2 py-0.5 rounded studio-badge-ok">Siap: {{ audit.supportedCount }}</span>
         <span class="px-2 py-0.5 rounded studio-badge-warn">Parsial: {{ audit.partialCount }}</span>
         <span class="px-2 py-0.5 rounded studio-badge-err">Celah: {{ audit.gapCount }}</span>
         <span class="studio-muted ml-auto">
           {{ audit.docsIndexedCount }} modul diperiksa ({{ audit.systemVersion }})
         </span>
+      </div>
+
+      <!-- Banner Pengalihan 1-Klik ke Semantic Music Video Studio saat Brief Sound-Only -->
+      <div
+        v-if="audit.visualSourceMode === 'sound_only_free_visual'"
+        class="p-3 rounded flex flex-wrap items-center justify-between gap-3"
+        style="background: var(--accent-soft-bg); border: 1px solid var(--accent-bg);"
+      >
+        <div class="space-y-0.5 min-w-0">
+          <p class="text-xs font-bold flex items-center gap-1.5" style="color: var(--accent-soft-fg);">
+            <Music2 class="w-4 h-4 shrink-0" />
+            <span>Brief Sound-Only (Visual Bebas) Terdeteksi!</span>
+          </p>
+          <p class="text-[11px] leading-snug" style="color: var(--accent-soft-fg);">
+            Brief ini membebaskan visual sinematik sesuai lagu/lirik. Lanjutkan di Semantic Music Video Studio untuk cek kesiapan perangkat (Opsi A/B/C), pindai BPM, dan susun Storyboard Beat-Locked.
+          </p>
+        </div>
+        <NuxtLink
+          :to="`/music-studio?campaignId=${campaignId}`"
+          class="studio-btn-primary text-xs py-2 px-3 shrink-0"
+        >
+          <Music2 class="w-3.5 h-3.5" />
+          <span>Buka di Music Studio</span>
+          <ArrowRight class="w-3.5 h-3.5" />
+        </NuxtLink>
       </div>
 
       <p class="text-xs leading-relaxed">{{ audit.summary }}</p>

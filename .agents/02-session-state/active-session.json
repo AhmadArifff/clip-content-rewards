@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "PLANNING_V2_M24_LOCKED",
-  "current_sprint": "M24 Governance & 3-Option Blueprint Locked (.agents + 80 Global Skills + Hardware Feasibility Advisor)",
-  "active_goal": "Menyusun tata kelola & blueprint bertahap M24 (M24A -> M24B -> M24C) untuk menu baru /music-studio (Semantic Music Video Studio untuk brief Sound-Only Visual Bebas) dilengkapi Hardware-Aware Device Profiler & AI Feasibility Advisor (Opsi A CPU Gratis, Opsi B Still-to-Film 2.5D, Opsi C GPU Lokal ComfyUI / Cloud AI Video).",
+  "status": "AWAITING_USER_REVIEW_M24A",
+  "current_sprint": "M24A (Pilar A) Semantic Music Video Studio, Device Feasibility Advisor & Sound-Only Router - Verified & Self-Audited",
+  "active_goal": "Menyelesaikan Pilar M24A (Detektor Brief Sound-Only, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg Beat Grid, Storyboard Shot-Director & IG Caption Linter, serta menu baru /music-studio 3 tema) lalu menunggu review & approval user sebelum push GitHub dan lanjut Review Task M24B.",
   "last_updated": "2026-11-30",
   "completed_milestones": [
     {
@@ -182,17 +182,19 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-29",
       "details": "Menambahkan instagram_reels lintas PlatformTargetSchema/Campaign/Generator/Playbook; memperluas BriefRulebookSchema (contentCategory, audioPolicy strict_keep_original, onScreenTextRule lowercase + angleTextBank, payoutQualification + tiered ER, durasi minimum tunggal 8s); membangun detectAudioEnergyPeaks() lokal FFmpeg PCM RMS 8kHz mono; mengunci audio live 100% + speed 1.0x pada edl-director, edl-patcher (pencegahan gagal payout), viral-evaluator, performance-autopsy, & originality-shield (Mode Aman Musik Live); menambahkan ASS HookClean lowercase + sanitizeAssBurnInText() bebas emoji kotak kosong di Windows libass; menambahkan Gerbang Kelayakan Pencairan Payout di Tab Autopsi; meng-upgrade manifest kapabilitas v2.3.0-M23B + auto-shipped insights; serta uji real-FFmpeg m23b.music-live-and-payout-gate.test.ts."
+    },
+    {
+      "id": "M24A_MUSIC_STUDIO_ROUTER_DEVICE_PROFILER_AND_FEASIBILITY",
+      "title": "V2 (M24 Pilar A): Sound-Only Brief Router, Menu /music-studio, Hardware-Aware Device Profiler & AI Feasibility Advisor + Semantic Storyboard",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-11-30",
+      "details": "Menambahkan model Prisma MusicStudioProject & memperluas BriefRulebookSchema (visualSourceMode, aiVisualPolicy) + kontrak Zod Device Profiler/Feasibility/BeatGrid/Storyboard/HookKit; meng-upgrade brief-parser, brief-capability-guard & system-capability-registry (v2.4.0-M24A) dengan pengalihan 1-klik ke /music-studio?campaignId=...; membangun device-profiler.service.ts (read-only CPU/RAM/GPU/VRAM/Disk/FFmpeg/ComfyUI :8188), feasibility-advisor.service.ts (5 dimensi anti-halusinasi untuk Opsi A/B/C1/C2 + strictest-wins aiVisualPolicy), music-semantic-analyzer.service.ts (FFmpeg PCM Beat Grid + Mode Official Sound Manual + Shot-Director 6-lapis 9:16 + Instagram-Agent 125-char/5-hashtag/anti-slop linter), dan API /api/music-studio/*; membangun menu baru /music-studio (3 tema + DeviceFeasibilityPanel + MusicStoryboardPanel) & menu-doc V2 #17 semantic-music-studio.md; serta memperbaiki 5 celah self-audit (corrupt audio 400, strictest-wins policy, short-clip 8-shot clamp, silent pre-save, & Payout Guard banner)."
     }
   ],
   "in_progress_milestones": [
     {
-      "id": "M24A_MUSIC_STUDIO_ROUTER_DEVICE_PROFILER_AND_FEASIBILITY",
-      "title": "V2 (M24 Pilar A - Menunggu Review & Approval): Sound-Only Brief Router, Menu /music-studio, Device Profiler & AI Feasibility Advisor + Semantic Storyboard",
-      "status": "BLUEPRINT_READY"
-    },
-    {
       "id": "M24B_FREE_CPU_CINEMATIC_AND_STILL_TO_FILM_25D_RENDERER",
-      "title": "V2 (M24 Pilar B - Planned): Opsi A (100% Gratis CPU Code-Artistic + Stock/B-Roll Beat-Sync) & Opsi B (Still-to-Film 2.5D Camera Engine)",
+      "title": "V2 (M24 Pilar B - Menunggu Approval M24A): Opsi A (100% Gratis CPU Code-Artistic + Stock/B-Roll Beat-Sync) & Opsi B (Still-to-Film 2.5D Camera Engine)",
       "status": "PLANNED"
     },
     {
@@ -202,11 +204,10 @@
     }
   ],
   "recent_changes_summary": [
-    "Push M23B (ce56791) ke main & dev",
-    "Audit 80 paket skill global (138 SKILL.md unik) & perbarui .agents/skills/README.md (34 Core Skills + pemetaan 3-Tier Opsi A/B/C untuk /music-studio)",
-    "Probe spesifikasi hardware nyata perangkat lokal (AMD Ryzen 3 7320U 4C/8T, 8 GB RAM, AMD Radeon iGPU 512 MB non-CUDA, 268 GB Disk bebas)",
-    "Susun blueprint lengkap .agents/knowledge/blueprint-m24-semantic-music-studio.md + Bagian 12 pada 50-video-ai-pipeline.md + disambiguasi lintas-menu",
-    "Perbarui PRD.md v2.0 & MILESTONE.md (M24A -> M24B -> M24C)"
+    "Push M24 Governance & Blueprint (d1ada91) ke main & dev",
+    "Implementasi penuh M24A (Pilar A): Prisma MusicStudioProject, Sound-Only & AI Visual Policy Detector, Device Readiness Profiler & AI Feasibility Advisor 5 Dimensi, FFmpeg Beat Grid + Official Sound Manual, Storyboard Shot-Director + IG Hook/Caption Linter, serta menu baru /music-studio (3 tema)",
+    "Self-Audit Edge-Case & Fix Loop M24A: tolak audio rusak 400 tanpa file yatim, aturan strictest-wins aiVisualPolicy, batas aman 8 shot pada klip 10s @ 60 BPM, pre-save sunyi anti-double-toast, & Payout Guard banner",
+    "Update dokumentasi V2 #17 (03-studio/semantic-music-studio.md), PRD.md v2.1, MILESTONE.md, & sync-docs.js"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -221,7 +222,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Minta review & approval user terhadap pembaruan tata kelola .agents, manifest 80 skill, PRD v2.0, MILESTONE.md, & Blueprint M24 (Opsi A/B/C + Device Feasibility Advisor)",
-    "Setelah disetujui user -> commit & push pembaruan .agents/governance -> sajikan Review Task rinci M24A (Pilar A) sebelum koding"
+    "Sajikan Laporan Review Before vs After + Hasil Self-Audit M24A kepada user -> STOP & tunggu approval eksplisit",
+    "Setelah disetujui user -> commit & push M24A ke GitHub (main & dev) -> sajikan Review Task 8 Pilar untuk M24B (Renderer Opsi A CPU + Opsi B Still-to-Film 2.5D)"
   ]
 }

@@ -14,6 +14,7 @@ import { exportRouter } from './routes/export.routes.js';
 import { m15Router } from './routes/m15.routes.js';
 import { maintenanceRouter } from './routes/maintenance.routes.js';
 import { mediaRouter } from './routes/media.routes.js';
+import { musicStudioRouter } from './routes/music-studio.routes.js';
 import { pacingRouter } from './routes/pacing.routes.js';
 import { performanceRouter } from './routes/performance.routes.js';
 import { presetRouter } from './routes/preset.routes.js';
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api', exportRouter);
   app.use('/api', m15Router);
   app.use('/api', maintenanceRouter);
+  app.use('/api', musicStudioRouter);
   app.use('/api', pacingRouter);
   app.use('/api', performanceRouter);
   app.use('/api/clips', clipRouter);

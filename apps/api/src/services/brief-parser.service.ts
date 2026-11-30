@@ -12,7 +12,12 @@ import {
   type BriefRulebook,
   type PlatformTarget
 } from '@clip/shared';
-import { detectBriefContentCategory } from './ai/brief-capability-guard.service.js';
+import {
+  detectBriefAiVisualPolicy,
+  detectBriefContentCategory,
+  detectBriefVisualSourceMode,
+  hasStrictApprovedFootageRequirement
+} from './ai/brief-capability-guard.service.js';
 import {
   compactTextForTokenBudget,
   generateStructuredJsonWithByok,
@@ -331,6 +336,8 @@ export function buildHeuristicRulebook(rawText: string): BriefRulebook {
   const durationRules = parseDurationRules(rawText);
   const contentCategory = detectBriefContentCategory(rawText);
   const audioPolicy = detectBriefAudioPolicy(rawText);
+  const visualSourceMode = detectBriefVisualSourceMode(rawText);
+  const aiVisualPolicy = detectBriefAiVisualPolicy(rawText);
   const onScreenTextRule = extractOnScreenTextRule(rawText);
   const payoutQualification = extractPayoutQualification(rawText);
 
@@ -375,6 +382,8 @@ export function buildHeuristicRulebook(rawText: string): BriefRulebook {
         : 'Enerjik, Ringkas & Natural',
     contentCategory,
     audioPolicy,
+    visualSourceMode,
+    aiVisualPolicy,
     onScreenTextRule,
     payoutQualification
   });
@@ -411,8 +420,10 @@ export async function parseBriefTextToRulebook(params: {
     '"mandatoryDos": string[], "strictDonts": string[], "requiredHashtags": string[], ' +
     '"requiredMentions": string[], "brandTone": string, ' +
     '"contentCategory": "general"|"music_live_performance"|"podcast_talking"|"gaming"|"product_ugc"|"cinema_trailer", ' +
-    '"audioPolicy": "flexible"|"strict_keep_original"|"platform_sound_required" }. ' +
-    'Gunakan Bahasa Indonesia ringkas untuk penjelasan dan hormati aturan audio asli/durasi minimum persis sesuai brief.';
+    '"audioPolicy": "flexible"|"strict_keep_original"|"platform_sound_required", ' +
+    '"visualSourceMode": "approved_footage_only"|"sound_only_free_visual", ' +
+    '"aiVisualPolicy": "allowed"|"forbidden_no_ai" }. ' +
+    'Gunakan Bahasa Indonesia ringkas untuk penjelasan dan hormati aturan audio asli, izin AI visual, sumber visual, serta durasi minimum persis sesuai brief.';
 
   try {
     const compactBrief = compactTextForTokenBudget(rawText, 7500);
@@ -428,6 +439,15 @@ export async function parseBriefTextToRulebook(params: {
       // Pertahankan ekstraksi deterministik akurat untuk bank teks on-screen, tabel ER payout, dan kunci audio live
       contentCategory: rawAi.contentCategory ?? fallback.contentCategory,
       audioPolicy: fallback.audioPolicy === 'strict_keep_original' ? 'strict_keep_original' : (rawAi.audioPolicy ?? fallback.audioPolicy),
+      visualSourceMode: hasStrictApprovedFootageRequirement(rawText)
+        ? 'approved_footage_only'
+        : fallback.visualSourceMode === 'sound_only_free_visual'
+          ? 'sound_only_free_visual'
+          : (rawAi.visualSourceMode ?? fallback.visualSourceMode),
+      aiVisualPolicy:
+        fallback.aiVisualPolicy === 'forbidden_no_ai'
+          ? 'forbidden_no_ai'
+          : (rawAi.aiVisualPolicy ?? fallback.aiVisualPolicy),
       onScreenTextRule: rawAi.onScreenTextRule ?? fallback.onScreenTextRule,
       payoutQualification: rawAi.payoutQualification ?? fallback.payoutQualification
     });

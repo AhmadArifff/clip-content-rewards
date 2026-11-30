@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.3.0-M23B';
+export const CURRENT_SYSTEM_VERSION = 'v2.4.0-M24A';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -132,6 +132,23 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M22 Algorithm Autopsy & Campaign Memory',
     fact: 'Mendukung Screenshot Analytics Pre-Fill, Import CSV YouTube Studio Bulk Upsert, Originality Shield dHash + -map_metadata -1, dan Rolling Playbook 70/30.'
+  },
+  {
+    key: 'sound_only_semantic_music_studio',
+    label: 'Deteksi Brief Sound-Only, Device Feasibility Advisor & Semantic Storyboard (/music-studio)',
+    category: 'workflow',
+    status: 'supported',
+    moduleRef: 'M24A Semantic Music Video Studio',
+    fact: 'Otomatis mendeteksi brief sound-only visual bebas & izin AI visual, memindai hardware nyata untuk Opsi A/B/C, mengekstrak BPM Beat Grid lokal, serta menyusun Storyboard Shot-Director & Hook/Caption Linter.'
+  },
+  {
+    key: 'semantic_music_video_renderer',
+    label: 'Renderer MP4 Otomatis Opsi A (CPU) & Opsi B (Still-to-Film 2.5D) di /music-studio',
+    category: 'visual',
+    status: 'partial',
+    moduleRef: 'M24A Storyboard Ready (Renderer M24B)',
+    fact: 'Perencanaan Beat Grid, Storyboard 6 lapis, dan Device Feasibility Advisor sudah siap di M24A; eksekusi render MP4 fisik Opsi A/B terhubung ke Campaign Clip dijadwalkan pada Pilar M24B.',
+    plannedUpgrade: 'Aktifkan renderer Opsi A (Code-Artistic / Stock Beat-Synced) dan Opsi B (Still-to-Film 2.5D half-res) pada Milestone 24 Pilar B.'
   },
   {
     key: 'cloud_folder_direct_import',

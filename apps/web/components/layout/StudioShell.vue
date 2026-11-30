@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { Clapperboard, Activity, CalendarDays, Palette, Radar, HardDrive, KeyRound, SlidersHorizontal, LogOut, Cpu } from 'lucide-vue-next';
+import { Clapperboard, Music2, Activity, CalendarDays, Palette, Radar, HardDrive, KeyRound, SlidersHorizontal, LogOut, Cpu } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 import { useAuthStore } from '~/stores/auth';
 import { useThemeStore } from '~/stores/theme';
@@ -27,6 +27,7 @@ const capabilityAlerts = ref<{ criticalCount: number; openDiscoveredCount: numbe
 
 const navItems = computed(() => [
   { to: '/campaigns', label: copy.value.navCampaigns, icon: Clapperboard, badge: 0, badgeCritical: false },
+  { to: '/music-studio', label: copy.value.navMusicStudio, icon: Music2, badge: 0, badgeCritical: false },
   { to: '/pacing', label: copy.value.navPacing, icon: Activity, badge: 0, badgeCritical: false },
   { to: '/calendar', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false },
   { to: '/brand-kits', label: copy.value.navBrandKits, icon: Palette, badge: 0, badgeCritical: false },
