@@ -6,139 +6,217 @@ category: "03-studio"
 route: "/clips/:clipId"
 lead_developer: "AhmadArifff"
 status: "Done"
+doc_standard: "V3"
+lock_status: "OPEN"
 last_commit: "HEAD"
-last_updated: "2026-11-28"
-tags: ["prompt-reeditor", "edl-patch", "versioning", "rollback", "mute-audio", "inline-subtitle", "critic-council", "anti-hallucination"]
+last_updated: "2026-12-06"
+last_verified_against_code: "2026-12-06"
+archify_diagram: "/diagrams/clip-content-rewards/video-ai-pipeline.html"
+tags: ["prompt-reeditor", "edl-patch", "versioning", "rollback", "mute-audio", "inline-subtitle", "critic-council", "anti-hallucination", "M8", "M21"]
 database_tables:
   - "clips"
   - "clip_versions"
   - "master_presets"
+shared_dependencies:
+  - "edl-renderer.service.ts"
+  - "ass-subtitle.builder.ts"
+  - "viral-evaluator.service.ts"
+  - "sfx-engine.service.ts"
+cross_menu_links:
+  - "viral-score-dan-playbook"
+  - "visual-timeline-editor"
+  - "master-presets-doctor"
 ---
 
-# Iterative Prompt Re-Editor, Inline Subtitle & Clip Versioning
-
-> **Informasi Modul**: Route: `/clips/:clipId` (Tab Edit Ulang + Panel Riwayat Versi & Rollback) | Penanggung Jawab: **AhmadArifff** | Status: **`Done`** | Terakhir Diperbarui: **2026-11-26**
+# Iterative Prompt Re-Editor, Dewan Kritikus AI & Non-Destructive Versioning (`M8` / `M21`)
 
 ---
 
-## 1. Ringkasan Eksekutif (3 Kalimat Inti)
+## 1. Ringkasan Eksekutif & Preview Tata Letak UI (`uimap`)
 
-1. **Fungsi Produk**: Memungkinkan kreator mengedit ulang **hanya 1 video spesifik** menggunakan prompt bahasa alami, kombinasi Preset Cepat Lapangan dari `master_presets` (seperti *Mute Audio Asli 0%* atau *Kecilkan Audio 15%* untuk sound musik TikTok/YouTube), maupun koreksi teks subtitle secara inline.
-2. **Alur & Mesin Utama**: `edl-patcher.service.ts` menerjemahkan instruksi menjadi `EdlPatchSchema` tervalidasi Zod, menggabungkannya dengan EDL versi aktif via `applyEdlPatch()`, merender ulang berkas baru di folder `v(N+1)` via FFmpeg 8.1.2, lalu otomatis menghitung ulang Viral Score dan menyinkronkan Upload Playbook.
-3. **Dampak Nyata**: Revisi video berjalan cepat tanpa mengulang seluruh batch dan tanpa menimpa versi sebelumnya, lengkap dengan riwayat versi (`v1`, `v2`, `v3`), perbandingan delta skor, tombol **Rollback ke Versi Sebelumnya**, serta penanda **Final** untuk tahap export.
+### 1A. Tiga Kalimat Emas (Executive Summary)
+1. **Fungsi Bisnis**: Modul ini memungkinkan kreator merevisi **hanya 1 video spesifik** di `/clips/:clipId` memakai prompt bahasa alami, kombinasi Preset Cepat Lapangan dari `master_presets` (seperti *Mute Audio Asli 0%*, *Ducking 15%*, *Tambah SFX Transisi*), koreksi teks subtitle inline, serta masukan dari **Dewan Kritikus AI 9 Peran** (`CriticCouncilPanel.vue`) tanpa mengulang seluruh batch.
+2. **Alur & Data Kunci**: `edl-patcher.service.ts` menerjemahkan instruksi menjadi `EdlPatchSchema` tervalidasi Zod, memverifikasi perubahan nyata terhadap `availableSources[]` lewat `verifyAndDiffEdlPatch()` (Dry-Run `POST /preview-patch` + **Zero Silent No-Op Guard `422`**), merender ke folder terpisah `storage/renders/<batchId>/<clipId>/v(N+1)/`, lalu menghitung ulang Viral Score & Upload Playbook secara otomatis.
+3. **Dampak Nyata**: Revisi lapangan berlangsung presisi tanpa pernah menimpa file versi lama (`v1`, `v2`, `v3`), mendukung **Rollback 1-Klik** tanpa render ulang, melindungi dari halusinasi AI atau perubahan kosong, serta menandai klip **Final** untuk ekspor satuan/ZIP dan Kalender.
 
----
+> [!NOTE] **Penjelasan Bahasa Awam**
+> Jika Anda sudah suka 90% hasil video tetapi hanya ingin mematikan suara asli agar bisa diganti lagu TikTok, memperbaiki salah ketik nama merek di subtitle, atau meminta kritik ala kritikus film terkenal, Anda tidak perlu mengedit ulang dari nol. Cukup ketik perintah atau klik tombol preset cepat di Tab **Edit Ulang**: sistem menampilkan pratinjau perubahan sebelum merender, mencetak salinan baru (`v2`) tanpa menghapus `v1`, dan Anda bebas kembali ke `v1` kapan saja dengan 1 klik.
 
-## 2. Core Flow & Topologi Arsitektur
+### 1B. Preview Tata Letak & Katalog Elemen UI
 
-### Alur Kerja Normal (Happy Path)
-1. Di `/clips/:clipId`, user membuka Tab **Edit Ulang** (atau klik tombol 1-klik **Perbaiki dengan Prompt** dari salah satu kartu kritik di Tab Skor & Kritik).
-2. User memilih 1 atau beberapa chip **Preset Cepat Lapangan** (dimuat dinamis dari `GET /api/presets?category=prompt_preset&active=true`), menambahkan instruksi bebas pada kotak prompt, dan bila perlu membuka **Editor Teks Subtitle Inline** untuk memperbaiki typo.
-3. User klik **Regenerate Versi v(N+1)** (`POST /api/clips/:clipId/regenerate`) -> backend mem-patch EDL -> FFmpeg merender `storage/renders/<batchId>/<clipId>/v(N+1)/` -> evaluator menghitung ulang skor & menyinkronkan Upload Playbook -> versi baru otomatis menjadi aktif.
-4. User dapat membandingkan versi lama vs baru di panel **Riwayat Versi**, melakukan **Rollback** (`PATCH /api/clips/:clipId/active-version`), dan menandai klip sebagai **Final** (`PATCH /api/clips/:clipId/approve`).
-
-### Diagram Alir Proses (Mermaid)
-```mermaid
-graph TD
-  A["Prompt User + Preset Cepat + Inline Subtitle"] --> B["POST /api/clips/:clipId/regenerate"]
-  B --> C["planEdlPatchWithPrompt -> EdlPatchSchema (Zod)"]
-  C --> D["applyEdlPatch -> FFmpeg Render ke folder v(N+1)"]
-  D --> E["evaluateClipVersion -> Skor Baru & Playbook Sinkron"]
-  E --> F["Simpan clip_versions v(N+1) + Update activeVersionId"]
-  F --> G["Preview v(N+1) | Rollback ke v1 | Tandai Final"]
+```uimap
+screen: Clip Inspector - Tab Edit Prompt, Dewan Kritikus & Riwayat Versi | route: /clips/:clipId | layout: two-column-player-tabs
+header: breadcrumb: Campaign > Batch > Inspektor Klip > Edit Ulang | title: Iterative Prompt Re-Editor, Dewan Kritikus & Versioning | subtitle: Revisi 1 klip dengan preset cepat, subtitle inline, dry-run diff anti-halusinasi, & rollback non-destruktif | badge: M8 / M21 AKTIF
+buttons:
+  - secondary | Chip Preset Cepat Lapangan (Dinamis master_presets) | #chip-prompt-presets | Memilih 1 atau lebih perbaikan instan (Mute 0%, Ducking 15%, Naikkan Subtitle, SFX)
+  - secondary | Pratinjau Perubahan (Dry-Run Diff) | #btn-preview-patch | Memeriksa perubahan nyata Before vs After sebelum menjalankan FFmpeg
+  - primary | Regenerate Versi v(N+1) | #btn-regenerate-clip | Menerapkan patch EDL, merender folder versi baru, & menyinkronkan Playbook
+  - secondary | Minta Review Dewan Kritikus (1-3 Peran) | #btn-critic-council | Menjalankan audit 9 peran kritikus grounded terhadap kemampuan FFmpeg nyata
+  - secondary | Jadikan Versi Aktif (Rollback) | #btn-rollback-version | Mengembalikan versi aktif klip ke v1/v2 secara instan tanpa render ulang
+  - primary | Tandai Final (Approve) | #btn-approve-clip | Mengunci klip siap tayang untuk Dock Kalender & Export ZIP
+panels:
+  - col: left | title: Panel Riwayat Versi (v1..vN) & Status Final | kind: list | items: Daftar Versi + Delta Skor, Badge Aktif, Tombol Rollback, Tombol Tandai Final | desc: Kontrol versi non-destruktif per klip
+  - col: right | title: Tab 3: Editor Prompt, Chip Preset, Dry-Run Diff & Subtitle Inline | kind: form | items: Daftar Chip Preset Cepat, Kotak Prompt Bebas, Tabel Diff Before vs After, Editor Typo Subtitle Inline | desc: Ruang revisi terarah berbasis kontrak EDL
+  - col: right | title: Panel Dewan Kritikus AI (9 Lensa Terkurasi) | kind: card | items: 4 Preset Dua Kutub, Pemilih 1-3 Peran Kritikus, Rekomendasi Terverifikasi Engine Manifest, 1-Klik Terapkan ke Prompt | desc: Masukan penyutradaraan bebas AI slop
+filters: Pemilih Versi Riwayat (v1..vN) | Pemilih Peran Dewan Kritikus (9 peran, maks 3 sekaligus)
 ```
 
-### Peta Komponen Arsitektur
-- **Frontend Page**: `apps/web/pages/clips/[clipId].vue`
-- **Backend Routes & Controller**: `apps/api/src/routes/clip.routes.ts`, `apps/api/src/controllers/clip.controller.ts`
-- **Backend Services**: `apps/api/src/services/ai/edl-patcher.service.ts`, `apps/api/src/services/clip.service.ts`, `apps/api/src/services/media/edl-renderer.service.ts`, `apps/api/src/services/media/ass-subtitle.builder.ts`
-- **Shared Zod Contract**: `EdlPatchSchema` di `packages/shared/src/index.ts`
+---
+
+## 2. Use Case (Diagram + Skenario Awam), Alur Proses & Peta Komponen
+
+### 2A. Diagram Use Case Interaktif
+
+```usecase
+system: Iterative Prompt Re-Editor & Versioning (M8 / M21)
+actors:
+  - id: creator | label: Kreator Clipper | type: person | side: left | role: Pengarah Revisi & Penentu Versi Final
+  - id: patchApi | label: Express EDL Patcher, Critic Council & FFmpeg | type: system | side: right | role: Patcher Anti-Halusinasi, Renderer v(N+1) & Evaluator
+usecases:
+  - id: UC-01 | label: Pratinjau & Eksekusi Revisi via Prompt / Preset Cepat | summary: Kreator memilih preset cepat/prompt, mengecek dry-run diff, lalu merender v(N+1)
+  - id: UC-02 | label: Koreksi Typo Subtitle Secara Inline | summary: Kreator memperbaiki ejaan nama merek/produk langsung pada daftar baris subtitle
+  - id: UC-03 | label: Konsultasi Dewan Kritikus AI (9 Peran Grounded) | summary: Kreator menggabungkan 1-3 lensa kritikus dan langsung menerapkan saran ke kotak prompt
+  - id: UC-04 | label: Rollback Versi & Approval Final | summary: Kreator membandingkan v1 vs v2, melakukan rollback instan, atau menandai klip Final
+links:
+  - creator -> UC-01
+  - creator -> UC-02
+  - creator -> UC-03
+  - creator -> UC-04
+  - UC-01 -> patchApi
+  - UC-03 -> patchApi
+  - UC-04 -> patchApi
+```
+
+**Skenario Utama (Pre-Condition & Post-Condition):**
+- **UC-01 & UC-02 (Regenerate `v1 -> v2` + Sinkronisasi Playbook)**:
+  - *Pre-Condition*: Klip sudah memiliki minimal `v1` dan user mengisi minimal 1 dari `userPrompt`, `presetCodes`, atau `subtitleOverrides`.
+  - *Post-Condition*: Patch lolos `verifyAndDiffEdlPatch()`, FFmpeg menulis berkas baru ke `storage/renders/<batch>/<clip>/v(N+1)/`, audio mute terverifikasi `< -60 dB`, dan Upload Playbook otomatis sinkron.
+- **UC-04 (Rollback & Final)**:
+  - *Pre-Condition*: Klip memiliki `>= 2` versi tersimpan di `clip_versions`.
+  - *Post-Condition*: `clips.active_version_id` berpindah ke versi pilihan secara instan tanpa render ulang dan `clips.is_approved` terbarui.
+
+### 2B. Diagram Alir Proses (Mermaid)
+
+```mermaid
+flowchart TD
+  A["Prompt User + Preset Cepat + Inline Subtitle / Saran Kritikus"] --> B["Dry-Run POST /preview-patch atau POST /regenerate"]
+  B --> C["planEdlPatchWithPrompt -> EdlPatchSchema (Zod)"]
+  C --> D["verifyAndDiffEdlPatch (Validasi availableSources[] & Diff)"]
+  D --> E{"Ada Perubahan Efektif?"}
+  E -- "Tidak (No-Op)" --> F["Tolak HTTP 422 PATCH_NO_EFFECTIVE_CHANGE"]
+  E -- "Ya" --> G["FFmpeg Render Non-Destruktif ke folder v(N+1)"]
+  G --> H["evaluateClipVersion + Simpan clip_versions v(N+1) + Rollback / Final"]
+```
 
 ---
 
-## 3. Matriks Keterlibatan Basis Data & Storage Lokal
+## 3. Arsitektur Layer & Peta Berkas Sumber
 
-| Tabel Prisma / Storage | Kolom / File Kunci | Tipe Aksi | Skenario Alur | Keterangan & Logika Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `clip_versions` | `version_number`, `user_prompt`, `applied_presets_json`, `edl_json`, `output_video_path`, `viral_score_total`, `upload_playbook_json` | `INSERT` | **Core Flow** | Setiap regenerate selalu menambah baris baru (`v2`, `v3`), tidak pernah menimpa `v1` |
-| `clips` | `active_version_id`, `is_approved`, `status` | `UPDATE` | **Core Flow / Rollback** | Mengarahkan versi aktif terbaru atau rollback ke versi pilihan |
-| `master_presets` | `category = 'prompt_preset'` | `SELECT` | **Core Flow** | Sumber dinamis 9 chip Preset Cepat Lapangan |
-| `storage/renders/<batchId>/<clipId>/v(N+1)/` | `video.mp4`, `subtitles.ass`, `subtitles.srt`, `cover.jpg` | `WRITE` | **Core Flow** | Terisolasi per nomor versi agar rollback langsung siap putar tanpa render ulang |
-
----
-
-## 4. Logika Bisnis, Keamanan & Validasi Kunci
-
-1. **Non-Destructive Versioning**: Folder render tiap versi dipisah (`v1/`, `v2/`, `v3/`) dan `GET /api/clips/:clipId/stream-video?versionId=...` menyajikan file versi terpilih sehingga user bisa bolak-balik membandingkan hasil video sebelum dan sesudah edit secara instan.
-2. **Proteksi Instruksi Kosong**: Controller menolak request regenerate jika `userPrompt`, `presetCodes`, dan `subtitleOverrides` ketiganya kosong (`400 EMPTY_REGENERATE_INSTRUCTION`).
-3. **Preservasi Override & Audio Preset**: Meskipun user menggunakan BYOK AI LLM untuk patcher, `edl-patcher.service.ts` menjamin `subtitleOverrides` manual dan patch audio eksplisit tidak pernah hilang atau tertimpa respons AI.
-4. **Verifikasi Fisik Audio Mute/Ducking**: Perubahan prompt mute (`0%`) mengaktifkan filter `anullsrc` stereo AAC 48kHz (`meanVolumeDb < -60 dB` terverifikasi `ffprobe`), sementara ducking `15%`/`30%` menerapkan `loudnorm` + `volume`.
+| Lapisan | Berkas Utama | Tanggung Jawab |
+| :--- | :--- | :--- |
+| **Shared Contracts** | `packages/shared/src/index.ts` | `EdlPatchSchema`, `CriticCouncilInputSchema`, & `CriticRoleIdSchema` (9 peran) |
+| **Patcher & Critic Services** | `apps/api/src/services/ai/edl-patcher.service.ts`, `apps/api/src/services/ai/critic-council.service.ts` | Terjemahan prompt/preset (`colorGrade`, speed, transition, motion, audio, SFX), `verifyAndDiffEdlPatch()`, Zero Silent No-Op Guard, & Dewan Kritikus berbasis Engine Capability Manifest |
+| **Clip Service & Renderer** | `apps/api/src/services/clip.service.ts`, `apps/api/src/services/media/edl-renderer.service.ts`, `apps/api/src/services/media/ass-subtitle.builder.ts` | Eksekusi render versi `v(N+1)`, preservasi `subtitleOverrides`, rollback, & approval Final |
+| **Routes & Frontend UI** | `apps/api/src/routes/clip.routes.ts`, `apps/web/pages/clips/[clipId].vue`, `apps/web/components/studio/CriticCouncilPanel.vue` | Endpoint `/preview-patch`, `/regenerate`, `/critic-review`, `/active-version`, `/approve` serta antarmuka 3 tema |
 
 ---
 
-## 5. Skenario Edge Cases & Celah Lapangan (*Field Edge-Case & Gap Audit*)
+## 4. Kontrak API & Database
 
-| No | Skenario Edge Case | Potensi Risiko Lapangan | Solusi & Penanganan Sistem |
-| :---: | :--- | :--- | :--- |
-| 1 | **Suara asli video belum sesuai brief karena akan diganti sound TikTok/YouTube** | User harus membuka software editing manual dari awal. | 1-klik preset *"Mute Audio Asli (0%) - Ganti Sound TikTok/YT"* atau *"Kecilkan Audio Asli ke 15%"* langsung merender `v2` dan mengubah instruksi mixing di Upload Playbook. |
-| 2 | **Typo nama brand pada subtitle hasil transkrip STT** | Meminta AI memperbaiki typo lewat prompt sering tidak tepat sasaran. | Tersedia **Editor Teks Subtitle Inline** yang memetakan perubahan langsung ke `edl.captions.overrides` dan `subtitles.ass`/`subtitles.srt`. |
-| 3 | **Hasil revisi `v2` ternyata tidak lebih bagus dari `v1`** | Hasil lama hilang jika file ditimpa. | Klik `v1` di panel Riwayat Versi lalu klik **Jadikan Versi Aktif (Rollback)** tanpa perlu merender ulang. |
-| 4 | **LLM mengklaim revisi sukses tapi mengembalikan patch kosong (*silent no-op*) atau ID media palsu** | CPU membuang waktu merender kloningan `v1` atau FFmpeg gagal karena ID fiktif. | `verifyAndDiffEdlPatch()` memvalidasi `mediaAssetId` & batas durasi terhadap `availableSources[]`, menampilkan tabel diff nyata *Before vs After*, menyediakan Dry-Run `POST /preview-patch`, dan menolak no-op dengan HTTP `422 PATCH_NO_EFFECTIVE_CHANGE` (`M21`). |
-| 5 | **Kritik AI generik (*AI slop*) menyarankan hal mustahil bagi FFmpeg (CGI/aktor baru)** | Prompt saran kritikus gagal dieksekusi atau tidak relevan dengan video nyata. | `critic-council.service.ts` menginjeksi *Engine Capability Manifest*, fakta EDL/segmen/transkrip nyata, dan 9 peran kritikus terkurasi (1-3 peran dapat digabung) dengan 1-klik terapkan solusi terverifikasi ke kotak prompt (`M21`). |
-
----
-
-## 6. Checklist Pengujian & Hasil yang Diharapkan (Smoke Test)
-
-| ID Uji | Skenario Uji | Input Data | Hasil UI yang Diharapkan | Hasil DB / Media yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| `TC-01` | Regenerate `v1 -> v2` dengan prompt Mute Audio TikTok + Naikkan Subtitle | `presetCodes: ['mute_original_audio']` + prompt naikkan subtitle | Toast `Versi v2 selesai dirender`, badge `Mute 0% (Sound Platform)`, Playbook berubah ke `Audio Asli Di-Mute Penuh (0%)` | `clip_versions` bertambah `v2`; `ffprobe` pada `v2/video.mp4` memverifikasi `meanVolumeDb < -60 dB`; `verticalOffsetPct === 66` |
-| `TC-02` | Rollback ke `v1` lalu Tandai Final | `PATCH /active-version` (`v1.id`) + `PATCH /approve` (`true`) | Badge `Aktif` berpindah ke `v1` dan tombol berubah menjadi `Ditandai Final` | `clips.active_version_id === v1.id` dan `clips.is_approved === true` |
+| Endpoint | Auth | Payload / Query | Response / Status |
+| :--- | :---: | :--- | :--- |
+| `POST /api/clips/:clipId/preview-patch` | Wajib Cookie | `{ userPrompt, presetCodes, subtitleOverrides }` | `200 OK` tabel diff *Before vs After* tanpa merender FFmpeg |
+| `POST /api/clips/:clipId/regenerate` | Wajib Cookie | `{ userPrompt, presetCodes, subtitleOverrides }` | `201 Created` versi `v(N+1)` / `400 EMPTY_REGENERATE_INSTRUCTION` / `422 PATCH_NO_EFFECTIVE_CHANGE` |
+| `POST /api/clips/:clipId/critic-review` | Wajib Cookie | `{ roleIds (1-3 peran), focusNote? }` | `200 OK` masukan terstruktur Dewan Kritikus + saran prompt siap pakai |
+| `PATCH /api/clips/:clipId/active-version` | Wajib Cookie | `{ versionId }` | `200 OK` rollback instan ke versi pilihan |
+| `PATCH /api/clips/:clipId/approve` | Wajib Cookie | `{ isApproved: boolean }` | `200 OK` status `FINAL` untuk Kalender & ZIP |
 
 ---
 
-## 7. Panduan Tanya-Jawab Cepat (*Operational Q&A*)
+## 5. Keamanan, Guardrails & Anti-Slop
 
-- **Pertanyaan:** *Apakah saya bisa menambah preset prompt cepat buatan sendiri?*
-  - **Jawaban:** Ya. Buka menu **Preset Parameter** (`/settings/presets`), pilih kategori `prompt_preset`, lalu tambahkan preset baru; tombol preset tersebut otomatis muncul di Tab Edit Ulang.
-
----
-
-## 8. Riwayat Perubahan (*Changelog*)
-
-| Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
-| :--- | :--- | :--- | :--- | :--- |
-| 2026-11-26 | `HEAD` | AhmadArifff | **M8** | Implementasi Iterative Prompt Re-Editor (`edl-patcher.service.ts`), 9 Preset Cepat dinamis, Inline Subtitle Editor, Non-Destructive Versioning (`v1..vN`), Rollback, dan Approval Final. |
-| 2026-11-28 | `HEAD` | AhmadArifff | **M21** | Tambah Panel **Dewan Kritikus AI** (`CriticCouncilPanel.vue` + `critic-council.service.ts`, 9 lensa termasuk Roger Ebert, Cinema Poetica, Pauline Kael, Shandy Gasella, Cine Crib, Tony Zhou, Mark Kermode, Umum & Matriks Target Audiens, kombinasi 1-3 peran), dukungan patch `colorGrade`/speed/transition/motion, `POST /critic-review`, Dry-Run `POST /preview-patch`, `verifyAndDiffEdlPatch()`, dan Zero Silent No-Op Guard (`422`). |
+1. **Zero Silent No-Op & Anti-Hallucination Guard (`M21`)**: `verifyAndDiffEdlPatch()` memvalidasi `mediaAssetId` terhadap `availableSources[]` dan menolak patch kosong (`422 PATCH_NO_EFFECTIVE_CHANGE`) agar CPU tidak membuang waktu merender kloningan `v1`.
+2. **Engine-Grounded Critic Council**: Dewan Kritikus hanya boleh menyarankan aksi yang didukung manifest FFmpeg lokal (dilarang menyarankan CGI/aktor fiktif).
+3. **Non-Destructive Versioning**: Folder `v1/`, `v2/`, `v3/` terisolasi penuh; `stream-video?versionId=...` memungkinkan perbandingan visual sebelum rollback.
+4. **Kunci Audio Live Brief (`M23B`)**: Bila campaign berkategori `strict_keep_original`, patcher mengunci agar prompt tidak merusak audio live asli atau mengubah kecepatan di luar `1.0x`.
 
 ---
 
-## 9. Peta Alur & Flow Testing Per-Konten UI
+## 6. Ketergantungan Lintas Modul
 
-### 9A. Matriks Keterlacakan Per-Konten
-
-| No | Elemen UI & File Vue | Composable / Client | Endpoint HTTP | Rantai Fungsi Backend | Tabel DB / Storage Terdampak |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Chip Preset Cepat Lapangan**<br>`apps/web/pages/clips/[clipId].vue` | `apiRequest('/api/presets?category=prompt_preset&active=true')` | `GET /api/presets` | `presetController.list` -> `presetService.list` | `master_presets` (`SELECT`) |
-| **2** | **Tombol Regenerate Versi v(N+1)**<br>`apps/web/pages/clips/[clipId].vue` | `apiRequest('/api/clips/:clipId/regenerate')` | `POST /api/clips/:clipId/regenerate` | `clipController.regenerate` -> `clipService.regenerateClip` -> `planEdlPatchWithPrompt` -> `renderEdlToMp4` -> `evaluateClipVersion` | `clip_versions` (`INSERT`), `clips` (`UPDATE`), `storage/renders/.../v(N+1)/` |
-| **3** | **Tombol Rollback & Tandai Final**<br>`apps/web/pages/clips/[clipId].vue` | `apiRequest('/api/clips/:clipId/active-version' \| '/approve')` | `PATCH /api/clips/:clipId/active-version`, `PATCH /api/clips/:clipId/approve` | `clipController.setActiveVersion`, `clipController.setApproval` -> `clipService` | `clips` (`UPDATE`) |
-
-### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
-
-#### Konten 1: Regenerate `v1` (Original 100%) -> `v2` (Mute 0%) & Rollback
-- **Kondisi Awal di Layar:** Halaman `/clips/:clipId` menampilkan `v1` dengan audio `Original 100% (-14 LUFS)`.
-- **Langkah Uji:** Buka Tab **`Edit Ulang`** -> klik chip **`Mute Audio Asli (0%) - Ganti Sound TikTok/YT`** -> klik **`Regenerate Versi v2`** -> setelah selesai cek Tab **`Upload Playbook`** -> klik kartu **`v1`** di Riwayat Versi -> klik **`Jadikan Versi Aktif (Rollback)`** -> klik **`Tandai Final`**.
-- **Hasil UI yang Diharapkan:** `v2` selesai dirender, badge berubah ke `Mute 0% (Sound Platform)`, Playbook menampilkan `Audio Asli Di-Mute Penuh (0%)`, rollback mengembalikan status `Aktif` ke `v1`, dan tombol approval berubah ke `Ditandai Final`.
-- **Hasil DB / Media yang Diharapkan:** Folder `v1/` dan `v2/` keduanya utuh di `storage/renders/`; `v2/video.mp4` hening secara fisik (`< -60 dB`).
+- **Master Presets (`master-presets-doctor.md`)**: Menyediakan chip dinamis `category = 'prompt_preset'` di Tab Edit Ulang.
+- **Viral Score & Playbook (`viral-score-dan-playbook.md`)**: Menghitung ulang skor dan menyinkronkan panduan audio Playbook setiap kali `v(N+1)` selesai.
+- **Visual Timeline Editor (`visual-timeline-editor.md`)**: Berbagi tabel `clip_versions` dan panel Riwayat Versi yang sama.
 
 ---
 
-## 10. Disambiguasi Fitur Kembar & Batas Konteks Lintas-Menu
+## 7. Runbook Operasional & Pemeriksaan Data (Read-Only SQL)
 
-| Topik / Fitur Mirip | Yang Ditangani di Modul INI (`/clips/:clipId` Tab Edit Ulang) | Yang Berada di Modul LAIN | Perbedaan Kunci |
+```runbook
+# Cek riwayat revisi versi sebuah klip beserta prompt & skor viral (read-only)
+SELECT clip_id, version_number, user_prompt, viral_score_total, render_duration_ms, created_at
+FROM clip_versions
+ORDER BY created_at DESC
+LIMIT 20;
+
+# Cek daftar chip Preset Cepat Lapangan aktif di master_presets (read-only)
+SELECT code, label_id, is_active, sort_order
+FROM master_presets
+WHERE category = 'prompt_preset'
+ORDER BY sort_order ASC;
+```
+
+---
+
+## 8. Konfigurasi Environment (Key-Only)
+
+| Nama Variabel | Wajib | Keterangan Fungsi |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | Ya | Lokasi SQLite WAL penyimpan `clips`, `clip_versions`, & `master_presets` |
+| `FFMPEG_PATH` | Ya | Binary FFmpeg lokal untuk merender folder versi non-destruktif `v(N+1)` |
+| `BYOK_ENCRYPTION_KEY` | Opsional | Dekripsi kunci AI BYOK untuk prompt patcher kompleks & Dewan Kritikus AI |
+
+---
+
+## 9. Peta Alur & Flow Testing Per-Konten UI (`9A` & `9B`)
+
+### 9A. Skenario Fungsional Utama (`FN`)
+
+| Kode Uji | Halaman / Endpoint | Langkah Uji | Hasil Diharapkan |
 | :--- | :--- | :--- | :--- |
-| **Pengaturan Audio / Framing / CTA** | Mengubah hanya **1 klip spesifik** dan menyimpan hasil sebagai versi baru (`v2`, `v3`). | Konfigurasi awal seluruh variasi sekaligus di Target Matrix `/campaigns/:id/studio` (`M6`). | Re-Editor menargetkan perbaikan presisi per klip berdasarkan kritik tanpa mengulang batch. |
+| `FN-01` | `/clips/:clipId` (`POST /regenerate`) | Pilih chip `mute_original_audio` + naikkan subtitle -> klik **Regenerate Versi v2** | `v2` dirender di folder baru, `ffprobe` memverifikasi `meanVolumeDb < -60 dB`, Playbook berubah ke `Audio Asli Di-Mute Penuh (0%)` |
+| `FN-02` | Dry-Run & Dewan Kritikus (`POST /preview-patch`, `/critic-review`) | Jalankan review 2 peran kritikus lalu klik **Pratinjau Perubahan** | Daftar kritik grounded tampil, tabel diff *Before vs After* tampil akurat sebelum FFmpeg berjalan |
+| `FN-03` | Rollback & Final (`PATCH /active-version`, `/approve`) | Klik kartu `v1` -> klik **Rollback** -> klik **Tandai Final** | `clips.active_version_id === v1.id` dan `clips.is_approved === true` tanpa render ulang |
 
-- **Batas Tanggung Jawab Modul Ini:**
-  - **BERTANGGUNG JAWAB ATAS:** Prompt patching EDL, penerapan Preset Cepat Lapangan, Inline Subtitle Overrides, rendering non-destruktif `v(N+1)`, Rollback, dan Approval Final.
-  - **TIDAK MENANGANI:** Generate awal multi-varian batch (`M6`) maupun pengemasan export bulk ZIP (`M9`).
+### 9B. Skenario Pengecualian & Penjaga (`EXC`)
+
+| Kode Uji | Kondisi Pemicu | Guard yang Bekerja | Hasil Diharapkan |
+| :--- | :--- | :--- | :--- |
+| `EXC-01` | Kirim regenerate tanpa prompt, preset, maupun subtitle override | Validasi controller `EMPTY_REGENERATE_INSTRUCTION` | Ditolak HTTP `400` sebelum menyentuh AI/FFmpeg |
+| `EXC-02` | Instruksi menghasilkan EDL identik 100% dengan versi aktif | Zero Silent No-Op Guard `verifyAndDiffEdlPatch()` | Ditolak HTTP `422 PATCH_NO_EFFECTIVE_CHANGE` |
+| `EXC-03` | Akses endpoint edit klip tanpa cookie login | Middleware `requireAuth` | Ditolak HTTP `401 Unauthorized` |
+
+---
+
+## 10. Disambiguasi Fitur Kembar Lintas-Menu
+
+| Fitur Serupa | Lokasi | Perbedaan Peran yang Tegas |
+| :--- | :--- | :--- |
+| **Tab Edit Prompt (`M8`)** vs **Tab Timeline Visual (`M12`)** | `/clips/:clipId` Tab 3 vs Tab 4 | Tab Edit Prompt menerjemahkan instruksi bahasa alami, chip preset, & saran Dewan Kritikus menjadi patch EDL; Tab Timeline Visual memberikan kendali langsung slider trim, split, zoom, & audio track per segmen. |
+| **Edit 1 Klip (`/clips/:clipId`)** vs **Target Matrix Batch (`/campaigns/:id/studio`)** | `/clips/:clipId` vs `/campaigns/:id/studio` | Target Matrix mengatur konfigurasi awal seluruh variasi batch (`M6`); Re-Editor hanya menyentuh 1 klip spesifik secara non-destruktif. |
+
+---
+
+## 11. Observabilitas & Uji Otomatis
+
+- **Suite Integrasi `M7-M8` & `M21`**: `apps/api/src/__tests__/m7-m8.score-playbook-reedit.test.ts` dan `apps/api/src/__tests__/m21.cover-download-and-critic-council.test.ts` memverifikasi mute `< -60 dB`, sinkronisasi Playbook, rollback, Dewan Kritikus 9 peran, Dry-Run Diff, & Zero Silent No-Op Guard `422`.
+
+---
+
+## 12. Riwayat Perubahan
+
+| Tanggal | Versi | Ringkasan Perubahan |
+| :--- | :---: | :--- |
+| `2026-11-26` | `v1.0.0-M8` | Rilis Iterative Prompt Re-Editor (`edl-patcher.service.ts`), Preset Cepat dinamis, Inline Subtitle Editor, Non-Destructive Versioning (`v1..vN`), Rollback, & Approval Final. |
+| `2026-11-28` | `v1.6.0-M21` | Tambah Panel Dewan Kritikus AI 9 peran (`CriticCouncilPanel.vue`), patch `colorGrade`/speed/transition/motion, Dry-Run `POST /preview-patch`, & Zero Silent No-Op Guard `422`. |
+| `2026-12-06` | `v2.14.0-V3` | Upgrade dokumentasi ke Standar V3 Gold (Ringkasan Awam, `uimap`, `usecase`, `runbook` SQL read-only, `.env` Key-Only, & skenario `FN`/`EXC`). |

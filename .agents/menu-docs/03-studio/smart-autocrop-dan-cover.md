@@ -6,145 +6,210 @@ category: "03-studio"
 route: "/clips/:clipId"
 lead_developer: "AhmadArifff"
 status: "Done"
+doc_standard: "V3"
+lock_status: "OPEN"
 last_commit: "HEAD"
-last_updated: "2026-11-28"
-tags: ["smart-autocrop", "face-tracking", "cover-selector", "ml-vision", "9-16-crop", "ffmpeg"]
+last_updated: "2026-12-06"
+last_verified_against_code: "2026-12-06"
+archify_diagram: "/diagrams/clip-content-rewards/video-ai-pipeline.html"
+tags: ["smart-autocrop", "face-tracking", "cover-selector", "ml-vision", "9-16-crop", "ffmpeg", "M13", "M21"]
 database_tables:
   - "master_presets"
   - "clips"
   - "clip_versions"
   - "media_assets"
+shared_dependencies:
+  - "edl-renderer.service.ts"
+  - "render-queue.worker.ts"
+  - "VisualTimelineEditor.vue"
+cross_menu_links:
+  - "visual-timeline-editor"
+  - "ai-video-generator"
+  - "download-dan-bundle"
 ---
 
-# Smart Face-Tracking Auto-Crop 9:16 & Cover Frame Selector
-
-> **Informasi Modul**: Route: `/clips/:clipId` (Panel Cover Selector + Tab 4 Timeline Visual) & `/campaigns/:id/studio` (Mode Framing `auto_face_track`) | Penanggung Jawab: **AhmadArifff** | Status: **`Done`** | Terakhir Diperbarui: **2026-11-28**
+# Smart Face-Tracking Auto-Crop 9:16 & Cover Frame Selector (`M13` / `M21`)
 
 ---
 
-## 1. Ringkasan Eksekutif (3 Kalimat Inti)
+## 1. Ringkasan Eksekutif & Preview Tata Letak UI (`uimap`)
 
-1. **Fungsi Produk**: Memungkinkan pemotongan video horizontal (`16:9`) ke format vertikal (`9:16`) mengikuti posisi wajah atau pembicara aktif secara otomatis (*Smart Auto-Track 9:16*) sekaligus menyediakan pemindai 6 kandidat frame sampul (*cover*) terbaik agar kreator tidak lagi mendapat potongan wajah terpotong atau thumbnail buram.
-2. **Alur & Mesin Utama**: Mesin vision lokal murni Node.js + FFmpeg (`vision-tracker.service.ts`) mengekstrak sampel RGB24 ringan (`160x90 @ 2fps`) lewat pipe memori tanpa Python maupun file sementara, menghitung klaster wajah (*YCbCr skin cluster* + bobot zona kepala + delta gerakan) untuk menghasilkan koordinat `focusX` (`0.08`-`0.92`) per segmen, serta memeringkat 6 kandidat cover berdasarkan ketajaman, pencahayaan, dan fokus subjek.
-3. **Dampak Nyata**: Video podcast 2-pembicara atau kamera lebar langsung terpusat rapi di `1080x1920`, dan sampul `cover.jpg` terbaik otomatis terbawa saat pengguna mengunduh satuan maupun arsip Bulk ZIP.
+### 1A. Tiga Kalimat Emas (Executive Summary)
+1. **Fungsi Bisnis**: Modul ini memotong video horizontal (`16:9`) menjadi vertikal (`9:16`) sambil mengikuti posisi wajah atau pembicara aktif secara otomatis (*Smart Auto-Track 9:16*) serta menyediakan pemindai 6 kandidat frame sampul (*cover*) non-AI terbaik lengkap dengan unduhan langsung resolusi **HD asli** maupun **Thumbnail YouTube 16:9 (`1280x720`)**.
+2. **Alur & Data Kunci**: Mesin vision lokal murni Node.js + FFmpeg (`vision-tracker.service.ts`) membaca sampel RGB24 ringan (`160x90 @ 2fps`) lewat pipe memori tanpa Python maupun file sementara, menghitung klaster wajah (*YCbCr skin cluster* + delta gerakan/tepi) menjadi koordinat `focusX` (`0.08`-`0.92`) pada `edl_json`, serta menulis kandidat `cover-cand-0..5.jpg` dan `cover.jpg` aktif di folder versi klip.
+3. **Dampak Nyata**: Video podcast 2-pembicara atau rekaman panggung lebar tetap terpusat rapi di `1080x1920` bebas wajah terpotong, sementara thumbnail terbaik yang 100% berasal dari frame asli video (lolos larangan cover AI brief) langsung terbawa ke tombol unduh satuan dan Bulk ZIP.
 
----
+> [!NOTE] **Penjelasan Bahasa Awam**
+> Saat mengubah video horizontal YouTube menjadi video vertikal HP, masalah tersering adalah wajah pembicara terpotong di pinggir layar dan sampul video buram saat sedang berkedip. Fitur ini bekerja seperti **juru kamera otomatis** yang menggeser bingkai mengikuti posisi wajah pembicara di kiri atau kanan, sekaligus memotret 6 momen paling tajam agar Anda tinggal klik sampul paling menarik (atau unduh langsung ukuran Thumbnail YouTube 16:9) dalam 1 detik!
 
-## 2. Core Flow & Topologi Arsitektur
+### 1B. Preview Tata Letak & Katalog Elemen UI
 
-### Alur Kerja Normal (Happy Path)
-1. **Otomatis Saat Generate Batch (`M6 + M13`)**: User memilih preset **`Smart Auto-Track 9:16 (Ikuti Wajah/Subjek Aktif)`** pada kolom *Mode Framing 16:9 -> 9:16* di Studio Campaign. Saat worker memproses batch, `edl-director.service.ts` membagi shot panjang menjadi 2-4 jendela tracking, lalu `render-queue.worker.ts` memanggil `analyzeSubjectFocusTrack()` untuk mengisi `focusX` & `cropX` sebelum FFmpeg merender crop dinamis `clip(iw*focusX - w/2, 0, iw - w)`.
-2. **Interaktif di Visual Timeline (`M12 + M13`)**: Di Tab **`Timeline Visual`**, user dapat mengklik **`Auto-Deteksi Fokus Subjek`** (`POST /api/clips/:clipId/auto-track-crop`) untuk memindai seluruh segmen draft, menggeser slider **Posisi Horizontal Fokus X (`8%`-`92%`)** secara presisi per segmen, lalu menekan **`Render Timeline ke v(N+1)`**.
-3. **Pemilihan Cover Terbaik (`Cover Frame Selector`)**: Di kolom kiri Clip Inspector (`/clips/:clipId`), user mengklik **`Pindai 6 Kandidat Cover`** (`GET /api/clips/:clipId/cover-candidates`) untuk melihat 6 thumbnail lengkap dengan skor dan lencana **`TOP`**, atau menggeser video lalu mengklik **`Pakai Frame Playhead`** (`PATCH /api/clips/:clipId/cover`) agar berkas `cover.jpg` langsung diperbarui dan tersinkron ke `<video poster>`, tombol unduh `Cover (.jpg)`, dan Bulk ZIP.
-
-### Diagram Alir Proses (Mermaid)
-```mermaid
-graph TD
-  A["Video Sumber 16:9 (Raw Media)"] --> B["FFmpeg RGB24 Pipe (160x90 @ 2fps)"]
-  B --> C["vision-tracker.service.ts (YCbCr Skin + Motion + Edge)"]
-  C --> D["Koordinat focusX (0.08-0.92) & cropX per Segmen"]
-  D --> E["edl-renderer.service.ts (FFmpeg Dynamic Crop 1080x1920)"]
-  E --> F["GET /cover-candidates -> 6 Thumbnail + Skor + Badge TOP"]
-  F --> G["PATCH /cover -> Ekstrak cover.jpg + Cache-Bust Poster & Export"]
+```uimap
+screen: Cover Frame Selector & Smart Auto-Track 9:16 | route: /clips/:clipId & /campaigns/:id/studio | layout: player-cover-grid-plus-timeline
+header: breadcrumb: Campaign > Batch > Inspektor Klip > Sampul & Auto-Track | title: Smart Face-Tracking Auto-Crop 9:16 & Cover Selector | subtitle: Pelacakan fokus subjek lokal $0 & pemilih 6 kandidat cover frame asli (HD + Thumbnail YT 16:9) | badge: M13 / M21 AKTIF ($0)
+buttons:
+  - primary | Pindai 6 Kandidat Cover | #btn-scan-covers | Mengekstrak & memeringkat 6 frame paling tajam dengan 1 badge TOP
+  - secondary | Pakai Frame Playhead | #btn-cover-playhead | Mengambil frame persis pada detik pemutar video saat ini sebagai cover.jpg
+  - secondary | Unduh HD / YT 16:9 | #btn-download-cover-variant | Mengunduh langsung frame kandidat dalam resolusi Full HD atau 1280x720 fit-blur-bg
+  - primary | Auto-Deteksi Fokus Subjek | #btn-tl-autotrack | Memindai koordinat focusX (8%-92%) untuk seluruh segmen di Tab Timeline Visual
+panels:
+  - col: left | title: Panel Pemilih Sampul / Cover Terbaik (100% Frame Asli) | kind: grid | items: 6 Kartu Thumbnail 320px, Skor Ketajaman, Badge TOP, Tombol Terapkan, Unduh HD & YT 16:9 | desc: Ganti cover tanpa render ulang MP4
+  - col: right | title: Kontrol Mode Framing auto_face_track & Slider Fokus X | kind: form | items: Dropdown Framing (auto_face_track), Slider Fokus X (8%-92%), Indikator Metode Deteksi (skin_cluster / motion_edge) | desc: Penyesuaian crop horizontal per segmen di Visual Timeline & Target Matrix
+filters: Preset Mode Framing (auto_face_track di master_presets) | Format Unduh Cover (HD Asli / YouTube 16:9)
 ```
 
-### Peta Komponen Arsitektur
-- **Shared Schema**: `packages/shared/src/index.ts` (`FramingModeSchema` menyertakan `'auto_face_track'`, `EdlSegmentSchema.focusX`)
-- **Backend Vision & Renderer**: `apps/api/src/services/media/vision-tracker.service.ts`, `apps/api/src/services/media/edl-renderer.service.ts`
-- **Backend Director, Worker & Endpoints**: `apps/api/src/services/ai/edl-director.service.ts`, `apps/api/src/workers/render-queue.worker.ts`, `apps/api/src/services/clip.service.ts`, `apps/api/src/controllers/clip.controller.ts`, `apps/api/src/routes/clip.routes.ts`
-- **Frontend UI**: `apps/web/components/studio/VisualTimelineEditor.vue`, `apps/web/pages/clips/[clipId].vue`
+---
+
+## 2. Use Case (Diagram + Skenario Awam), Alur Proses & Peta Komponen
+
+### 2A. Diagram Use Case Interaktif
+
+```usecase
+system: Smart Auto-Crop 9:16 & Cover Frame Selector (M13 / M21)
+actors:
+  - id: creator | label: Kreator Clipper | type: person | side: left | role: Pengatur Framing 9:16 & Pemilih Sampul
+  - id: visionApi | label: Express FFmpeg Vision & Cover API | type: system | side: right | role: Pelacak RGB24 YCbCr & Pemeringkat 6 Cover
+usecases:
+  - id: UC-01 | label: Aktifkan Smart Auto-Track 9:16 Saat Generate Batch | summary: Worker otomatis memindai fokus wajah/gerakan dan mengisi focusX sebelum merender crop dinamis
+  - id: UC-02 | label: Pindai & Sesuaikan Fokus X per Segmen di Timeline | summary: Kreator menjalankan auto-deteksi fokus subjek dan menyempurnakan slider 8%-92% sebelum render v(N+1)
+  - id: UC-03 | label: Pindai 6 Kandidat Cover atau Pakai Frame Playhead | summary: Kreator memilih frame paling tajam sebagai cover.jpg tanpa merender ulang MP4
+  - id: UC-04 | label: Unduh Kandidat Cover HD Asli atau Thumbnail YT 16:9 | summary: Kreator langsung mengunduh gambar frame pilihan dalam ukuran asli maupun 1280x720
+links:
+  - creator -> UC-01
+  - creator -> UC-02
+  - creator -> UC-03
+  - creator -> UC-04
+  - UC-02 -> visionApi
+  - UC-03 -> visionApi
+  - UC-04 -> visionApi
+```
+
+**Skenario Utama (Pre-Condition & Post-Condition):**
+- **UC-01 & UC-02 (Smart Auto-Track 2-Pembicara)**:
+  - *Pre-Condition*: Video sumber `16:9` telah diunggah di `storage/uploads/` dan mode `auto_face_track` dipilih.
+  - *Post-Condition*: Setiap segmen mendapat koordinat `focusX` akurat (`left < 0.38`, `right > 0.62`, atau fallback `motion_edge`/`0.50` bila tanpa wajah) dan FFmpeg mencetak `1080x1920` terpusat pada subjek.
+- **UC-03 & UC-04 (Pilih Cover & Unduh HD / YT 16:9)**:
+  - *Pre-Condition*: Versi klip telah memiliki `video.mp4` di folder versi.
+  - *Post-Condition*: `cover.jpg` diperbarui dengan `Cache-Control: no-store` dan cache-bust `?cb=...`, otomatis terbawa ke unduhan satuan maupun Bulk ZIP.
+
+### 2B. Diagram Alir Proses (Mermaid)
+
+```mermaid
+flowchart TD
+  A["Video Sumber 16:9 (Raw Media)"] --> B["FFmpeg RGB24 Pipe Memori (160x90 @ 2fps)"]
+  B --> C["vision-tracker.service.ts (YCbCr Skin + Motion + Edge)"]
+  C --> D["Koordinat focusX (0.08-0.92) per Segmen -> Dynamic Crop FFmpeg 1080x1920"]
+  D --> E["GET /cover-candidates -> 6 Thumbnail + Skor + Badge TOP"]
+  E --> F["PATCH /cover (Timpa cover.jpg) atau Unduh Langsung HD / YT 16:9 (1280x720)"]
+```
 
 ---
 
-## 3. Matriks Keterlibatan Basis Data & Storage Lokal
+## 3. Arsitektur Layer & Peta Berkas Sumber
 
-| Tabel Prisma / Storage | Kolom / File Kunci | Tipe Aksi | Skenario Alur | Keterangan & Logika Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `master_presets` | `category = 'framing_mode'`, `code = 'auto_face_track'` | `UPSERT` / `SELECT` | **Seed & Target Generator** | Menjadi preset dinamis ke-38 di dropdown Mode Framing 9:16 |
-| `clip_versions` | `edl_json`, `cover_image_path` | `INSERT` / `UPDATE` | **Auto-Track Render & Pilih Cover** | Menyimpan `focusX` di EDL JSON dan memastikan `cover_image_path` valid |
-| `storage/renders/<batch>/<clip>/v<N>/` | `cover-cand-0.jpg` .. `cover-cand-5.jpg` | `WRITE` / `READ` | **Pindai 6 Kandidat Cover** | Thumbnail pratinjau ringan (lebar `320px`) per versi klip |
-| `storage/renders/<batch>/<clip>/v<N>/` | `cover.jpg` | `WRITE` / `READ` | **Terapkan Cover Baru** | Ditimpa ulang dari timestamp pilihan dan langsung dipakai download satuan & ZIP |
-
----
-
-## 4. Logika Bisnis, Keamanan & Validasi Kunci
-
-1. **Zero Shell Injection & Path Traversal Guard**: Seluruh proses ekstraksi RGB pipe, thumbnail kandidat, dan `cover.jpg` dijalankan lewat `child_process.spawn(env.FFMPEG_PATH, argsArray, { shell: false })` serta diproteksi `resolveSafeStoragePath()`. Indeks kandidat divalidasi ketat `0 <= idx <= 5` (selain itu ditolak `400`).
-2. **Rumus Geometri Crop Terpusat Akurat**: Untuk menjaga subjek di sisi kiri atau kanan tidak keluar bingkai 9:16, filter FFmpeg menggunakan ekspresi `crop=W:H:x='trunc(clip(iw*focusX-W/2,0,iw-W))':y='trunc((ih-H)/2)'` sehingga pusat subjek tetap berada tepat di tengah bingkai vertikal.
-3. **Anti-Stale Browser Cache**: Endpoint `GET /api/clips/:clipId/cover` dan `GET /api/clips/:clipId/cover-candidate/:idx` mengirim header `Cache-Control: no-store`, dan frontend menambahkan query `?cb=<timestamp>` pada `:poster` pemutar video saat cover diganti.
-4. **Zero Cloud & Zero Extra Runtime**: Seluruh analisis vision berjalan 100% lokal di CPU memakai FFmpeg yang sudah terpasang tanpa perlu mengunduh model Python/ONNX puluhan megabita.
+| Lapisan | Berkas Utama | Tanggung Jawab |
+| :--- | :--- | :--- |
+| **Shared Schema** | `packages/shared/src/index.ts` | `FramingModeSchema` (`'auto_face_track'`) & `EdlSegmentSchema.focusX` (`0.08`-`0.92`) |
+| **Vision & Renderer** | `apps/api/src/services/media/vision-tracker.service.ts`, `apps/api/src/services/media/edl-renderer.service.ts` | `analyzeSubjectFocusTrack()`, `extractAndRankCoverCandidates()`, `extractCoverVariantAtTimestamp()` (`hd`/`yt16x9`), & dynamic crop terpusat FFmpeg |
+| **Worker & Controller** | `apps/api/src/workers/render-queue.worker.ts`, `apps/api/src/services/clip.service.ts`, `apps/api/src/controllers/clip.controller.ts` | Integrasi auto-track batch & endpoint `/auto-track-crop`, `/cover-candidates`, `/cover-candidate/:idx`, `PATCH /cover` |
+| **Frontend UI** | `apps/web/pages/clips/[clipId].vue`, `apps/web/components/studio/VisualTimelineEditor.vue` | Panel Pemilih Sampul 6 kandidat + tombol HD/YT 16:9 + slider Fokus X |
 
 ---
 
-## 5. Skenario Edge Cases & Celah Lapangan (*Field Edge-Case & Gap Audit*)
+## 4. Kontrak API & Database
 
-| No | Skenario Edge Case | Potensi Risiko Lapangan | Solusi & Penanganan Sistem |
-| :---: | :--- | :--- | :--- |
-| 1 | **Video tanpa wajah manusia (screen recording / produk / pemandangan)** | Deteksi warna kulit tidak menemukan piksel wajah (`skinRatio < 1.5%`). | Sistem otomatis fallback ke bobot **gerakan antar-frame + ketajaman tepi (`motion_edge`)** atau posisi seimbang `0.50` (`balanced_center`), dan user tetap bisa menggeser slider Fokus X manual. |
-| 2 | **Video 2-pembicara berpindah di detik batas persis (mis. detik `3.0s`)** | Sampel frame dari segmen tetangga tercampur saat dirata-ratakan. | `analyzeSubjectFocusTrack` memprioritaskan filter jendela ketat `startSec <= t < endSec` sebelum fallback ke toleransi `+-0.25s`. |
-| 3 | **Ganti versi (`v1` -> `v2`) setelah memindai kandidat cover** | Grid thumbnail menampilkan kandidat dari versi sebelumnya. | `watch(selectedVersion)` otomatis mereset `coverCandidates` dan `activeCoverTs` setiap kali user berpindah versi. |
-
----
-
-## 6. Checklist Pengujian & Hasil yang Diharapkan (Smoke Test)
-
-| ID Uji | Skenario Uji | Input Data | Hasil UI yang Diharapkan | Hasil DB / Media yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| `TC-01` | Auto-Track pada video 2-pembicara Kiri (`0-3s`) & Kanan (`3-6s`) | `POST /api/clips/:id/auto-track-crop` | Toast fokus wajah terdeteksi, dropdown pindah ke `Smart Auto-Track 9:16`, blok segmen menampilkan `left` lalu `right` | Segmen 0 `focusX < 0.38` (`left`), Segmen 1 `focusX > 0.62` (`right`), render `v2` lulus `ffprobe 1080x1920` |
-| `TC-02` | Pindai 6 Kandidat Cover & Terapkan Cover Baru | `GET /cover-candidates` + `PATCH /cover` | Muncul 6 kartu thumbnail + tepat 1 badge **`TOP`**, klik kartu menampilkan toast `Sampul cover diperbarui` | 6 berkas `cover-cand-0..5.jpg` dan `cover.jpg` baru berukuran `> 1 KB` dengan header `image/jpeg` |
-| `TC-03` | Uji Akses Indeks Kandidat Ilegal | `GET /cover-candidate/9` | Ditolak aman | HTTP `400 INVALID_CANDIDATE_INDEX` |
+| Endpoint | Auth | Payload / Query | Response / Status |
+| :--- | :---: | :--- | :--- |
+| `POST /api/clips/:clipId/auto-track-crop` | Wajib Cookie | `{ segments[] }` | `200 OK` koordinat `focusX` & `cropX` terhitung per segmen |
+| `GET /api/clips/:clipId/cover-candidates` | Wajib Cookie | `?versionId=...` | `200 OK` daftar 6 kandidat (timestamp, skor, `isTop`) |
+| `GET /api/clips/:clipId/cover-candidate/:idx` | Wajib Cookie | `?versionId=...&download=1&format=hd\|yt16x9` | `200 OK` (`image/jpeg`) pratinjau atau unduhan HD / YT `1280x720` / `400 INVALID_CANDIDATE_INDEX` |
+| `PATCH /api/clips/:clipId/cover` | Wajib Cookie | `{ versionId, timestampSec }` | `200 OK` memperbarui `cover.jpg` dan `clip_versions.cover_image_path` |
 
 ---
 
-## 7. Panduan Tanya-Jawab Cepat (*Operational Q&A*)
+## 5. Keamanan, Guardrails & Anti-Slop
 
-- **Pertanyaan:** *Apakah cover yang dipilih di Cover Frame Selector ikut masuk ke arsip Bulk ZIP?*
-  - **Jawaban:** Ya. Mengklik kandidat cover atau tombol **Pakai Frame Playhead** langsung menimpa berkas `cover.jpg` milik versi tersebut di penyimpanan lokal, sehingga tombol unduh satuan `Cover (.jpg)` maupun ekspor Bulk ZIP otomatis menyertakan cover terbaru.
-
----
-
-## 8. Riwayat Perubahan (*Changelog*)
-
-| Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
-| :--- | :--- | :--- | :--- | :--- |
-| 2026-11-28 | `HEAD` | AhmadArifff | **M13 (V2)** | Implementasi `vision-tracker.service.ts` (YCbCr Skin + Motion/Edge Auto-Track & 6-Candidate Cover Ranker), integrasi worker & dynamic crop FFmpeg, endpoint `/auto-track-crop`, `/cover-candidates`, `/cover-candidate/:idx`, `PATCH /cover`, kontrol Fokus X di `VisualTimelineEditor.vue`, dan panel Cover Frame Selector di `/clips/:clipId`. |
-| 2026-11-28 | `HEAD` | AhmadArifff | **M21 (V2)** | Tambah tombol unduh langsung `HD` (Full HD asli) dan `YT 16:9` (Thumbnail YouTube `1280x720` fit-blur-bg) pada masing-masing 6 kartu kandidat cover melalui `extractCoverVariantAtTimestamp()` & `?download=1&format=hd\|yt16x9`, serta tombol cepat *Unduh Aktif* di header panel Cover Selector. |
+1. **Zero Shell Injection & Validasi Indeks Ketat**: Seluruh proses FFmpeg memakai `spawn(env.FFMPEG_PATH, argsArray, { shell: false })`, path terisolasi `resolveSafeStoragePath()`, dan indeks kandidat divalidasi ketat `0 <= idx <= 5` (`400 INVALID_CANDIDATE_INDEX`).
+2. **Rumus Geometri Crop Terpusat**: Ekspresi `crop=W:H:x='trunc(clip(iw*focusX-W/2,0,iw-W))':y='trunc((ih-H)/2)'` mencegah subjek di sisi ekstrem kiri/kanan terpotong bingkai.
+3. **Anti-Stale Cache & Reset Ganti Versi**: Header `Cache-Control: no-store`, query cache-bust `?cb=...`, serta watcher `selectedVersion` yang mereset daftar kandidat saat user berpindah `v1` <-> `v2`.
+4. **100% Lokal & Non-AI Cover**: Bebas Python/ONNX tambahan dan 100% diekstrak dari frame asli video agar patuh pada larangan gambar AI dari brief brand.
 
 ---
 
-## 9. Peta Alur & Flow Testing Per-Konten UI
+## 6. Ketergantungan Lintas Modul
 
-### 9A. Matriks Keterlacakan Per-Konten
-
-| No | Elemen UI & File Vue | Composable / Client | Endpoint HTTP | Rantai Fungsi Backend | Tabel DB / Storage Terdampak |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Tombol Auto-Deteksi Fokus Subjek & Slider Fokus X**<br>`apps/web/components/studio/VisualTimelineEditor.vue` | `apiRequest('/api/clips/:clipId/auto-track-crop')` | `POST /api/clips/:clipId/auto-track-crop` | `clipController.autoTrackCrop` -> `clipService.autoTrackCrop` -> `analyzeSubjectFocusTrack` | Membaca `storage/uploads/...` via FFmpeg RGB pipe |
-| **2** | **Tombol Pindai 6 Kandidat Cover**<br>`apps/web/pages/clips/[clipId].vue` | `apiRequest('/api/clips/:clipId/cover-candidates')` | `GET /api/clips/:clipId/cover-candidates` & `GET /cover-candidate/:idx` | `clipController.coverCandidates` -> `clipService.getCoverCandidates` -> `extractAndRankCoverCandidates` | Menulis `cover-cand-0..5.jpg` di folder versi |
-| **3** | **Kartu Kandidat & Tombol Pakai Frame Playhead**<br>`apps/web/pages/clips/[clipId].vue` | `apiRequest('/api/clips/:clipId/cover')` | `PATCH /api/clips/:clipId/cover` | `clipController.setCover` -> `clipService.setCoverFrame` -> `extractCoverAtTimestamp` | Menimpa `cover.jpg` & memperbarui `clip_versions.cover_image_path` |
-
-### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
-
-#### Konten 1: Pindai & Terapkan Cover Terbaik (`Cover Frame Selector`)
-- **Kondisi Awal di Layar:** Klip `v1` terbuka di `/clips/:clipId` dengan panel **Pemilih Sampul / Cover Terbaik** di kolom kiri.
-- **Langkah Uji:** Klik **`Pindai 6 Kandidat Cover`** -> tunggu 6 thumbnail muncul dengan 1 badge **`TOP`** -> klik kandidat ke-2.
-- **Hasil UI yang Diharapkan:** Banner hijau `Sampul cover v1 diperbarui dari detik ...s!` muncul, badge `Aktif: ...s` menyala, dan `:poster` `<video>` langsung segar.
-- **Hasil DB / Media yang Diharapkan:** File `storage/renders/<batch>/<clip>/v1/cover.jpg` diperbarui dengan frame baru.
-
-#### Konten 2: Belah Segmen + Auto-Deteksi Fokus Subjek -> Render `v2`
-- **Kondisi Awal di Layar:** Tab **`Timeline Visual`** menampilkan 1 segmen video sumber 2-pembicara (kiri `0-3s`, kanan `3-6s`).
-- **Langkah Uji:** Klik **`Belah Segmen`** (menjadi `2 Segmen`) -> klik **`Auto-Deteksi Fokus Subjek`** -> klik **`Render Timeline ke v2`**.
-- **Hasil UI yang Diharapkan:** Dropdown `#tl-framing` otomatis berpindah ke `auto_face_track`, blok segmen menampilkan koordinat kiri & kanan, dan `v2` selesai dirender dengan label `Framing: auto_face_track`.
-- **Hasil DB / Media yang Diharapkan:** `v2/video.mp4` berukuran `1080x1920` dengan crop horizontal dinamis sesuai `focusX` tiap segmen.
+- **Visual Timeline Editor (`visual-timeline-editor.md`)**: Menjadi lokasi kontrol tombol *Auto-Deteksi Fokus Subjek* dan slider *Fokus X*.
+- **AI Auto-Editor (`ai-video-generator.md`)**: Memakai preset `auto_face_track` (preset ke-38 di `master_presets`) pada saat generate batch awal.
+- **Download & Bulk ZIP (`download-dan-bundle.md`)**: Otomatis menyertakan berkas `cover.jpg` terbaru yang dipilih user.
 
 ---
 
-## 10. Disambiguasi Fitur Kembar & Batas Konteks Lintas-Menu
+## 7. Runbook Operasional & Pemeriksaan Data (Read-Only SQL)
 
-| Topik / Fitur Mirip | Yang Ditangani di Modul INI (M13 Smart Auto-Track & Cover) | Yang Berada di Modul LAIN | Perbedaan Kunci |
+```runbook
+# Cek preset auto_face_track di master_presets (read-only)
+SELECT category, code, label_id, is_active
+FROM master_presets
+WHERE code = 'auto_face_track';
+
+# Cek versi klip yang memiliki cover_image_path aktif terbaru (read-only)
+SELECT id, clip_id, version_number, cover_image_path, created_at
+FROM clip_versions
+WHERE cover_image_path IS NOT NULL
+ORDER BY created_at DESC
+LIMIT 20;
+```
+
+---
+
+## 8. Konfigurasi Environment (Key-Only)
+
+| Nama Variabel | Wajib | Keterangan Fungsi |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | Ya | Lokasi SQLite WAL penyimpan `master_presets` dan `clip_versions` |
+| `FFMPEG_PATH` | Ya | Binary FFmpeg lokal untuk RGB24 pipe, ekstraksi kandidat cover, & thumbnail YT 16:9 |
+
+---
+
+## 9. Peta Alur & Flow Testing Per-Konten UI (`9A` & `9B`)
+
+### 9A. Skenario Fungsional Utama (`FN`)
+
+| Kode Uji | Halaman / Endpoint | Langkah Uji | Hasil Diharapkan |
 | :--- | :--- | :--- | :--- |
-| **Framing `center_crop` vs `auto_face_track`** | Menghitung koordinat `focusX` (`0.08`-`0.92`) per segmen berdasarkan deteksi wajah/gerakan lalu memusatkan crop 9:16 pada subjek. | `center_crop` (`M6`) selalu memotong tetap di tengah (`50%`) tanpa analisis isi frame. | `auto_face_track` menjaga wajah pembicara di kiri/kanan tidak terpotong. |
-| **Cover Default vs Cover Frame Selector** | Memindai 6 kandidat berperingkat skor atau mengekstrak frame persis dari posisi playhead `<video>` kapan saja pasca-render. | Render awal (`M6`) otomatis mengambil 1 frame default di detik `1.2s`. | User bisa mengganti cover tanpa harus merender ulang seluruh MP4. |
+| `FN-01` | Tab `Timeline Visual` (`POST /auto-track-crop`) | Pindai video 2-pembicara (kiri `0-3s`, kanan `3-6s`) lalu render `v2` | Segmen 0 `focusX < 0.38`, Segmen 1 `focusX > 0.62`, output `v2/video.mp4` lolos `ffprobe 1080x1920` |
+| `FN-02` | Panel Cover Selector (`GET /cover-candidates`, `PATCH /cover`) | Klik **Pindai 6 Kandidat Cover** lalu pilih kandidat ke-2 | Tampil 6 thumbnail + 1 badge `TOP`; `cover.jpg` terbarui `> 1 KB` (`image/jpeg`) dan `<video poster>` langsung segar |
+| `FN-03` | Unduh Cover HD & YT 16:9 | Klik `HD` dan `YT 16:9` pada kartu kandidat | Mengunduh JPEG Full HD asli dan `1280x720` (`ffprobe` 16:9 valid) |
 
-- **Batas Tanggung Jawab Modul Ini:**
-  - **BERTANGGUNG JAWAB ATAS:** Deteksi fokus horizontal subjek/wajah 9:16 lokal, pemeringkatan 6 kandidat cover, dan pembaruan berkas `cover.jpg` per versi klip.
-  - **TIDAK MENANGANI:** Transkrip ucapan STT (`M5`), kloning BPM/scene-cut video referensi (`M11`), maupun ekspor arsip ZIP massal (`M9`).
+### 9B. Skenario Pengecualian & Penjaga (`EXC`)
+
+| Kode Uji | Kondisi Pemicu | Guard yang Bekerja | Hasil Diharapkan |
+| :--- | :--- | :--- | :--- |
+| `EXC-01` | Akses `GET /cover-candidate/9` (di luar rentang `0..5`) | Validator indeks `clipController` | Ditolak HTTP `400 INVALID_CANDIDATE_INDEX` |
+| `EXC-02` | Video tanpa wajah manusia (rekaman layar / produk) | Fallback `motion_edge` / `balanced_center` | Tetap mengembalikan `focusX` valid (`0.50`) tanpa crash |
+| `EXC-03` | Akses endpoint vision/cover tanpa sesi login | Middleware `requireAuth` | Ditolak HTTP `401 Unauthorized` |
+
+---
+
+## 10. Disambiguasi Fitur Kembar Lintas-Menu
+
+| Fitur Serupa | Lokasi | Perbedaan Peran yang Tegas |
+| :--- | :--- | :--- |
+| **Framing `auto_face_track` (`M13`)** vs **`center_crop` (`M6`)** | Dropdown Mode Framing | `center_crop` selalu memotong tetap di tengah (`50%`); `auto_face_track` menghitung `focusX` per segmen mengikuti posisi pembicara/subjek. |
+| **Cover Frame Selector (`M13/M21`)** vs **Cover Otomatis Awal (`M6`)** | Panel Kiri `/clips/:clipId` vs Worker Render | Render awal otomatis memotret 1 frame default di `1.2s`; Cover Selector memindai 6 momen terbaik + frame playhead + ekspor HD/YT 16:9 tanpa render ulang MP4. |
+
+---
+
+## 11. Observabilitas & Uji Otomatis
+
+- **Suite Integrasi `M13` & `M21`**: `apps/api/src/__tests__/m13.vision-crop-cover.test.ts` dan `apps/api/src/__tests__/m21.cover-download-and-critic-council.test.ts` memverifikasi pelacakan 2-pembicara kiri/kanan, 6 kandidat cover, pembaruan `cover.jpg`, unduhan HD & YT 16:9 (`1280x720`), & guard indeks ilegal `400`.
+
+---
+
+## 12. Riwayat Perubahan
+
+| Tanggal | Versi | Ringkasan Perubahan |
+| :--- | :---: | :--- |
+| `2026-11-28` | `v1.1.0-M13` | Rilis `vision-tracker.service.ts` (YCbCr Skin + Motion/Edge Auto-Track & 6-Candidate Cover Ranker), dynamic crop FFmpeg, & Panel Cover Selector. |
+| `2026-11-28` | `v1.6.0-M21` | Tambah unduhan langsung kandidat cover resolusi `HD` asli dan Thumbnail YouTube `16:9` (`1280x720`) via `extractCoverVariantAtTimestamp()`. |
+| `2026-12-06` | `v2.14.0-V3` | Upgrade dokumentasi ke Standar V3 Gold (Ringkasan Awam, `uimap`, `usecase`, `runbook` SQL read-only, `.env` Key-Only, & skenario `FN`/`EXC`). |

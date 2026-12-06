@@ -6,9 +6,13 @@ category: "04-export"
 route: "/maintenance"
 lead_developer: "AhmadArifff"
 status: "Done"
+doc_standard: "V3"
+lock_status: "OPEN"
 last_commit: "HEAD"
-last_updated: "2026-11-28"
-tags: ["maintenance", "storage", "retention-policy", "arsip-ringan", "orphan-cleanup", "m18"]
+last_updated: "2026-12-06"
+last_verified_against_code: "2026-12-06"
+archify_diagram: "/diagrams/clip-content-rewards/core-architecture.html"
+tags: ["maintenance", "storage", "retention-policy", "arsip-ringan", "orphan-cleanup", "M18"]
 database_tables:
   - "clips"
   - "clip_versions"
@@ -16,139 +20,205 @@ database_tables:
   - "master_presets"
   - "storage_cleanup_logs"
   - "render_jobs"
+shared_dependencies:
+  - "StudioShell.vue"
+  - "storage.ts"
+  - "export.service.ts"
+cross_menu_links:
+  - "download-dan-bundle"
+  - "kalender-dan-excel"
+  - "master-presets-doctor"
 ---
 
-# Storage Maintenance, Lifecycle Retention & Content Hygiene Center
-
-> **Informasi Modul**: Route: `/maintenance` (+ Badge Alert di `StudioShell.vue` & Banner di `/campaigns`) | Penanggung Jawab: **AhmadArifff** | Status: **`Done`** | Terakhir Diperbarui: **2026-11-28**
+# Storage Maintenance, Lifecycle Retention & Content Hygiene Center (`M18`)
 
 ---
 
-## 1. Ringkasan Eksekutif (3 Kalimat Inti)
+## 1. Ringkasan Eksekutif & Preview Tata Letak UI (`uimap`)
 
-1. **Fungsi Produk**: Menyediakan pusat kendali pemeliharaan penyimpanan lokal (`/maintenance`) untuk memantau kapasitas folder `storage/`, mendeteksi klip menganggur yang sudah `>= 30 hari` (peringatan dini `14 hari`) tanpa dicek maupun dijadwalkan upload, serta menyediakan aksi pembersihan aman yang terukur.
-2. **Alur & Mesin Utama**: Backend melacak sinyal interaksi nyata (`lastInspectedAt`, `downloadCount`, `lastDownloadedAt`), memindai disk lokal (`uploads/`, `renders/`, `temp/`, `DB`, versi non-aktif, orphan files, render gagal), dan mengeksekusi **Arsip Ringan** (hapus MP4 saja, pertahankan Skor/Playbook/Kalender/Excel) maupun penghapusan permanen dengan kunci anti-bentrok `409` serta audit log `storage_cleanup_logs`.
-3. **Dampak Nyata**: SSD laptop/PC kreator tidak menumpuk bergiga-giga oleh klip yang terlupa, versi percobaan lama, maupun raw footage campaign kedaluwarsa, namun histori performa, Upload Playbook, Kalender, dan Laporan Excel tetap aman 100% di bawah kebijakan **Zero Silent Auto-Delete**.
+### 1A. Tiga Kalimat Emas (Executive Summary)
+1. **Fungsi Bisnis**: Modul ini menyediakan pusat pemeliharaan penyimpanan lokal (`/maintenance`) untuk memantau kapasitas folder `storage/`, mendeteksi klip menganggur `>= 30 hari` (peringatan dini `14 hari`) tanpa dicek atau dijadwalkan upload, serta mengeksekusi pembersihan terukur di bawah kebijakan mutlak **Zero Silent Auto-Delete**.
+2. **Alur & Data Kunci**: Backend melacak sinyal interaksi nyata (`last_inspected_at`, `download_count`, `last_downloaded_at`), membaca kebijakan retensi dinamis dari `master_presets` (`category='retention_policy'`), menyediakan **Arsip Ringan (`prune-media`)** yang menghapus file MP4/subtitle besar sambil menjaga Skor Viral, Playbook, Kalender, & Excel tetap utuh, serta mencatat setiap penghematan MB ke `storage_cleanup_logs` dengan guard konkurensi `409 RENDER_IN_PROGRESS`.
+3. **Dampak Nyata**: SSD laptop/PC kreator tetap lega bebas tumpukan file MP4 terlupa, versi percobaan lama, raw video kedaluwarsa, maupun berkas orphan, tanpa pernah kehilangan histori laporan bisnis maupun menghapus aset penting secara diam-diam.
 
----
+> [!NOTE] **Penjelasan Bahasa Awam**
+> Bayangkan modul ini sebagai **petugas kebersihan pintar yang selalu minta izin dulu** untuk ruang penyimpanan komputer Anda. Jika ada klip video yang sudah 30 hari dibuat tapi lupa dicek atau belum dijadwalkan tayang, muncul lencana peringatan di menu samping. Anda bisa memilih untuk langsung menjadwalkannya, melindunginya dengan **Pin**, menunda peringatan (**Snooze 30 Hari**), atau memakai **Arsip Ringan** (menghapus file MP4 yang berat tetapi catatan Skor Viral, Playbook, Kalender, dan Excel-nya tetap utuh!).
 
-## 2. Core Flow & Topologi Arsitektur
+### 1B. Preview Tata Letak & Katalog Elemen UI
 
-### Alur Kerja Normal (Happy Path)
-1. Saat user membuka halaman studio mana pun, `StudioShell.vue` memanggil `GET /api/maintenance/alert-summary` secara ringan dan menampilkan badge angka merah/kuning pada menu **Maintenance** bila ada klip melewati ambang retensi atau disk melewati batas peringatan.
-2. User membuka `/maintenance` (`GET /api/maintenance/overview`) untuk melihat 4 KPI kapasitas, bar distribusi folder, banner peringatan proaktif, dan 6 tab pemeliharaan (*Perlu Keputusan*, *Sudah Tayang*, *Versi Lama*, *Raw Video*, *Sampah & Orphan*, *Dilindungi & Log*).
-3. Pada setiap klip menganggur, user dapat memilih **Cek** (`/clips/:id`), **Jadwalkan** (`/calendar`), **Lindungi (Pin)**, **Snooze 30 Hari**, **Arsip Ringan (Hapus MP4)**, atau **Hapus Permanen** melalui modal konfirmasi Dry-Run perkiraan MB.
-4. Seluruh aksi pembersihan memvalidasi ketiadaan job render aktif (`409 RENDER_IN_PROGRESS`), menghapus file dalam batas `resolveSafeStoragePath()`, dan mencatat hasil penghematan ke `storage_cleanup_logs`.
-
-### Diagram Alir Proses (Mermaid)
-```mermaid
-graph TD
-  A["Interaksi User: Inspect / Download / Schedule"] --> B["Update Sinyal di Tabel clips"]
-  B --> C["GET /api/maintenance/overview & alert-summary"]
-  C --> D["Badge Sidebar + Banner Dashboard + 6 Tab /maintenance"]
-  D --> E{"Keputusan User (Zero Silent Auto-Delete)"}
-  E -->|"Pin / Snooze"| F["PATCH /api/maintenance/clips/:id/retention"]
-  E -->|"Arsip Ringan"| G["POST /prune-media (Hapus MP4, Simpan Playbook/Excel)"]
-  E -->|"Hapus / Bersih"| H["POST /delete-clips | /cleanup-inactive-versions | /cleanup-orphans | /delete-raw-assets"]
-  G --> I["Catat Audit ke storage_cleanup_logs"]
-  H --> I
+```uimap
+screen: Pusat Maintenance Disk, Retensi 30 Hari & Arsip Ringan | route: /maintenance | layout: kpi-strip-plus-6tabs
+header: breadcrumb: Studio > Maintenance Disk & Retensi | title: Storage Maintenance, Lifecycle Retention & Hygiene Center | subtitle: Pantau kapasitas lokal, tangani klip menganggur >= 30 hari, arsipkan MP4 ringan, & lihat audit log | badge: M18 ZERO AUTO-DELETE
+buttons:
+  - secondary | Lindungi (Pin) / Snooze 30 Hari | #btn-retention-protect | Mengeluarkan klip evergreen dari daftar peringatan & pembersihan massal
+  - primary | Arsip Ringan (Hapus MP4 Saja) | #btn-prune-media | Menghapus MP4/ASS/SRT besar sambil mempertahankan Skor, Playbook, Kalender & Excel
+  - secondary | Hapus Permanen / Bersihkan Versi Lama / Orphan | #btn-cleanup-action | Membuka modal konfirmasi Dry-Run estimasi MB sebelum menghapus
+  - primary | Simpan Kebijakan Retensi | #btn-save-policy | Mengubah ambang hari peringatan/kritis & kuota peringatan disk di master_presets
+panels:
+  - col: top | title: 4 Kartu KPI Kapasitas & Bar Distribusi Folder | kind: kpi-grid | items: Total Storage, Klip Kritis >= 30h, Estimasi Ruang Bisa Dihemat, Total Ruang Dibebaskan | desc: Ringkasan langsung kesehatan SSD lokal
+  - col: bottom | title: 6 Tab Pemeliharaan + Modal Konfirmasi Dry-Run MB | kind: tabs-table | items: Perlu Keputusan, Sudah Tayang, Versi Lama, Raw Video, Sampah & Orphan, Dilindungi & Log Audit | desc: Kendali penuh pembersihan lintas 6 kategori dengan proteksi render 409
+filters: Tab Kategori (6 Tab) | Pengaturan Ambang Retensi (7 / 14 / 30 / 60 Hari & Kuota GB)
 ```
 
-### Peta Komponen Arsitektur
-- **Frontend Pages & Layout**: `apps/web/pages/maintenance.vue`, `apps/web/components/layout/StudioShell.vue`, `apps/web/pages/campaigns/index.vue`, `apps/web/pages/clips/[clipId].vue`
-- **Backend Routes & Controller**: `apps/api/src/routes/maintenance.routes.ts`, `apps/api/src/controllers/maintenance.controller.ts`
-- **Backend Services**: `apps/api/src/services/maintenance.service.ts`, `apps/api/src/services/clip.service.ts` (tracking `lastInspectedAt`), `apps/api/src/services/export.service.ts` (tracking `downloadCount`)
-- **Shared Zod Contracts**: `RetentionPolicyConfigSchema`, `UpdateRetentionPolicyInputSchema`, `ClipRetentionActionInputSchema`, `MaintenanceBulkClipsInputSchema`, `MaintenanceDeleteRawAssetsInputSchema` di `packages/shared/src/index.ts`
+---
+
+## 2. Use Case (Diagram + Skenario Awam), Alur Proses & Peta Komponen
+
+### 2A. Diagram Use Case Interaktif
+
+```usecase
+system: Storage Maintenance & Lifecycle Retention Center (M18)
+actors:
+  - id: creator | label: Kreator Studio | type: person | side: left | role: Pengambil Keputusan Retensi & Pembersihan Disk
+  - id: maintApi | label: Express Maintenance & Retention API | type: system | side: right | role: Pemindai Disk, Penjaga 409 Render Lock & Audit Log
+usecases:
+  - id: UC-01 | label: Pantau Badge Alert Sidebar & Overview Kapasitas | summary: Sistem menghitung klip melewati ambang retensi & pemakaian folder uploads/renders/temp
+  - id: UC-02 | label: Lindungi (Pin) atau Snooze 30 Hari Klip Evergreen | summary: Kreator mengecualikan klip tertentu dari peringatan retensi dan seleksi massal
+  - id: UC-03 | label: Eksekusi Arsip Ringan (Hapus MP4, Jaga Playbook & Excel) | summary: Sistem menghapus file MP4/ASS/SRT besar, mengisi media_pruned_at, & tetap menjaga cover + laporan
+  - id: UC-04 | label: Bersihkan Versi Lama, Raw Kedaluwarsa & Berkas Orphan | summary: Kreator meninjau Dry-Run MB lalu membersihkan sampah disk dengan pencatatan storage_cleanup_logs
+links:
+  - creator -> UC-01
+  - creator -> UC-02
+  - creator -> UC-03
+  - creator -> UC-04
+  - UC-01 -> maintApi
+  - UC-02 -> maintApi
+  - UC-03 -> maintApi
+  - UC-04 -> maintApi
+```
+
+**Skenario Utama (Pre-Condition & Post-Condition):**
+- **UC-02 (Pin / Snooze)**:
+  - *Pre-Condition*: Terdapat klip yang muncul di Tab *Perlu Keputusan* karena melewati ambang hari retensi.
+  - *Post-Condition*: `clips.retention_protected = true` atau `clips.snoozed_until > now` sehingga klip langsung hilang dari daftar peringatan.
+- **UC-03 (Arsip Ringan Non-Destruktif)**:
+  - *Pre-Condition*: Tidak ada job render aktif (`render_jobs` = 0) dan user menyetujui modal Dry-Run estimasi MB.
+  - *Post-Condition*: File `.mp4/.ass/.srt` terhapus dari disk, `clips.media_pruned_at` terisi, `cover.jpg` + `upload_playbook_json` + jadwal Kalender/Excel tetap utuh, dan 1 baris audit masuk `storage_cleanup_logs`.
+
+### 2B. Diagram Alir Proses (Mermaid)
+
+```mermaid
+flowchart TD
+  A["Interaksi User: Inspect / Download / Schedule"] --> B["Update Sinyal di clips (lastInspectedAt / downloadCount)"]
+  B --> C["GET /api/maintenance/alert-summary & /overview"]
+  C --> D["Badge Sidebar + Banner Dashboard + 6 Tab /maintenance"]
+  D --> E{"Keputusan Eksplisit User (Zero Silent Auto-Delete)"}
+  E -- "Pin / Snooze" --> F["PATCH /api/maintenance/clips/:id/retention"]
+  E -- "Arsip Ringan / Hapus" --> G{"Active render_jobs === 0?"}
+  G -- "Ada Render Aktif" --> H["Tolak HTTP 409 RENDER_IN_PROGRESS"]
+  G -- "Aman" --> I["Hapus File dalam resolveSafeStoragePath() + Catat storage_cleanup_logs"]
+```
 
 ---
 
-## 3. Matriks Keterlibatan Basis Data & Storage Lokal
+## 3. Arsitektur Layer & Peta Berkas Sumber
 
-| Tabel Prisma / Storage | Kolom / File Kunci | Tipe Aksi | Skenario Alur | Keterangan & Logika Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `clips` | `last_inspected_at`, `last_downloaded_at`, `download_count`, `retention_protected`, `snoozed_until`, `media_pruned_at` | `SELECT` / `UPDATE` / `DELETE` | **Core Flow** | Melacak interaksi nyata, proteksi Pin/Snooze, dan penanda Arsip Ringan |
-| `clip_versions` | `output_video_path`, `output_ass_path`, `output_srt_path`, `cover_image_path` | `SELECT` / `UPDATE` | **Core Flow** | Mengosongkan path MP4/ASS/SRT saat Arsip Ringan sambil mempertahankan skor & Playbook |
-| `master_presets` | `category='retention_policy'`, `code='default_policy' / 'user_<id>'` | `SELECT` / `UPSERT` | **Core Flow** | Menyimpan ambang hari & batas peringatan disk secara dinamis tanpa hardcode |
-| `storage_cleanup_logs` | `action_type`, `items_affected`, `freed_bytes`, `summary` | `INSERT` / `SELECT` | **Core Flow** | Audit histori penghematan ruang disk sepanjang waktu |
-| `storage/uploads/`, `renders/`, `temp/` | Berkas `.mp4`, `.ass`, `.srt`, temp/orphan | `STAT` / `DELETE` | **Core Flow** | Tervalidasi ketat lewat `resolveSafeStoragePath()` |
+| Lapisan | Berkas Utama | Tanggung Jawab |
+| :--- | :--- | :--- |
+| **Database & Shared** | `apps/api/prisma/schema.prisma` (`StorageCleanupLog`, 6 kolom retensi `Clip`), `packages/shared/src/index.ts` | Skema retensi, audit log pembersihan, & 5 kontrak Zod M18 |
+| **Backend Service & Routes** | `apps/api/src/services/maintenance.service.ts`, `apps/api/src/controllers/maintenance.controller.ts`, `apps/api/src/routes/maintenance.routes.ts` | Pemindai disk & orphan, aturan retensi dinamis `master_presets`, Arsip Ringan, guard `409`, & audit log |
+| **Frontend UI** | `apps/web/pages/maintenance.vue`, `apps/web/components/layout/StudioShell.vue`, `apps/web/pages/campaigns/index.vue`, `apps/web/pages/clips/[clipId].vue` | Halaman 6 tab `/maintenance` 3 tema, modal Dry-Run MB, badge sidebar, banner dashboard, & fallback Arsip Ringan di Clip Inspector |
 
 ---
 
-## 4. Logika Bisnis, Keamanan & Validasi Kunci
+## 4. Kontrak API & Database
 
-1. **Zero Silent Auto-Delete Policy**: Tidak pernah menghapus file media secara otomatis di background tanpa konfirmasi eksplisit pengguna (wajib melewati modal Dry-Run preview MB).
-2. **Proteksi Konkurensi Render (`409 RENDER_IN_PROGRESS`)**: Seluruh endpoint pembersihan disk menolak eksekusi apabila masih ada baris `render_jobs` berstatus `queued` atau `processing`.
-3. **Arsip Ringan Non-Destruktif (`prune-media`)**: Menghapus file MP4/ASS/SRT besar namun mempertahankan `cover.jpg`, `viralScoreTotal`, `uploadPlaybookJson`, jadwal Kalender (`M14`), dan ekspor Excel `.xlsx` agar histori laporan bisnis tetap utuh.
-4. **Isolasi Kepemilikan Data (IDOR Guard) & Path Traversal Guard**: Seluruh mutasi memverifikasi `campaign.userId === req.user.sub` dan semua operasi disk wajib melalui `resolveSafeStoragePath()`.
-
----
-
-## 5. Skenario Edge Cases & Celah Lapangan (*Field Edge-Case & Gap Audit*)
-
-| No | Skenario Edge Case | Potensi Risiko Lapangan | Solusi & Penanganan Sistem |
-| :-: | :--- | :--- | :--- |
-| 1 | **Klip menganggur >= 30 hari tidak pernah dibuka/dijadwalkan** | File MP4 mati menumpuk di laptop tanpa disadari. | Terdeteksi otomatis di Tab *Perlu Keputusan* + badge merah di sidebar dengan pilihan Cek, Jadwalkan, Pin, Snooze, Arsip MP4, atau Hapus Permanen. |
-| 2 | **Klip evergreen sengaja disimpan untuk bulan depan** | Terhapus tidak sengaja saat bersih-bersih massal. | Fitur **Lindungi (Pin)** (`retentionProtected = true`) & **Snooze 30 Hari** mengeluarkan klip dari daftar peringatan & seleksi massal. |
-| 3 | **Klip sudah tayang, MP4 ingin dihapus tapi laporan Excel masih butuh data** | Jika baris klip dihapus permanen, statistik & riwayat Excel ikut hilang. | Fitur **Arsip Ringan** menghapus MP4 saja (`mediaPrunedAt` terisi), halaman Clip Inspector tetap menampilkan Playbook & Skor dengan pemberitahuan ramah. |
-| 4 | **Menghapus video mentah (`raw_video`) pada campaign yang masih diedit** | Prompt Re-Editor & Visual Timeline tidak punya sumber video lagi. | Tab *Raw Video* menampilkan peringatan eksplisit dan hanya memberi lencana *"Disarankan Hapus"* pada campaign yang selesai/lewat deadline/diarsipkan. |
-| 5 | **User menekan Bersihkan Sampah saat FFmpeg sedang merender batch** | Menghapus file temp yang sedang dipakai FFmpeg sehingga render korup. | Guard `assertNoActiveRenderJobs()` langsung mengembalikan HTTP `409 RENDER_IN_PROGRESS`. |
+| Endpoint | Auth | Payload / Query | Response / Status |
+| :--- | :---: | :--- | :--- |
+| `GET /api/maintenance/alert-summary` | Wajib Cookie | - | `200 OK` `{ criticalCount, warningCount, totalAlerts }` untuk badge sidebar |
+| `GET /api/maintenance/overview` | Wajib Cookie | - | `200 OK` KPI, 6 kategori item, kebijakan aktif, & histori `storage_cleanup_logs` |
+| `PATCH /api/maintenance/policy` | Wajib Cookie | `UpdateRetentionPolicyInput` | `200 OK` simpan ambang hari & kuota disk ke `master_presets` |
+| `PATCH /api/maintenance/clips/:id/retention` | Wajib Cookie | `{ action: 'pin' \| 'unpin' \| 'snooze' \| 'clear_snooze', snoozeDays? }` | `200 OK` |
+| `POST /api/maintenance/actions/prune-media` | Wajib Cookie | `{ clipIds: string[] }` | `200 OK` Arsip Ringan / `409 RENDER_IN_PROGRESS` |
+| `POST /api/maintenance/actions/delete-clips` | Wajib Cookie | `{ clipIds: string[] }` | `200 OK` hapus permanen / `409 RENDER_IN_PROGRESS` |
+| `POST /api/maintenance/actions/cleanup-inactive-versions` | Wajib Cookie | `{}` | `200 OK` hapus versi non-aktif lama / `409` |
+| `POST /api/maintenance/actions/cleanup-orphans` | Wajib Cookie | `{}` | `200 OK` bersihkan file orphan & gagal / `409` |
+| `POST /api/maintenance/actions/delete-raw-assets` | Wajib Cookie | `{ mediaAssetIds: string[] }` | `200 OK` hapus raw video campaign selesai / `409` |
 
 ---
 
-## 6. Checklist Pengujian & Hasil yang Diharapkan (Smoke Test)
+## 5. Keamanan, Guardrails & Anti-Slop
 
-| ID Uji | Skenario Uji | Input Data | Hasil UI yang Diharapkan | Hasil DB / Disk yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| `TC-01` | Deteksi klip menganggur 35 hari + Pin/Snooze | Klip backdated 35 hari belum dicek & unscheduled | Muncul di Tab *Perlu Keputusan* (`Kritis 35 Hari`) & badge merah di sidebar; hilang setelah klik *Lindungi* / *Snooze 30h* | `retention_protected = true` / `snoozed_until > now` |
-| `TC-02` | Arsip Ringan (`prune-media`) | Klip hasil render dengan MP4 fisik valid | Modal Dry-Run MB -> sukses, ruang disk berkurang, Clip Inspector tetap menampilkan Skor & Playbook | File `.mp4/.ass/.srt` terhapus dari disk, `cover.jpg` + `upload_playbook_json` utuh, tercatat di `storage_cleanup_logs` |
-| `TC-03` | Proteksi `409` saat render berjalan | `render_jobs` aktif berstatus `processing` | Pesan peringatan bahwa pembersihan dikunci sementara | API mengembalikan HTTP `409 RENDER_IN_PROGRESS` tanpa menghapus file |
-
----
-
-## 7. Panduan Tanya-Jawab Cepat (*Operational Q&A*)
-
-- **Pertanyaan:** *Apakah klip yang melewati 30 hari otomatis terhapus sendiri?*
-  - **Jawaban:** Tidak. Sistem mematuhi kebijakan **Zero Silent Auto-Delete** sehingga hanya menyalakan peringatan & badge notifikasi agar Anda sendiri yang memutuskan (Jadwalkan, Pin, Snooze, Arsip Ringan, atau Hapus Permanen).
-- **Pertanyaan:** *Apa bedanya Arsip Ringan vs Hapus Permanen?*
-  - **Jawaban:** **Arsip Ringan** hanya menghapus file MP4/subtitle besar di disk namun tetap menyimpan Skor Viral, Upload Playbook, link tayang, Kalender, dan Laporan Excel; sedangkan **Hapus Permanen** menghapus seluruh file fisik dan catatan klip dari database.
+1. **Zero Silent Auto-Delete Policy**: Tidak pernah menghapus media secara otomatis di background tanpa konfirmasi eksplisit user lewat modal Dry-Run perkiraan MB.
+2. **Render Lock Guard (`409 RENDER_IN_PROGRESS`)**: `assertNoActiveRenderJobs()` mengunci seluruh mutasi penghapusan disk bila ada job render berstatus `queued`/`processing`.
+3. **Arsip Ringan Utuh untuk Laporan**: Menghapus `.mp4/.ass/.srt` namun menjaga `cover.jpg`, Skor Viral, Playbook, Kalender, & Excel tetap dapat dibuka dengan pesan ramah di Clip Inspector.
+4. **IDOR & Path Traversal Guard**: Seluruh aksi memverifikasi `campaign.userId === req.user.sub` dan semua jalur disk wajib melewati `resolveSafeStoragePath()`.
 
 ---
 
-## 8. Riwayat Perubahan (*Changelog*)
+## 6. Ketergantungan Lintas Modul
 
-| Tanggal | Commit Hash | Pengembang | Milestone | Ringkasan Perubahan & Dampak |
-| :--- | :--- | :--- | :---: | :--- |
-| 2026-11-28 | `HEAD` | AhmadArifff | **M18** | Implementasi Storage Maintenance, Lifecycle Retention Policy dinamis, Tracking Interaksi (`lastInspectedAt`/`downloadCount`), Arsip Ringan, Orphan/Version/Raw Cleanup, Badge Sidebar + Banner Dashboard, & `StorageCleanupLog`. |
-
----
-
-## 9. Peta Alur & Flow Testing Per-Konten UI
-
-### 9A. Matriks Keterlacakan Per-Konten
-
-| No | Elemen UI & File Vue | Composable / Client | Endpoint HTTP | Rantai Fungsi Backend | Tabel DB / Storage Terdampak |
-| :-: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Badge Alert Sidebar & Banner Dashboard**<br>`StudioShell.vue`, `pages/campaigns/index.vue` | `apiRequest('/api/maintenance/alert-summary')` | `GET /api/maintenance/alert-summary` | `maintenanceController.alertSummary` -> `maintenanceService.getAlertSummary` | `clips`, `master_presets`, `storage/` (`SELECT`) |
-| **2** | **Panel Aturan Retensi (7/14/30/60h & Kuota Disk)**<br>`pages/maintenance.vue` | `apiRequest('/api/maintenance/policy')` | `PATCH /api/maintenance/policy` | `maintenanceController.updatePolicy` -> `maintenanceService.updatePolicy` | `master_presets` (`UPSERT`) |
-| **3** | **Aksi Pin / Snooze & Arsip Ringan / Hapus**<br>`pages/maintenance.vue` | `apiRequest('/api/maintenance/...')` | `PATCH /clips/:id/retention`, `POST /actions/prune-media`, `/delete-clips`, `/cleanup-inactive-versions`, `/cleanup-orphans`, `/delete-raw-assets` | `maintenanceController.*` -> `maintenanceService.*` | `clips`, `clip_versions`, `media_assets`, `storage_cleanup_logs`, `storage/` |
-
-### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
-
-#### Konten 1: Arsip Ringan Klip Menganggur 35 Hari
-- **Kondisi Awal di Layar:** Terdapat 1 klip berusia 35 hari (`Belum Pernah Dicek | Belum Dijadwalkan`) dengan file `video.mp4` di disk.
-- **Langkah Uji:** Buka `/maintenance` -> pastikan badge & kartu KPI menampilkan `1 klip` kritis -> klik **`Arsip MP4`** -> baca Dry-Run MB pada modal konfirmasi -> klik **`Ya, Lanjutkan`**.
-- **Hasil UI yang Diharapkan:** Banner hijau mengonfirmasi ruang MB yang dibebaskan, klip berpindah dari daftar menganggur, Log Pembersihan bertambah 1 baris, dan saat membuka `/clips/:clipId` tampil informasi *Media MP4 Diarsipkan Ringan* dengan Skor Viral & Playbook tetap lengkap.
-- **Hasil DB / Disk yang Diharapkan:** File fisik `.mp4/.ass/.srt` terhapus, `clips.media_pruned_at` terisi, `storage_cleanup_logs` bertambah 1 record.
+- **Download & Bulk ZIP (`download-dan-bundle.md`)**: Menyuplai sinyal interaksi `download_count` dan `last_downloaded_at` pada `clips`.
+- **Kalender & Excel (`kalender-dan-excel.md`)**: Data klip yang di-Arsip Ringan tetap terbaca lengkap pada Kalender & laporan Excel 3-sheet.
+- **StudioShell (`suite-company-profile-dan-switcher.md`)**: Menampilkan badge alert `/maintenance` pada sidebar workspace Clipper maupun Affiliate.
 
 ---
 
-## 10. Disambiguasi Fitur Kembar & Batas Konteks Lintas-Menu
+## 7. Runbook Operasional & Pemeriksaan Data (Read-Only SQL)
 
-| Topik / Fitur Mirip | Yang Ditangani di Modul INI (`/maintenance`) | Yang Berada di Modul LAIN | Perbedaan Kunci |
+```runbook
+# Cek histori audit pembersihan disk & total ruang dibebaskan (read-only)
+SELECT id, action_type, items_affected, freed_bytes, summary, created_at
+FROM storage_cleanup_logs
+ORDER BY created_at DESC
+LIMIT 20;
+
+# Cek daftar klip berstatus Arsip Ringan atau dilindungi Pin/Snooze (read-only)
+SELECT id, angle_title, publish_status, retention_protected, snoozed_until, media_pruned_at, updated_at
+FROM clips
+WHERE retention_protected = 1 OR snoozed_until IS NOT NULL OR media_pruned_at IS NOT NULL
+ORDER BY updated_at DESC
+LIMIT 20;
+```
+
+---
+
+## 8. Konfigurasi Environment (Key-Only)
+
+| Nama Variabel | Wajib | Keterangan Fungsi |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | Ya | Lokasi SQLite WAL penyimpan `clips`, `master_presets`, & `storage_cleanup_logs` |
+
+---
+
+## 9. Peta Alur & Flow Testing Per-Konten UI (`9A` & `9B`)
+
+### 9A. Skenario Fungsional Utama (`FN`)
+
+| Kode Uji | Halaman / Endpoint | Langkah Uji | Hasil Diharapkan |
 | :--- | :--- | :--- | :--- |
-| **Pembersihan Disk Lokal** | Pusat komprehensif 6 kategori (Retensi 30 hari, Arsip Ringan, Versi Lama, Raw Video, Orphan/Gagal, Kebijakan Dinamis & Audit Log). | Tombol cepat *"Bersihkan File Sementara"* di `DoctorPanel.vue` (`/settings/api-keys`, `M9`). | `DoctorPanel` hanya pembersihan cepat `storage/temp`; `/maintenance` mengelola seluruh siklus hidup media & retensi konten. |
-| **Jadwal Publikasi Klip** | Membaca `publishStatus` untuk memberi peringatan klip belum dijadwalkan & tautan cepat ke Kalender. | Penjadwalan tanggal, Auto-Jadwalkan, & Ekspor Excel (`.xlsx`) di `/calendar` (`M14`). | `/maintenance` memantau retensi & kapasitas file; `/calendar` mengatur penjadwalan & ekspor laporan. |
+| `FN-01` | `/maintenance` (`GET /overview`, `PATCH /retention`) | Deteksi klip menganggur 35 hari -> klik **Lindungi (Pin)** atau **Snooze 30 Hari** | Badge merah tampil sebelum aksi, hilang setelah Pin/Snooze (`retention_protected = true` / `snoozed_until > now`) |
+| `FN-02` | Arsip Ringan (`POST /actions/prune-media`) | Klik **Arsip MP4** -> konfirmasi modal Dry-Run MB | File `.mp4/.ass/.srt` terhapus, `cover.jpg` + Playbook + Excel utuh, `storage_cleanup_logs` bertambah 1 baris |
+| `FN-03` | Kebijakan Dinamis (`PATCH /policy`) | Ubah ambang kritis retensi atau batas kuota disk lalu simpan | Tersimpan di `master_presets` (`category='retention_policy'`) dan langsung diterapkan pada pemindaian berikutnya |
 
-- **Batas Tanggung Jawab Modul Ini:**
-  - **BERTANGGUNG JAWAB ATAS:** Pemantauan kapasitas penyimpanan lokal, deteksi klip menganggur lintas ambang hari, pelacakan interaksi klip, proteksi Pin/Snooze, Arsip Ringan MP4, pembersihan versi lama/orphan/raw, dan audit log pembersihan.
-  - **TIDAK MENANGANI:** Rendering video FFmpeg (`M6`/`M8`), penjadwalan tanggal upload (`M14`), maupun pengaturan kunci API BYOK (`M4`).
+### 9B. Skenario Pengecualian & Penjaga (`EXC`)
+
+| Kode Uji | Kondisi Pemicu | Guard yang Bekerja | Hasil Diharapkan |
+| :--- | :--- | :--- | :--- |
+| `EXC-01` | Panggil aksi pembersihan saat ada `render_jobs` berstatus `processing` | `assertNoActiveRenderJobs()` | Ditolak HTTP `409 RENDER_IN_PROGRESS` tanpa menghapus 1 file pun |
+| `EXC-02` | User mencoba menghapus klip/raw milik akun lain | IDOR Ownership Check `maintenanceService` | Ditolak aman (tidak memengaruhi data akun lain) |
+| `EXC-03` | Akses `/api/maintenance/*` tanpa sesi login | Middleware `requireAuth` | Ditolak HTTP `401 Unauthorized` |
+
+---
+
+## 10. Disambiguasi Fitur Kembar Lintas-Menu
+
+| Fitur Serupa | Lokasi | Perbedaan Peran yang Tegas |
+| :--- | :--- | :--- |
+| **Pusat Maintenance (`/maintenance`, `M18`)** vs **Bersihkan Temp (`DoctorPanel`, `M9`)** | `/maintenance` vs `/settings/api-keys` | `DoctorPanel` hanya pembersihan cepat `storage/temp/`; `/maintenance` mengelola siklus hidup 6 kategori media, retensi 30 hari, Pin/Snooze, Arsip Ringan, & audit log. |
+| **Status Jadwal di `/maintenance`** vs **Kalender Interaktif (`/calendar`)** | `/maintenance` vs `/calendar` | `/maintenance` hanya membaca status publikasi untuk mendeteksi klip terlupa; penjadwalan Drag & Drop dan ekspor Excel/.ics berada di `/calendar`. |
+
+---
+
+## 11. Observabilitas & Uji Otomatis
+
+- **Suite Integrasi `M18`**: `apps/api/src/__tests__/m18.maintenance-retention.test.ts` memverifikasi deteksi klip menganggur 35 hari, aksi Pin/Snooze, Arsip Ringan (`prune-media`) dengan preservasi Playbook/cover, proteksi `409` saat render aktif, & pencatatan `storage_cleanup_logs`.
+
+---
+
+## 12. Riwayat Perubahan
+
+| Tanggal | Versi | Ringkasan Perubahan |
+| :--- | :---: | :--- |
+| `2026-11-28` | `v1.3.0-M18` | Rilis Storage Maintenance, Lifecycle Retention Policy dinamis, Tracking Interaksi (`lastInspectedAt`/`downloadCount`), Arsip Ringan, Orphan/Version/Raw Cleanup, & `StorageCleanupLog`. |
+| `2026-12-06` | `v2.14.0-V3` | Upgrade dokumentasi ke Standar V3 Gold (Ringkasan Awam, `uimap`, `usecase`, `runbook` SQL read-only, `.env` Key-Only, & skenario `FN`/`EXC`). |
