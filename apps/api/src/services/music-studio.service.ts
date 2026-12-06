@@ -1219,6 +1219,8 @@ export const musicStudioService = {
           voiceoverFilePath: fresh.voiceoverFilePath,
           voiceoverEnabled: Boolean(fresh.voiceoverEnabled),
           blockVoiceoverForLiveAudio: linked?.rulebook?.audioPolicy === 'strict_keep_original',
+          sfxPack: input.sfxPack,
+          sfxVolume: input.sfxVolume,
           onProgress: (pct, stageLabel) => {
             setLiveRenderState(projectId, {
               status: 'rendering',
@@ -1264,7 +1266,13 @@ export const musicStudioService = {
                 ? input.targetPlatform === 'youtube_shorts'
                   ? 'youtube_shorts_sound_overlay'
                   : 'tiktok_trending_overlay'
-                : 'none'
+                : 'none',
+              sfxPack:
+                isMuted || linked?.rulebook?.audioPolicy === 'strict_keep_original'
+                  ? 'off'
+                  : (input.sfxPack ?? 'off'),
+              sfxVolume: input.sfxVolume ?? 0.32,
+              sfxCues: []
             },
             hookBanner: {
               enabled: input.burnInLyrics && hookText.length > 0,

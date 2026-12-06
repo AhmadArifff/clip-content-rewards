@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import type { BriefRulebook, TargetConfig } from '@clip/shared';
-import { Sparkles, Calculator, BookmarkPlus, Play, Globe2, Film } from 'lucide-vue-next';
+import type { BriefRulebook, SfxPresetId, TargetConfig } from '@clip/shared';
+import { Sparkles, Calculator, BookmarkPlus, Play, Globe2, Film, Volume2 } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 
 interface MasterPresetRow {
@@ -92,6 +92,7 @@ const config = ref<TargetConfig>({
   editAssemblyMode: 'cinema_remix',
   colorGrade: 'viral_high_contrast',
   enableCinemaTransitions: true,
+  sfxPack: 'off',
   batchCount: 3,
   referencePacingId: null,
   brandKitId: null,
@@ -114,6 +115,41 @@ const COUNTRY_DEFAULT_LANGUAGE_MAP: Record<string, string> = {
 
 const isInternationalTarget = computed(() => config.value.countryCode.toUpperCase() !== 'ID');
 const isStrictLiveAudioBrief = computed(() => props.briefRulebook?.audioPolicy === 'strict_keep_original');
+const isSfxLockedOff = computed(
+  () => isStrictLiveAudioBrief.value || config.value.initialAudioMode === 'mute_for_platform_sound'
+);
+const playingSfxId = ref<SfxPresetId | null>(null);
+let previewAudioEl: HTMLAudioElement | null = null;
+
+function playSfxPreview(presetId: SfxPresetId) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (previewAudioEl) {
+      previewAudioEl.pause();
+      previewAudioEl = null;
+    }
+    const audio = new Audio(`/api/sfx/preview/${presetId}`);
+    playingSfxId.value = presetId;
+    audio.onended = () => {
+      if (playingSfxId.value === presetId) playingSfxId.value = null;
+    };
+    audio.onerror = () => {
+      if (playingSfxId.value === presetId) playingSfxId.value = null;
+    };
+    previewAudioEl = audio;
+    void audio.play().catch(() => {
+      if (playingSfxId.value === presetId) playingSfxId.value = null;
+    });
+  } catch {
+    playingSfxId.value = null;
+  }
+}
+
+watch(isSfxLockedOff, (locked) => {
+  if (locked) {
+    config.value.sfxPack = 'off';
+  }
+});
 
 watch(
   () => props.briefRulebook,
@@ -205,6 +241,7 @@ function applySelectedProfile() {
       editAssemblyMode: found.targetConfig.editAssemblyMode ?? 'cinema_remix',
       colorGrade: found.targetConfig.colorGrade ?? 'viral_high_contrast',
       enableCinemaTransitions: found.targetConfig.enableCinemaTransitions ?? true,
+      sfxPack: isSfxLockedOff.value ? 'off' : (found.targetConfig.sfxPack ?? 'off'),
       supportingAssets: config.value.supportingAssets
     };
     infoMsg.value = `Profil "${found.profileName}" dimuat ke formulir.`;
@@ -457,6 +494,46 @@ onMounted(loadPresetsAndProfiles);
           <option value="ducking_20">Ducking 20% (Untuk Sound TikTok/YT)</option>
           <option value="mute_for_platform_sound">Mute Total 0% (Full Trending Sound)</option>
         </select>
+      </div>
+
+      <div class="space-y-1 sm:col-span-2 lg:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="tg-sfx-pack" class="block text-xs font-semibold">
+            Efek Suara Transisi &amp; Hook (SFX Gratis Lokal)
+          </label>
+          <div class="flex flex-wrap items-center gap-1">
+            <button
+              v-for="item in ([
+                { id: 'hook_pop', label: 'Pop' },
+                { id: 'whoosh_transition', label: 'Whoosh' },
+                { id: 'cinematic_riser', label: 'Riser' },
+                { id: 'impact_boom', label: 'Boom' }
+              ] as const)"
+              :key="item.id"
+              type="button"
+              class="px-1.5 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 studio-btn-secondary"
+              :title="`Dengar pratinjau ${item.label}`"
+              @click="playSfxPreview(item.id)"
+            >
+              <Volume2 class="w-3 h-3" />
+              <span>{{ playingSfxId === item.id ? 'Diputar...' : item.label }}</span>
+            </button>
+          </div>
+        </div>
+        <select
+          id="tg-sfx-pack"
+          v-model="config.sfxPack"
+          class="studio-input text-xs"
+          :disabled="isSfxLockedOff"
+        >
+          <option value="off">Mati (Tanpa Efek Suara)</option>
+          <option value="minimal_pro">Minimal Pro (2-3 SFX: Hook Pop + Whoosh Halus)</option>
+          <option value="energetic_shorts">Shorts Energik (3-5 SFX: Pop + Whoosh + Shutter + Tick)</option>
+          <option value="cinematic_build">Sinematik Build (Riser + Impact Boom + Whoosh)</option>
+        </select>
+        <p v-if="isSfxLockedOff" class="text-[11px] studio-muted">
+          Terkunci mati otomatis karena {{ isStrictLiveAudioBrief ? 'brief mengunci audio live asli 100%' : 'Mode Audio = Mute 0% (Sound Platform)' }}.
+        </p>
       </div>
 
       <div class="space-y-1">

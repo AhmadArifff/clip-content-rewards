@@ -182,6 +182,43 @@ export const EmbeddedSubtitleSourceSchema = z.enum([
 ]);
 export type EmbeddedSubtitleSource = z.infer<typeof EmbeddedSubtitleSourceSchema>;
 
+export const SfxPackModeSchema = z.enum([
+  'off',
+  'minimal_pro',
+  'energetic_shorts',
+  'cinematic_build'
+]);
+export type SfxPackMode = z.infer<typeof SfxPackModeSchema>;
+
+export const SfxPresetIdSchema = z.enum([
+  'whoosh_transition',
+  'cinematic_riser',
+  'impact_boom',
+  'hook_pop',
+  'camera_shutter',
+  'subtle_tick'
+]);
+export type SfxPresetId = z.infer<typeof SfxPresetIdSchema>;
+
+export const EdlSfxCueSchema = z.object({
+  presetId: SfxPresetIdSchema,
+  targetTimeSec: z.number().min(0),
+  volume: z.number().min(0.05).max(1.0).default(0.35),
+  role: z.enum(['hook', 'transition', 'climax', 'accent']).default('transition')
+});
+export type EdlSfxCue = z.infer<typeof EdlSfxCueSchema>;
+
+export const SfxCatalogItemSchema = z.object({
+  id: SfxPresetIdSchema,
+  label: z.string(),
+  category: z.enum(['transition', 'hook', 'impact', 'accent']),
+  durationSec: z.number().positive(),
+  peakOffsetSec: z.number().min(0),
+  defaultVolume: z.number().min(0.05).max(1.0),
+  description: z.string()
+});
+export type SfxCatalogItem = z.infer<typeof SfxCatalogItemSchema>;
+
 export const TargetConfigSchema = z.object({
   platform: PlatformTargetSchema,
   countryCode: z.string().min(2).max(10),
@@ -212,6 +249,7 @@ export const TargetConfigSchema = z.object({
   editAssemblyMode: EditAssemblyModeSchema.default('cinema_remix'),
   colorGrade: CinemaColorGradeSchema.default('viral_high_contrast'),
   enableCinemaTransitions: z.boolean().default(true),
+  sfxPack: SfxPackModeSchema.optional().default('off'),
   batchCount: z.number().int().min(1).max(10),
   referencePacingId: z.string().nullable().optional(),
   brandKitId: z.string().nullable().optional(),
@@ -305,7 +343,10 @@ export const EdlSchema = z.object({
       'none',
       'tiktok_trending_overlay',
       'youtube_shorts_sound_overlay'
-    ])
+    ]),
+    sfxPack: SfxPackModeSchema.optional().default('off'),
+    sfxVolume: z.number().min(0.1).max(0.8).optional().default(0.35),
+    sfxCues: z.array(EdlSfxCueSchema).max(8).optional().default([])
   }),
   hookBanner: z.object({
     enabled: z.boolean(),
@@ -1393,6 +1434,8 @@ export const RenderMusicProjectInputSchema = z.object({
   colorGradePreset: CinemaColorGradeSchema.optional().default('cinematic_teal_orange'),
   transitionStyle: MusicTransitionStyleSchema.optional().default('fade'),
   burnInLyrics: z.boolean().optional().default(true),
+  sfxPack: SfxPackModeSchema.optional().default('off'),
+  sfxVolume: z.number().min(0.1).max(0.8).optional().default(0.32),
   saveToCampaignClip: z.boolean().optional().default(true),
   targetPlatform: PlatformTargetSchema.optional().default('tiktok'),
   targetCountry: z.string().trim().min(2).max(16).optional().default('ID')

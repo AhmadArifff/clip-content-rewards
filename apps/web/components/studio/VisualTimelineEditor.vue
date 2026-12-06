@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import type { EdlDocument, TargetConfig } from '@clip/shared';
+import type { EdlDocument, SfxPresetId, TargetConfig } from '@clip/shared';
 import {
   Scissors,
   Plus,
@@ -48,7 +48,27 @@ const emit = defineEmits<{
 const themeStore = useThemeStore();
 
 function cloneEdl(src: EdlDocument): EdlDocument {
-  return JSON.parse(JSON.stringify(src)) as EdlDocument;
+  const copy = JSON.parse(JSON.stringify(src)) as EdlDocument;
+  copy.audio = {
+    ...copy.audio,
+    sfxPack: copy.audio.sfxPack ?? 'off',
+    sfxVolume: copy.audio.sfxVolume ?? 0.35,
+    sfxCues: copy.audio.sfxCues ?? []
+  };
+  return copy;
+}
+
+const sfxVolumePct = computed({
+  get: () => Math.round((draft.value.audio.sfxVolume ?? 0.35) * 100),
+  set: (pct: number) => {
+    draft.value.audio.sfxVolume = Math.max(0.1, Math.min(0.8, Math.round(pct) / 100));
+  }
+});
+
+function playTimelineSfxPreview(presetId: SfxPresetId) {
+  if (typeof window === 'undefined') return;
+  const audio = new Audio(`/api/sfx/preview/${presetId}`);
+  void audio.play().catch(() => {});
 }
 
 const draft = ref<EdlDocument>(cloneEdl(props.edl));
@@ -136,6 +156,10 @@ const audioVolumePct = computed({
     draft.value.audio.muteOriginal = clamped === 0;
     draft.value.audio.originalVolume = Math.round((clamped / 100) * 100) / 100;
     draft.value.audio.intendedPlatformSound = clamped < 90 ? platformSound : 'none';
+    if (clamped === 0) {
+      draft.value.audio.sfxPack = 'off';
+      draft.value.audio.sfxCues = [];
+    }
   }
 });
 
@@ -844,6 +868,48 @@ async function handleRenderTimeline() {
             >
               100%
             </button>
+          </div>
+
+          <div
+            class="pt-2.5 mt-2 space-y-2"
+            :style="{ borderTop: '1px dashed var(--border-color)' }"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="tl-sfx-pack" class="font-bold text-[11px]">Efek Suara Transisi (SFX Gratis)</label>
+              <button
+                type="button"
+                class="px-2 py-0.5 rounded text-[10px] font-semibold studio-btn-secondary"
+                @click="playTimelineSfxPreview('whoosh_transition')"
+              >
+                Dengar Whoosh
+              </button>
+            </div>
+            <select
+              id="tl-sfx-pack"
+              v-model="draft.audio.sfxPack"
+              class="studio-input !min-h-[36px] text-xs py-1"
+              :disabled="audioVolumePct === 0"
+            >
+              <option value="off">Mati (Tanpa SFX)</option>
+              <option value="minimal_pro">Minimal Pro (2-3 SFX)</option>
+              <option value="energetic_shorts">Shorts Energik (3-5 SFX)</option>
+              <option value="cinematic_build">Sinematik Build (Riser + Boom)</option>
+            </select>
+            <div v-if="draft.audio.sfxPack && draft.audio.sfxPack !== 'off' && audioVolumePct > 0" class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <label for="tl-sfx-vol" class="studio-muted">Volume SFX</label>
+                <span class="font-mono font-bold">{{ sfxVolumePct }}%</span>
+              </div>
+              <input
+                id="tl-sfx-vol"
+                v-model.number="sfxVolumePct"
+                type="range"
+                min="15"
+                max="65"
+                step="5"
+                class="w-full accent-emerald-500"
+              />
+            </div>
           </div>
         </div>
       </div>

@@ -18,6 +18,7 @@ import { musicStudioRouter } from './routes/music-studio.routes.js';
 import { pacingRouter } from './routes/pacing.routes.js';
 import { performanceRouter } from './routes/performance.routes.js';
 import { presetRouter } from './routes/preset.routes.js';
+import { sfxRouter } from './routes/sfx.routes.js';
 import { systemRouter } from './routes/system.routes.js';
 
 export function createApp() {
@@ -44,6 +45,7 @@ export function createApp() {
   app.use('/api', performanceRouter);
   app.use('/api/clips', clipRouter);
   app.use('/api', presetRouter);
+  app.use('/api', sfxRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({

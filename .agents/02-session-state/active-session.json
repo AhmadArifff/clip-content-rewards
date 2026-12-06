@@ -3,10 +3,10 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_M24_ALL_PILLARS",
-  "current_sprint": "M24 (Pilar A, B, C) Semantic Music Video Studio, Local Renderer, Optional AI Visual Bridge ($0 Pollinations / BYOK / ComfyUI Guard) & Voiceover TTS - Approved & Released",
-  "active_goal": "Seluruh Milestone 24 (Pilar A, B, dan C) telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Siap menerima arahan fitur, riset, atau milestone berikutnya.",
-  "last_updated": "2026-11-30",
+  "status": "PLANNING_M25B_AWAITING_APPROVAL",
+  "current_sprint": "M25B (Pilar B) Review Task: Talking-Head Retake & Mistake Cutter (herk-edit-kit cut-mistakes) + Audio Mix Loudness/True-Peak QA Meter (earshot)",
+  "active_goal": "M25A telah disetujui dan di-push ke main & dev. Menyajikan Review Task 8 Pilar untuk M25B (detektor retake/salah ucap review-gated + meteran kualitas audio LUFS/dBTP pasca-render) dan menunggu persetujuan eksplisit user sebelum koding.",
+  "last_updated": "2026-12-06",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -203,14 +203,27 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-11-30",
       "details": "Memperluas AiProviderSchema (fal, comfyui_local, audio8_tts), AiKeyRoleSchema (image, video), kontrak Zod M24C, dan 5 kolom Prisma MusicStudioProject (generationReceiptsJson, voiceoverFilePath/ScriptText/Provider/Enabled); membangun ai-media-bridge.service.ts (anti-SSRF lokal/LAN, validator ComfyUI API Prompt Graph vs Canvas UI JSON, HMAC-SHA256 Mandatory Cost Approval Token 10 menit, Payout Guard 403 forbidden_no_ai, Hardware Hard-Guard ComfyUI <8GB/non-CUDA, Receipt Cache $0 retake, & 5 penyedia: $0 Pollinations Free 9:16, Gemini Image, OpenAI Image, fal.ai Image/Video, ComfyUI) dan tts-narration.service.ts (chunking <=150 karakter, $0 Windows Offline SAPI via env-var aman, Audio8 TTS /v1/audio/speech, OpenAI TTS, FFmpeg concat + -14 LUFS); meng-upgrade music-video-renderer.service.ts (amix musik latar 25% auto-ducking + proteksi 403 Live Audio), provider-ping.adapter.ts (termasuk fallback /health Audio8 :8024), Registry v2.6.0-M24C (ai_voiceover_dubbing_tts: supported), UI MusicAiBridgeAndTtsPanel.vue + /settings/api-keys; serta menutup 5 celah self-audit (audio8 /health fallback, validasi combo mode/provider 400, pruning batas 24 aset, reset estimasi UI saat ubah provider/ComfyUI, & dukungan MIME .ogg)."
+    },
+    {
+      "id": "M25A_SMART_TRANSITION_AND_HOOK_SFX_ENGINE",
+      "title": "V2 (M25 Pilar A): Smart Transition & Hook SFX Audio Engine (Hybrid $0 Procedural DSP + Opsional earshot CLI)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Mengaudit 86 skill global & memutakhirkan .agents/skills/README.md (36 Core Skills); menambahkan kontrak Zod SFX (@clip/shared) & sfx-engine.service.ts (sintesis 6 preset WAV stereo 48kHz $0 prosedural + cache storage/cache/sfx/ + rumus penempatan t - peak_s + FFmpeg adelay/amix/alimiter + auto-detect CLI earshot); membuat endpoint auth-guarded /api/sfx/catalog & /api/sfx/preview/:presetId (HTTP 206 Range); menghubungkan SFX + Hard Guard 2 lapis (0 SFX pada strict_keep_original & Mute 0%) ke edl-director, edl-patcher, edl-renderer, render-queue.worker, clip.service, music-video-renderer, & music-studio.service; menambah 2 prompt_preset SFX (41 presets), status sfxEngine di DoctorPanel, Registry v2.7.0-M25A, kontrol + tombol pratinjau audio di TargetGeneratorPanel, VisualTimelineEditor, & MusicVisualRenderPanel; serta verifikasi 15/15 Vitest PASS (real FFmpeg m25a), typecheck, & build."
     }
   ],
-  "in_progress_milestones": [],
+  "in_progress_milestones": [
+    {
+      "id": "M25B_RETAKE_CUTTER_AND_AUDIO_MIX_QA",
+      "title": "V2 (M25 Pilar B - Menunggu Approval M25A): Talking-Head Retake Cutter (herk-edit-kit cut-mistakes) & Audio Mix Loudness/Peak QA Meter",
+      "status": "PLANNED"
+    }
+  ],
   "recent_changes_summary": [
-    "Push M24B (94b2547) ke main & dev",
-    "Implementasi penuh M24C (Pilar C): Jembatan AI Visual Opsional dengan jalur 100% Gratis ($0 Pollinations 9:16) + BYOK Cloud + ComfyUI Lokal CUDA Guard + Cost Approval Token Gate + Payout Guard 403, serta Narasi Voiceover TTS ($0 Windows Offline SAPI + Audio8 TTS <=150c + OpenAI TTS + Upload VO + FFmpeg -14 LUFS auto-ducking 25%)",
-    "Self-Audit Edge-Case & Hardening Loop M24C: fallback ping /health untuk Audio8 0.1B ONNX (:8024), validasi kombinasi mode/provider 400 INVALID_MODE_PROVIDER_COMBO, pruning otomatis batas 24 aset per proyek, invalidasi estimasi biaya UI saat ubah provider/ComfyUI, MIME audio/ogg, & verifikasi real-FFmpeg m24c.ai-bridge-and-tts.test.ts",
-    "Update dokumentasi V2 #17 (semantic-music-studio.md + menu-docs/README.md), PRD.md v2.3, MILESTONE.md, Registry v2.6.0-M24C & sync-docs.js"
+    "Push M24C (d78de62) ke main & dev",
+    "Audit inventaris 86 skill global terbaru & update .agents/skills/README.md (36 Core Skills: tambah earshot, database-architect, lemo-opuscar, voxcpm, supabase On-Demand)",
+    "Implementasi penuh M25A (Pilar A): Smart Transition & Hook SFX Audio Engine ($0 CPU Procedural DSP 6 preset + t - peak_s + HTTP 206 preview + integrasi Clip Auto-Editor, Visual Timeline, Music Studio, Prompt Re-Editor, Doctor & Registry v2.7.0-M25A)",
+    "Self-Audit & Hardening M25A: sendServiceResult + HTTP 206 Range pada /api/sfx/preview, reset sfxPack pada TargetProfile lama & saat Mute 0% di Timeline, Hard Guard 0 SFX untuk Live Audio & Mute < -60 dB, serta 15/15 Vitest + typecheck + build PASS"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -225,6 +238,6 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu arahan user untuk fitur berikutnya, pengujian Playwright E2E opsional, atau item baru dari Radar Kapabilitas (/capabilities)"
+    "Sajikan Review Task 8 Pilar untuk M25B (Talking-Head Retake & Mistake Cutter review-gated + Audio Mix Loudness/True-Peak QA Meter) -> STOP & tunggu approval user sebelum koding"
   ]
 }

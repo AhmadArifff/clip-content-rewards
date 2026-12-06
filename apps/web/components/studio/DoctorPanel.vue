@@ -23,6 +23,13 @@ export interface DoctorReport {
     };
   };
   runtime: { nodeVersion: string; platform: string; cpuCores: number; maxRenderConcurrency: number };
+  sfxEngine?: {
+    builtinReady: boolean;
+    builtinPresetCount: number;
+    earshotCliAvailable: boolean;
+    engineLabel: string;
+    detail: string;
+  };
 }
 
 defineProps<{
@@ -199,6 +206,13 @@ async function handleCleanupTemp() {
         </span>
         <span class="px-2 py-0.5 rounded" style="background: var(--bg-elevated);">
           Temp {{ report.storage.breakdown.tempMb }} MB
+        </span>
+        <span
+          v-if="report.sfxEngine"
+          class="px-2 py-0.5 rounded studio-badge-ok"
+          :title="report.sfxEngine.detail"
+        >
+          SFX: {{ report.sfxEngine.engineLabel }} ({{ report.sfxEngine.builtinPresetCount }} preset)
         </span>
       </div>
 

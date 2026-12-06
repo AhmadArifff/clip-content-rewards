@@ -9,7 +9,9 @@ import type {
   MusicStoryboard,
   MusicTransitionStyle,
   PlatformTarget,
-  RenderMusicProjectInput
+  RenderMusicProjectInput,
+  SfxPackMode,
+  SfxPresetId
 } from '@clip/shared';
 import {
   Film,
@@ -22,7 +24,8 @@ import {
   Sparkles,
   CheckCircle2,
   AlertTriangle,
-  Loader2
+  Loader2,
+  Volume2
 } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -53,9 +56,35 @@ const audioOffset = ref(0);
 const colorGrade = ref<CinemaColorGrade>('cinematic_teal_orange');
 const transitionStyle = ref<MusicTransitionStyle>('fade');
 const burnInLyrics = ref(true);
+const sfxPack = ref<SfxPackMode>('off');
+const sfxVolume = ref(0.32);
+const playingMusicSfx = ref<SfxPresetId | null>(null);
 const saveToCampaignClip = ref(true);
 const targetPlatform = ref<PlatformTarget>('tiktok');
 const targetCountry = ref('ID');
+
+const isMusicSfxLockedOff = computed(
+  () => props.outputAudioMode === 'mute_for_official_sound' || !props.hasUploadedAudio
+);
+
+watch(isMusicSfxLockedOff, (locked) => {
+  if (locked) sfxPack.value = 'off';
+});
+
+function playMusicSfxPreview(presetId: SfxPresetId) {
+  if (typeof window === 'undefined') return;
+  const audio = new Audio(`/api/sfx/preview/${presetId}`);
+  playingMusicSfx.value = presetId;
+  audio.onended = () => {
+    if (playingMusicSfx.value === presetId) playingMusicSfx.value = null;
+  };
+  audio.onerror = () => {
+    if (playingMusicSfx.value === presetId) playingMusicSfx.value = null;
+  };
+  void audio.play().catch(() => {
+    if (playingMusicSfx.value === presetId) playingMusicSfx.value = null;
+  });
+}
 
 watch(
   () => props.audioStartOffsetSec,
@@ -159,6 +188,8 @@ function handleStartRender() {
     colorGradePreset: colorGrade.value,
     transitionStyle: transitionStyle.value,
     burnInLyrics: burnInLyrics.value,
+    sfxPack: isMusicSfxLockedOff.value ? 'off' : sfxPack.value,
+    sfxVolume: sfxVolume.value,
     saveToCampaignClip: saveToCampaignClip.value,
     targetPlatform: targetPlatform.value,
     targetCountry: targetCountry.value
@@ -380,6 +411,44 @@ function handleStartRender() {
                 <option value="GLOBAL">Global (EN)</option>
               </select>
             </div>
+          </div>
+          <div class="space-y-1 sm:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <label for="ms-sfx-pack" class="block text-[11px] font-semibold">
+                Efek Suara Transisi Beat (SFX Gratis Lokal)
+              </label>
+              <div class="flex flex-wrap items-center gap-1">
+                <button
+                  v-for="item in ([
+                    { id: 'whoosh_transition', label: 'Whoosh' },
+                    { id: 'cinematic_riser', label: 'Riser' },
+                    { id: 'impact_boom', label: 'Boom' },
+                    { id: 'camera_shutter', label: 'Shutter' }
+                  ] as const)"
+                  :key="item.id"
+                  type="button"
+                  class="px-1.5 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 studio-btn-secondary"
+                  @click="playMusicSfxPreview(item.id)"
+                >
+                  <Volume2 class="w-3 h-3" />
+                  <span>{{ playingMusicSfx === item.id ? 'Diputar...' : item.label }}</span>
+                </button>
+              </div>
+            </div>
+            <select
+              id="ms-sfx-pack"
+              v-model="sfxPack"
+              class="studio-input text-xs"
+              :disabled="isMusicSfxLockedOff"
+            >
+              <option value="off">Mati (Audio Lagu Murni)</option>
+              <option value="minimal_pro">Minimal Pro (Hook Pop + Whoosh di Beat)</option>
+              <option value="energetic_shorts">Shorts Energik (Whoosh + Shutter + Tick)</option>
+              <option value="cinematic_build">Sinematik Build (Riser + Impact Boom di Chorus)</option>
+            </select>
+            <p v-if="isMusicSfxLockedOff" class="text-[10px] studio-muted">
+              Otomatis nonaktif pada mode Mute 0% (Official Sound) agar audio tetap hening (&lt; -60 dB).
+            </p>
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { resolveSafeStoragePath } from '../../config/storage.js';
 import { computeEdlSegmentTimeline, writeAssAndSrtFiles } from './ass-subtitle.builder.js';
 import { probeMediaAsset } from './media-probe.service.js';
+import { appendSfxMixToFilterGraph, buildSmartSfxCues } from './sfx-engine.service.js';
 
 export interface RenderMediaSource {
   id: string;
@@ -23,6 +24,7 @@ export interface RenderEdlResult {
   actualDurationSec: number;
   renderDurationMs: number;
   clampedEdl: EdlDocument;
+  appliedSfxCueCount: number;
 }
 
 function runProcess(bin: string, args: string[], cwd: string, timeoutMs = 240000): Promise<string> {
@@ -184,9 +186,19 @@ export async function renderEdlToMp4(params: {
   sources: RenderMediaSource[];
   watermarkRelPath?: string | null;
   skipEmbeddedSubtitles?: boolean;
+  strictLiveAudioLock?: boolean;
 }): Promise<RenderEdlResult> {
   const started = Date.now();
-  const { batchId, clipId, versionNumber, edl, sources, watermarkRelPath, skipEmbeddedSubtitles = true } = params;
+  const {
+    batchId,
+    clipId,
+    versionNumber,
+    edl,
+    sources,
+    watermarkRelPath,
+    skipEmbeddedSubtitles = true,
+    strictLiveAudioLock = false
+  } = params;
 
   const sourcesById = new Map(sources.map((s) => [s.id, s]));
   const { clampedEdl, totalDurationSec } = clampEdlToMediaDurations(edl, sourcesById);
@@ -238,8 +250,10 @@ export async function renderEdlToMp4(params: {
   const segEffDurs: number[] = [];
 
   const allSourcesHaveAudio = clampedEdl.segments.every((s) => sourcesById.get(s.mediaAssetId)?.hasAudio);
-  const shouldMute =
-    clampedEdl.audio.muteOriginal || clampedEdl.audio.originalVolume <= 0 || !allSourcesHaveAudio;
+  const userExplicitlyMuted = clampedEdl.audio.muteOriginal || clampedEdl.audio.originalVolume <= 0;
+  const shouldMute = userExplicitlyMuted || !allSourcesHaveAudio;
+  const nextInputIdxStart = uniqueMediaIds.length + (watermarkIdx !== null ? 1 : 0);
+  const transitionTimesSec: number[] = [];
 
   clampedEdl.segments.forEach((seg, idx) => {
     const inIdx = mediaInputIndex.get(seg.mediaAssetId)!;
@@ -287,6 +301,7 @@ export async function renderEdlToMp4(params: {
     if (canXfade) {
       const td = Math.min(0.45, Math.max(0.18, seg.transitionDurationSec ?? 0.3), prevDur * 0.35, currDur * 0.35);
       const offset = Math.max(0.1, runningDuration - td);
+      transitionTimesSec.push(Math.round((offset + td * 0.45) * 1000) / 1000);
       filterParts.push(
         `${currentVideoLabel}${videoLabels[i]}xfade=transition=${tr}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}${nextVLabel}`
       );
@@ -298,6 +313,7 @@ export async function renderEdlToMp4(params: {
       }
       runningDuration = offset + currDur;
     } else {
+      transitionTimesSec.push(Math.round(runningDuration * 1000) / 1000);
       filterParts.push(`${currentVideoLabel}${videoLabels[i]}concat=n=2:v=1:a=0${nextVLabel}`);
       if (!shouldMute) {
         filterParts.push(`${currentAudioLabel}${audioLabels[i]}concat=n=2:v=0:a=1${nextALabel}`);
@@ -343,17 +359,40 @@ export async function renderEdlToMp4(params: {
     currentVideoLabel = '[vfinal]';
   }
 
-  // Audio Pipeline (Mute valid AAC stereo / Ducking / Normalized)
+  // Audio Pipeline (Mute valid AAC stereo / Ducking / Normalized + Opsional Smart SFX presisi t - peak_s)
   if (shouldMute) {
     filterParts.push(
-      `anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${Math.max(0.5, runningDuration).toFixed(2)}[afinal]`
+      `anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration=${Math.max(0.5, runningDuration).toFixed(2)}[abase]`
     );
   } else {
     const vol = clampedEdl.audio.originalVolume;
     const normFilter = `loudnorm=I=${clampedEdl.audio.normalizeLufs}:TP=-1.5:LRA=11`;
     const volFilter = Math.abs(vol - 1.0) > 0.01 ? `,volume=${vol.toFixed(2)}` : '';
-    filterParts.push(`${currentAudioLabel}${normFilter}${volFilter}[afinal]`);
+    filterParts.push(`${currentAudioLabel}${normFilter}${volFilter}[abase]`);
   }
+
+  const plannedSfxCues = buildSmartSfxCues({
+    sfxPack: clampedEdl.audio.sfxPack ?? 'off',
+    sfxVolume: clampedEdl.audio.sfxVolume ?? 0.35,
+    customCues: clampedEdl.audio.sfxCues ?? [],
+    totalDurationSec: runningDuration,
+    transitionTimesSec,
+    hookEnabled: clampedEdl.hookBanner.enabled,
+    hookStartSec: clampedEdl.hookBanner.startSec,
+    blockedByLiveAudioPolicy: strictLiveAudioLock,
+    blockedByMuteAudio: userExplicitlyMuted
+  });
+
+  const sfxMix = appendSfxMixToFilterGraph({
+    ffmpegArgs: args,
+    filterParts,
+    nextInputIdx: nextInputIdxStart,
+    baseAudioLabel: '[abase]',
+    outAudioLabel: '[afinal]',
+    totalDurationSec: runningDuration,
+    sampleRate: 48000,
+    cues: plannedSfxCues
+  });
 
   args.push(
     '-filter_complex',
@@ -408,6 +447,7 @@ export async function renderEdlToMp4(params: {
     coverImageRelPath: `${relDir}/cover.jpg`,
     actualDurationSec: verified.durationSec ?? runningDuration,
     renderDurationMs: Date.now() - started,
-    clampedEdl
+    clampedEdl,
+    appliedSfxCueCount: sfxMix.appliedCueCount
   };
 }

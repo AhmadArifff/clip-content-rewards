@@ -8,12 +8,14 @@ import type {
   MusicStoryboard,
   MusicStoryboardShot,
   MusicTransitionStyle,
+  SfxPackMode,
   ShotDirectorCameraMove
 } from '@clip/shared';
 import { env } from '../../config/env.js';
 import { resolveSafeStoragePath } from '../../config/storage.js';
 import { sanitizeAssBurnInText } from './ass-subtitle.builder.js';
 import { buildColorGradeFilter } from './edl-renderer.service.js';
+import { appendSfxMixToFilterGraph, buildSmartSfxCues } from './sfx-engine.service.js';
 
 export interface MusicRenderShotSlot {
   shot: MusicStoryboardShot;
@@ -33,6 +35,7 @@ export interface RenderMusicStoryboardResult {
   actualDurationSec: number;
   renderDurationMs: number;
   effectiveOutputAudioMode: MusicOutputAudioMode;
+  appliedSfxCueCount: number;
   shotModesUsed: Array<{ shotIndex: number; renderMode: MusicRenderShotSlot['renderMode'] }>;
 }
 
@@ -438,6 +441,8 @@ export async function renderMusicStoryboardToMp4(params: {
   voiceoverFilePath?: string | null;
   voiceoverEnabled?: boolean;
   blockVoiceoverForLiveAudio?: boolean;
+  sfxPack?: SfxPackMode;
+  sfxVolume?: number;
   onProgress?: (pct: number, stageLabel: string) => void;
 }): Promise<RenderMusicStoryboardResult> {
   const startedMs = Date.now();
@@ -561,18 +566,18 @@ export async function renderMusicStoryboardToMp4(params: {
       filterParts.push(
         `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.25,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[abgm]`,
         `[${voInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.0,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[avo]`,
-        `[abgm][avo]amix=inputs=2:duration=first:normalize=0[aout]`
+        `[abgm][avo]amix=inputs=2:duration=first:normalize=0[abase]`
       );
     } else {
       filterParts.push(
-        `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[aout]`
+        `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart.toFixed(2)}:d=0.25[abase]`
       );
     }
   } else if (resolvedVoAbs) {
     // Mode tanpa file lagu (Official Sound Manual) namun user mengaktifkan narasi VO
     ffmpegArgs.push('-t', totalDurationSec.toFixed(3), '-i', resolvedVoAbs);
     filterParts.push(
-      `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[aout]`
+      `[${audioInputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur=${totalDurationSec.toFixed(3)},atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[abase]`
     );
   } else {
     ffmpegArgs.push(
@@ -583,8 +588,37 @@ export async function renderMusicStoryboardToMp4(params: {
       '-i',
       'anullsrc=channel_layout=stereo:sample_rate=44100'
     );
-    filterParts.push(`[${audioInputIdx}:a]atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[aout]`);
+    filterParts.push(`[${audioInputIdx}:a]atrim=duration=${totalDurationSec.toFixed(3)},asetpts=PTS-STARTPTS[abase]`);
   }
+
+  // M25A: Rangkai Smart Transition & Hook SFX (diblokir mutlak saat Mute Official Sound atau Brief Live Audio!)
+  const musicTransitionTimes = slots
+    .slice(1)
+    .map((s) => Math.round((s.timelineStartSec + s.xfadeOverlapSec * 0.45) * 1000) / 1000);
+  const climaxSlot = slots.find((s) => /chorus|drop|climax|reff|peak/i.test(s.shot.sectionLabel));
+  const musicSfxCues = buildSmartSfxCues({
+    sfxPack: params.sfxPack ?? 'off',
+    sfxVolume: params.sfxVolume ?? 0.32,
+    totalDurationSec,
+    transitionTimesSec: musicTransitionTimes,
+    hookEnabled: Boolean(params.hookText.trim()),
+    hookStartSec: 0.15,
+    climaxTimeSec: climaxSlot ? climaxSlot.timelineStartSec : null,
+    blockedByLiveAudioPolicy: Boolean(params.blockVoiceoverForLiveAudio),
+    blockedByMuteAudio: effectiveOutputAudioMode === 'mute_for_official_sound'
+  });
+
+  const musicSfxMix = appendSfxMixToFilterGraph({
+    ffmpegArgs,
+    filterParts,
+    nextInputIdx,
+    baseAudioLabel: '[abase]',
+    outAudioLabel: '[aout]',
+    totalDurationSec,
+    sampleRate: 44100,
+    cues: musicSfxCues
+  });
+  nextInputIdx = musicSfxMix.nextInputIdx;
 
   // Gabungkan semua shot dengan xfade terkunci beat (atau concat jika cut)
   let currentVideoLabel = '[vshot_0]';
@@ -673,6 +707,7 @@ export async function renderMusicStoryboardToMp4(params: {
     actualDurationSec,
     renderDurationMs: Date.now() - startedMs,
     effectiveOutputAudioMode,
+    appliedSfxCueCount: musicSfxMix.appliedCueCount,
     shotModesUsed: slots.map((s) => ({
       shotIndex: s.shot.shotIndex,
       renderMode: s.renderMode

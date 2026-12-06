@@ -257,7 +257,8 @@ export const clipService = {
       edl: patchedEdl,
       sources,
       watermarkRelPath,
-      skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show'
+      skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show',
+      strictLiveAudioLock: rulebook?.audioPolicy === 'strict_keep_original'
     });
 
     const { evaluation, playbook } = await evaluateClipVersion({
@@ -527,14 +528,33 @@ export const clipService = {
       watermarkRelPath = kit?.logoFilePath ?? null;
     }
 
+    const isStrictLive = rulebook?.audioPolicy === 'strict_keep_original';
+    const safeCustomEdl: EdlDocument =
+      isStrictLive || validatedEdl.audio.muteOriginal || validatedEdl.audio.originalVolume <= 0
+        ? {
+            ...validatedEdl,
+            cinemaSfx: false,
+            audio: {
+              ...validatedEdl.audio,
+              ...(isStrictLive ? { muteOriginal: false, originalVolume: 1.0, intendedPlatformSound: 'none' as const } : {}),
+              sfxPack: 'off',
+              sfxCues: []
+            }
+          }
+        : {
+            ...validatedEdl,
+            cinemaSfx: (validatedEdl.audio.sfxPack ?? 'off') !== 'off' || (validatedEdl.audio.sfxCues?.length ?? 0) > 0
+          };
+
     const rendered = await renderEdlToMp4({
       batchId: clip.batchId,
       clipId: clip.id,
       versionNumber: nextVersionNumber,
-      edl: validatedEdl,
+      edl: safeCustomEdl,
       sources,
       watermarkRelPath,
-      skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show'
+      skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show',
+      strictLiveAudioLock: isStrictLive
     });
 
     const { evaluation, playbook } = await evaluateClipVersion({

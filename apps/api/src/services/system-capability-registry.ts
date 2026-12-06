@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.6.0-M24C';
+export const CURRENT_SYSTEM_VERSION = 'v2.7.0-M25A';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -173,6 +173,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M24C Voiceover TTS (Windows Offline Gratis / Audio8 TTS / OpenAI TTS + FFmpeg Mixer)',
     fact: 'Mendukung sintesis narasi 100% gratis lokal (Windows Offline SAPI & server lokal/LAN audio8-tts chunking <= 150 karakter), BYOK OpenAI TTS, serta upload VO dengan normalisasi -14 LUFS dan auto-ducking lagu latar 25% di renderer FFmpeg (terkunci aman bila brief mewajibkan audio live asli).'
+  },
+  {
+    key: 'smart_transition_sfx_engine',
+    label: 'Smart Transition & Hook SFX Audio Engine ($0 CPU Procedural DSP + Opsional earshot CLI)',
+    category: 'audio',
+    status: 'supported',
+    moduleRef: 'M25A Smart Transition & Hook SFX Engine',
+    fact: 'Menghasilkan 6 efek suara transisi & hook stereo 48kHz gratis lokal (whoosh, riser, impact boom, hook pop, shutter, wood tick) dengan penempatan milidetik t - peak_s + limiter anti-clipping pada Clip Auto-Editor & /music-studio (otomatis terkunci mati untuk Live Audio & Mute 0%).'
   },
   {
     key: 'export_4k_60fps_preset',

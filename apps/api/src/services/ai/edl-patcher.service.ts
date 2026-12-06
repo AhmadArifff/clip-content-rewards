@@ -36,9 +36,13 @@ export interface VerifiedPatchOutcome {
 const INDONESIAN_SCREEN_LEAK_REGEX = /\b(ikuti|simpan untuk|kebanyakan orang|wajib tahu|jangan lewatkan|cek detail sekarang|klik link di bio)\b/i;
 
 function formatAudioSummary(edl: EdlDocument): string {
+  const sfxLabel =
+    edl.audio.sfxPack && edl.audio.sfxPack !== 'off'
+      ? ` + SFX ${edl.audio.sfxPack} (${Math.round((edl.audio.sfxVolume ?? 0.35) * 100)}%)`
+      : '';
   if (edl.audio.muteOriginal || edl.audio.originalVolume <= 0) return 'Mute 0% (Sound Platform)';
-  if (edl.audio.originalVolume < 0.9) return `Ducking ${Math.round(edl.audio.originalVolume * 100)}%`;
-  return `Original 100% (${edl.audio.normalizeLufs} LUFS)`;
+  if (edl.audio.originalVolume < 0.9) return `Ducking ${Math.round(edl.audio.originalVolume * 100)}%${sfxLabel}`;
+  return `Original 100% (${edl.audio.normalizeLufs} LUFS)${sfxLabel}`;
 }
 
 function stripDemographicParens(text: string): string {
@@ -78,9 +82,11 @@ export function buildDeterministicEdlPatch(params: {
     patch.audioPatch = {
       muteOriginal: true,
       originalVolume: 0,
-      intendedPlatformSound: platformSound
+      intendedPlatformSound: platformSound,
+      sfxPack: 'off',
+      sfxCues: []
     };
-    summaries.push('Mute suara asli ke 0% (siap diganti sound trending TikTok/YouTube)');
+    summaries.push('Mute suara asli ke 0% (siap diganti sound trending TikTok/YouTube, SFX dimatikan)');
   } else if (
     presetCodes.includes('duck_original_15') ||
     presetCodes.includes('duck_original_30') ||
@@ -106,6 +112,34 @@ export function buildDeterministicEdlPatch(params: {
       intendedPlatformSound: 'none'
     };
     summaries.push('Aktifkan vokal asli 100% (-14 LUFS)');
+  }
+
+  // 1B. Kontrol Paket Efek Suara Transisi & Hook (M25A SFX Engine)
+  if (
+    presetCodes.includes('disable_sfx') ||
+    /(matikan|hapus|tanpa|off|nonaktifkan).{0,18}(sfx|efek suara|whoosh|riser)/i.test(text)
+  ) {
+    patch.audioPatch = {
+      ...(patch.audioPatch ?? {}),
+      sfxPack: 'off',
+      sfxCues: []
+    };
+    summaries.push('Matikan seluruh efek suara transisi (SFX Off)');
+  } else if (
+    presetCodes.includes('add_sfx_whoosh_hook') ||
+    /(tambah|aktifkan|pasang|pakai).{0,22}(sfx|efek suara|whoosh|riser|hook pop|impact boom)/i.test(text)
+  ) {
+    const chosenPack =
+      /(cinematic|riser|boom|dramatis)/i.test(text)
+        ? ('cinematic_build' as const)
+        : /(energik|energetic|shorts|shutter|cepat)/i.test(text)
+          ? ('energetic_shorts' as const)
+          : ('minimal_pro' as const);
+    patch.audioPatch = {
+      ...(patch.audioPatch ?? {}),
+      sfxPack: chosenPack
+    };
+    summaries.push(`Aktifkan efek suara transisi & hook (paket ${chosenPack})`);
   }
 
   // 2. Kontrol Segmen (Potong awal / Perketat / Speed / Zoom / Motion / Transisi)
@@ -396,21 +430,40 @@ export function verifyAndDiffEdlPatch(params: {
 
   // Kunci audio live asli 100% pada brief musik live agar prompt/preset tidak memicu diskualifikasi payout
   let nextAudio = afterEdl.audio;
-  if (strictLiveAudio && (afterEdl.audio.muteOriginal || afterEdl.audio.originalVolume < 0.95)) {
+  if (
+    strictLiveAudio &&
+    (afterEdl.audio.muteOriginal ||
+      afterEdl.audio.originalVolume < 0.95 ||
+      (afterEdl.audio.sfxPack && afterEdl.audio.sfxPack !== 'off') ||
+      (afterEdl.audio.sfxCues?.length ?? 0) > 0)
+  ) {
     warnings.push(
-      'Pencegahan gagal payout: Brief ini melarang mute/ducking atau musik tambahan. Audio asli tetap dikunci pada 100% tanpa perubahan.'
+      'Pencegahan gagal payout: Brief ini melarang mute/ducking, musik tambahan, maupun efek suara SFX. Audio asli tetap dikunci 100% murni tanpa SFX.'
     );
     nextAudio = {
       ...afterEdl.audio,
       muteOriginal: false,
       originalVolume: 1.0,
-      intendedPlatformSound: 'none'
+      intendedPlatformSound: 'none',
+      sfxPack: 'off',
+      sfxCues: []
+    };
+  } else if (
+    (nextAudio.muteOriginal || nextAudio.originalVolume <= 0) &&
+    ((nextAudio.sfxPack && nextAudio.sfxPack !== 'off') || (nextAudio.sfxCues?.length ?? 0) > 0)
+  ) {
+    warnings.push('Mode Mute 0% menonaktifkan efek suara SFX secara otomatis agar video tetap hening (< -60 dB) untuk sound platform.');
+    nextAudio = {
+      ...nextAudio,
+      sfxPack: 'off',
+      sfxCues: []
     };
   }
 
   const sanitizedEdl = EdlSchema.parse({
     ...afterEdl,
     audio: nextAudio,
+    cinemaSfx: (nextAudio.sfxPack ?? 'off') !== 'off' || (nextAudio.sfxCues?.length ?? 0) > 0,
     segments: sanitizedSegments,
     hookBanner: {
       ...afterEdl.hookBanner,
@@ -445,11 +498,13 @@ export function verifyAndDiffEdlPatch(params: {
 
   if (
     beforeEdl.audio.muteOriginal !== sanitizedEdl.audio.muteOriginal ||
-    Math.abs(beforeEdl.audio.originalVolume - sanitizedEdl.audio.originalVolume) > 0.01
+    Math.abs(beforeEdl.audio.originalVolume - sanitizedEdl.audio.originalVolume) > 0.01 ||
+    (beforeEdl.audio.sfxPack ?? 'off') !== (sanitizedEdl.audio.sfxPack ?? 'off') ||
+    Math.abs((beforeEdl.audio.sfxVolume ?? 0.35) - (sanitizedEdl.audio.sfxVolume ?? 0.35)) > 0.01
   ) {
     changes.push({
       field: 'audio',
-      label: 'Audio Asli',
+      label: 'Audio & SFX Transisi',
       before: formatAudioSummary(beforeEdl),
       after: formatAudioSummary(sanitizedEdl)
     });
@@ -566,7 +621,7 @@ export async function planEdlPatchWithPrompt(params: {
   const validGrades = CinemaColorGradeSchema.options.join(', ');
   const systemPrompt = [
     'Anda adalah Video EDL Patcher deterministik yang anti-halusinasi. Ubah instruksi revisi user menjadi JSON EdlPatch parsial yang BENAR-BENAR mengubah parameter EDL yang relevan tanpa merusak bagian lain.',
-    'Field yang valid: { "humanSummary": string, "framingMode"?: "center_crop"|"fit_blur_bg"|"split_screen"|"auto_face_track", "colorGrade"?: "' + validGrades + '", "audioPatch"?, "segmentsPatch"?, "hookBannerPatch"?, "captionsPatch"?, "supportingOverlaysPatch"?, "complianceOverlaysPatch"? }.',
+    'Field yang valid: { "humanSummary": string, "framingMode"?: "center_crop"|"fit_blur_bg"|"split_screen"|"auto_face_track", "colorGrade"?: "' + validGrades + '", "audioPatch"?: { muteOriginal?, originalVolume?, sfxPack?: "off"|"minimal_pro"|"energetic_shorts"|"cinematic_build", sfxVolume?: 0.1..0.8 }, "segmentsPatch"?, "hookBannerPatch"?, "captionsPatch"?, "supportingOverlaysPatch"?, "complianceOverlaysPatch"? }.',
     'ATURAN ANTI-HALUSINASI KETAT:',
     '1. Jika mengisi segmentsPatch, HANYA gunakan mediaAssetId persis dari availableSources[] dengan 0 <= startSec < endSec <= durationSec dan speed 0.6..1.6 serta zoom 1.0..2.5.',
     '2. DILARANG menulis humanSummary yang mengklaim perubahan padahal tidak mengubah field patch apa pun (zero silent no-op).',

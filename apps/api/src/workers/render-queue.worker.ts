@@ -527,6 +527,10 @@ class LocalRenderQueueWorker {
       }
 
       const targetConfig = JSON.parse(batch.targetConfigJson) as TargetConfig;
+      const rulebook = batch.campaign.brief?.parsedRulebookJson
+        ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
+        : null;
+
       const rendered = await renderEdlToMp4({
         batchId,
         clipId,
@@ -534,12 +538,9 @@ class LocalRenderQueueWorker {
         edl,
         sources: mediaBundle.rawVideos,
         watermarkRelPath,
-        skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show'
+        skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show',
+        strictLiveAudioLock: rulebook?.audioPolicy === 'strict_keep_original'
       });
-
-      const rulebook = batch.campaign.brief?.parsedRulebookJson
-        ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
-        : null;
 
       let pacingBlueprint: PacingBlueprint | null = null;
       if (targetConfig.referencePacingId) {

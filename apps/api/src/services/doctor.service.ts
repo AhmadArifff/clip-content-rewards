@@ -6,6 +6,7 @@ import type { ServiceResult } from '@clip/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { FONTS_DIR, STORAGE_ROOT, getDirectorySizeBytes, resolveSafeStoragePath } from '../config/storage.js';
+import { probeEarshotCli, SFX_CATALOG } from './media/sfx-engine.service.js';
 
 interface BinaryProbeResult {
   available: boolean;
@@ -77,6 +78,13 @@ export interface SystemDoctorReport {
     cpuCores: number;
     maxRenderConcurrency: number;
   };
+  sfxEngine: {
+    builtinReady: boolean;
+    builtinPresetCount: number;
+    earshotCliAvailable: boolean;
+    engineLabel: string;
+    detail: string;
+  };
 }
 
 function bytesToMb(bytes: number): number {
@@ -106,12 +114,13 @@ function computeStorageStats() {
 
 export const doctorService = {
   async runCheck(userId: string): Promise<ServiceResult<SystemDoctorReport>> {
-    const [ffmpeg, ffprobe, walRows, presetCount, activeKeys] = await Promise.all([
+    const [ffmpeg, ffprobe, walRows, presetCount, activeKeys, earshotCli] = await Promise.all([
       probeBinary(env.FFMPEG_PATH, ['-version']),
       probeBinary(env.FFPROBE_PATH, ['-version']),
       prisma.$queryRawUnsafe<Array<{ journal_mode: string }>>('PRAGMA journal_mode;'),
       prisma.masterPreset.count({ where: { isActive: true } }),
-      prisma.apiKey.count({ where: { userId, isActive: true } })
+      prisma.apiKey.count({ where: { userId, isActive: true } }),
+      probeEarshotCli(false)
     ]);
 
     const bundledFiles = fs.existsSync(FONTS_DIR)
@@ -153,6 +162,13 @@ export const doctorService = {
           platform: `${os.platform()} ${os.arch()}`,
           cpuCores: os.cpus().length,
           maxRenderConcurrency: env.MAX_RENDER_CONCURRENCY
+        },
+        sfxEngine: {
+          builtinReady: true,
+          builtinPresetCount: SFX_CATALOG.length,
+          earshotCliAvailable: earshotCli.available,
+          engineLabel: earshotCli.engineLabel,
+          detail: earshotCli.versionLine
         }
       }
     };

@@ -334,7 +334,12 @@ function buildCompleteEdl(params: {
 
   const totalClipDur = safeSegments.reduce((sum, s) => sum + Math.max(0.5, (s.endSec - s.startSec) / (s.speed ?? 1.0)), 0);
 
-  const audioConfig = strictLiveAudio
+  const effectiveSfxPack =
+    strictLiveAudio || targetConfig.initialAudioMode === 'mute_for_platform_sound'
+      ? ('off' as const)
+      : (targetConfig.sfxPack ?? 'off');
+
+  const baseAudioConfig = strictLiveAudio
     ? {
         originalVolume: 1.0,
         muteOriginal: false,
@@ -342,6 +347,13 @@ function buildCompleteEdl(params: {
         intendedPlatformSound: 'none' as const
       }
     : buildAudioConfig(targetConfig.initialAudioMode, targetConfig.platform);
+
+  const audioConfig = {
+    ...baseAudioConfig,
+    sfxPack: effectiveSfxPack,
+    sfxVolume: 0.35,
+    sfxCues: []
+  };
 
   const hookTextCase = onScreenRule?.textCase ?? 'uppercase';
   const hookDisplayStyle = onScreenRule?.required || isLiveMusic ? 'clean_caption' as const : 'banner_box' as const;
@@ -393,7 +405,7 @@ function buildCompleteEdl(params: {
       disclosureText: ''
     },
     colorGrade: colorGrade ?? targetConfig.colorGrade ?? 'natural',
-    cinemaSfx: false,
+    cinemaSfx: effectiveSfxPack !== 'off',
     directorMode,
     directorNote
   });
