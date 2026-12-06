@@ -37,7 +37,7 @@ cross_menu_links:
 ### 1A. Tiga Kalimat Emas (Executive Summary)
 1. **Fungsi Bisnis**: Modul ini membekali pengguna baru maupun kreator harian dengan pusat panduan interaktif (`/guide`), tur sorotan langkah-per-langkah pada seluruh 13 rute studio, serta laci pemecahan masalah kontekstual agar pengguna bisa langsung produktif tanpa membaca dokumentasi teknis panjang.
 2. **Alur & Data Kunci**: Saat login pertama kali, pengguna disambut Welcome Modal dengan opsi setara **Mulai Tur** atau **Lewati (Skip)** yang tersimpan persisten per akun di `localStorage`, dilengkapi tombol persisten **Panduan (?)** di header ketiga tema dan penangkap error otomatis dari `useApi.ts` yang menerjemahkan kode error nyata backend ke solusi 1-klik.
-3. **Dampak Nyata**: Memangkas waktu adaptasi pengguna baru secara drastis dengan biaya `\$0` (tanpa library tur eksternal, tanpa pemanggilan token AI, dan 0 migrasi tabel database) serta mengurangi kepanikan saat menghadapi guard bisnis seperti Payout Guard `403`, Live Audio Lock, atau kuota API `429`.
+3. **Dampak Nyata**: Memangkas waktu adaptasi pengguna baru secara drastis dengan biaya `$0` (tanpa library tur eksternal, tanpa pemanggilan token AI, dan 0 migrasi tabel database) serta mengurangi kepanikan saat menghadapi guard bisnis seperti Payout Guard `403`, Live Audio Lock, atau kuota API `429`.
 
 > [!NOTE] **Penjelasan Bahasa Awam**
 > Bayangkan masuk ke kokpit studio edit video yang punya banyak tombol canggih. Fitur ini bertindak seperti asisten pendamping di samping Anda: kalau baru pertama masuk, ia menawarkan tur 5 langkah (dan langsung minggir selamanya jika Anda pilih **Lewati**). Kapan pun lupa cara pakai suatu halaman, cukup klik **Panduan (?)** di pojok kanan atas untuk melihat arahannya. Kalau tiba-tiba muncul error (misal kunci API belum dipasang atau brief melarang gambar AI), muncul kartu kecil di pojok kanan bawah yang langsung menjelaskan penyebabnya dengan bahasa sehari-hari beserta tombol 1-klik menuju halaman perbaikannya.
@@ -152,9 +152,9 @@ flowchart TD
 
 | Nama Variabel / Prasyarat | Tipe / Lokasi | Fungsi | Nilai Sensitif? |
 | :--- | :--- | :--- | :---: |
-| `DATABASE_URL` | `apps/api/.env` | Lokasi berkas SQLite WAL untuk endpoint read-only checklist `/guide`. | Tidak (path lokal) |
-| `JWT_SECRET` | `apps/api/.env` | Validasi sesi login pengguna sebelum memuat `StudioShell` dan `/guide`. | Ya (Key-Only, dilarang tulis value) |
-| `PORT` | `apps/api/.env` | Port API lokal Express (default `4000`) yang diproksi oleh Nuxt `/api/*`. | Tidak |
+| `DATABASE_URL` | `.env` (root) | Lokasi berkas SQLite WAL untuk endpoint read-only checklist `/guide`. | Tidak (path lokal) |
+| `JWT_SECRET` | `.env` (root) | Validasi sesi login pengguna sebelum memuat `StudioShell` dan `/guide`. | Ya (Key-Only, dilarang tulis value) |
+| `API_PORT` | `.env` (root) | Port API lokal Express (default `4000`) yang diproksi oleh Nuxt `/api/*`. | Tidak |
 
 ---
 
@@ -236,7 +236,7 @@ menu: Panduan Interaktif & Contextual Troubleshooter | owner: AhmadArifff | esca
 1. **Apakah tutorial ini mengganggu pengguna lama yang sudah hafal cara pakai studio?**
    Tidak. Pengguna cukup menekan tombol **Lewati, Saya Sudah Paham** satu kali, dan Welcome Modal tidak akan muncul otomatis lagi. Jika suatu saat butuh bantuan, tombol **Panduan (?)** tetap tersedia rapi di pojok kanan atas.
 2. **Apakah fitur panduan dan troubleshooter ini memakan kuota AI atau biaya tambahan?**
-   Sama sekali tidak (`\$0`). Seluruh tur, 4 alur workcase, dan 16 panduan troubleshooting berjalan 100% lokal di browser tanpa satu pun panggilan API AI.
+   Sama sekali tidak (`$0`). Seluruh tur, 4 alur workcase, dan 16 panduan troubleshooting berjalan 100% lokal di browser tanpa satu pun panggilan API AI.
 3. **Apa bedanya `/guide` di dalam aplikasi dengan portal `documentasi-projects`?**
    Menu `/guide` ditujukan untuk **pengguna akhir (kreator/clipper)** agar cepat mengoperasikan studio dan menyelesaikan kendala saat bekerja. Sedangkan `documentasi-projects` adalah **portal dokumentasi teknis dan manajemen proyek** (arsitektur, tabel DB, changelog, diagram Archify/UML) yang dikelola terpisah mengikuti standar V3 di repositori tersebut.
 4. **Bagaimana jika saya ingin mengulang tur dari awal?**

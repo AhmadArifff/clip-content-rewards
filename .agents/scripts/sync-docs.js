@@ -97,7 +97,7 @@ mdFiles.forEach((srcPath) => {
   });
 });
 
-console.log('\nMenyinkronkan 5 Berkas Fondasi Global:');
+console.log('\nMenyinkronkan 6 Berkas Fondasi Global:');
 
 const GLOBAL_FOUNDATION_FILES = [
   {
@@ -133,6 +133,13 @@ const GLOBAL_FOUNDATION_FILES = [
     destName: 'cross-menu-disambiguation.md',
     id: 'cross-menu-disambiguation',
     title: 'Kamus Disambiguasi Fitur Kembar & Batas Konteks Lintas-Menu',
+    category: '00-arsitektur-dan-knowledge'
+  },
+  {
+    src: path.resolve(__dirname, '../knowledge/use-case-catalog.md'),
+    destName: 'use-case-catalog.md',
+    id: 'use-case-catalog',
+    title: 'Katalog Master Use Case & Matriks Peran (18 Modul Clip Content Rewards)',
     category: '00-arsitektur-dan-knowledge'
   }
 ];
