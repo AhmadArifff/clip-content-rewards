@@ -6,7 +6,10 @@ import { sendServiceResult } from '../utils/http.js';
 
 function parseCalendarFilters(query: Request['query']): CalendarFilterInput {
   const minScoreRaw = typeof query.minScore === 'string' ? Number.parseInt(query.minScore, 10) : undefined;
+  const workspace =
+    query.workspace === 'affiliate' ? 'affiliate' : query.workspace === 'clipper' ? 'clipper' : undefined;
   return {
+    workspace,
     campaignId: typeof query.campaignId === 'string' && query.campaignId ? query.campaignId : undefined,
     batchId: typeof query.batchId === 'string' && query.batchId ? query.batchId : undefined,
     platform: typeof query.platform === 'string' && query.platform ? query.platform : undefined,

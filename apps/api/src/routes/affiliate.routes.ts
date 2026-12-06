@@ -46,3 +46,16 @@ affiliateRouter.delete('/ugc-talents/:id', affiliateController.deleteUgcTalent);
 affiliateRouter.post('/ugc-talents/:id/assets', diskUpload.single('file'), affiliateController.uploadUgcAsset);
 affiliateRouter.delete('/ugc-talents/:id/assets/:slot', affiliateController.removeUgcAsset);
 affiliateRouter.get('/ugc-talents/:id/assets/:slot/file', affiliateController.serveUgcAsset);
+
+// M26D: Generator Video Affiliate 3-Tier & Sprint 7 Hari
+affiliateRouter.get('/projects', affiliateController.listProjects);
+affiliateRouter.post('/projects', affiliateController.createProject);
+affiliateRouter.post('/projects/sprint-7-days', affiliateController.generateSprint);
+affiliateRouter.post('/products/:productId/render-sprint', affiliateController.renderBulkProductSprint);
+affiliateRouter.get('/projects/:id', affiliateController.getProject);
+affiliateRouter.patch('/projects/:id', affiliateController.updateProject);
+affiliateRouter.patch('/projects/:id/schedule', affiliateController.updateProjectSchedule);
+affiliateRouter.post('/projects/:id/render', affiliateController.renderProject);
+affiliateRouter.get('/projects/:id/video', affiliateController.serveProjectVideo);
+affiliateRouter.get('/projects/:id/cover', affiliateController.serveProjectCover);
+affiliateRouter.delete('/projects/:id', affiliateController.deleteProject);

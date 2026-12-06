@@ -85,6 +85,7 @@ const navItems = computed(() => {
     return [
       { to: '/affiliate', label: copy.value.navAffiliateHub, icon: ShoppingBag, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-hub' },
       { to: '/affiliate/ugc', label: copy.value.navAffiliateUgc, icon: UserCheck, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-ugc' },
+      { to: '/affiliate/studio', label: copy.value.navAffiliateStudio, icon: Clapperboard, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-studio' },
       { to: '/calendar?workspace=affiliate', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
       {
         to: '/maintenance',

@@ -26,6 +26,7 @@ model User {
   musicProjects     MusicStudioProject[]
   affiliateProducts AffiliateProduct[]
   ugcTalents        UgcTalentProfile[]
+  affiliateProjects AffiliateVideoProject[]
 
   @@map("users")
 }
@@ -491,7 +492,8 @@ model AffiliateProduct {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects AffiliateVideoProject[]
 
   @@index([userId, updatedAt])
   @@index([userId, marketplace, status])
@@ -518,8 +520,55 @@ model UgcTalentProfile {
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects AffiliateVideoProject[]
 
   @@index([userId, updatedAt])
   @@map("ugc_talent_profiles")
+}
+
+model AffiliateVideoProject {
+  id                  String   @id @default(cuid())
+  userId              String   @map("user_id")
+  productId           String   @map("product_id")
+  talentId            String?  @map("talent_id")
+  targetMarketplace   String   @default("tiktok_shop") @map("target_marketplace")
+  angleCode           String   @default("pas_hook") @map("angle_code")
+  dayNumber           Int      @default(1) @map("day_number")
+  ugcTier             String   @default("tier1_real_ugc") @map("ugc_tier")
+  layoutMode          String   @default("split_screen") @map("layout_mode")
+  voiceMode           String   @default("talent_original_audio") @map("voice_mode")
+  sfxPackMode         String   @default("minimal_pro") @map("sfx_pack_mode")
+  targetDurationSec   Int      @default(12) @map("target_duration_sec")
+  title               String
+  hookText            String   @map("hook_text")
+  bodyLinesJson       String   @default("[]") @map("body_lines_json")
+  ctaText             String   @map("cta_text")
+  complianceAuditJson String?  @map("compliance_audit_json")
+  audioQaJson         String?  @map("audio_qa_json")
+  outputVideoPath     String?  @map("output_video_path")
+  coverImagePath      String?  @map("cover_image_path")
+  outputAssPath       String?  @map("output_ass_path")
+  actualDurationSec   Float?   @map("actual_duration_sec")
+  renderDurationMs    Int?     @map("render_duration_ms")
+  renderNote          String?  @map("render_note")
+  renderError         String?  @map("render_error")
+  status              String   @default("draft")
+  isApproved          Boolean  @default(false) @map("is_approved")
+  scheduledDate       String?  @map("scheduled_date")
+  scheduledSlot       String?  @map("scheduled_slot")
+  publishStatus       String   @default("unscheduled") @map("publish_status")
+  publishedUrl        String?  @map("published_url")
+  calendarNote        String?  @map("calendar_note")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product AffiliateProduct  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  talent  UgcTalentProfile? @relation(fields: [talentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+  @@index([userId, publishStatus, scheduledDate])
+  @@index([productId])
+  @@map("affiliate_video_projects")
 }

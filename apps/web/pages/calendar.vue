@@ -71,6 +71,7 @@ interface CalendarSummary {
 }
 
 interface CalendarClipItem {
+  itemType?: 'clipper' | 'affiliate';
   clipId: string;
   batchId: string;
   campaignId: string;
@@ -192,9 +193,11 @@ const errorMsg = ref('');
 const noticeMsg = ref('');
 const warningMsg = ref('');
 
-const isAffiliateContext = computed(
-  () => route.query.workspace === 'affiliate' || workspaceStore.current === 'affiliate'
-);
+const isAffiliateContext = computed(() => {
+  if (route.query.workspace === 'affiliate') return true;
+  if (route.query.workspace === 'clipper') return false;
+  return workspaceStore.current === 'affiliate';
+});
 
 const weekStartKey = computed(() => getMondayOfWeek(anchorDateKey.value));
 const weekDays = computed(() => buildWeekDays(anchorDateKey.value, todayKey));
@@ -321,8 +324,20 @@ function scoreBadgeClass(score: number | null): string {
   return 'studio-badge-err';
 }
 
+function isAffiliateItem(clip?: { itemType?: 'clipper' | 'affiliate' } | null): boolean {
+  return clip?.itemType === 'affiliate' || isAffiliateContext.value;
+}
+
+function detailRouteForItem(clipId: string, itemType?: 'clipper' | 'affiliate'): string {
+  if (itemType === 'affiliate' || isAffiliateContext.value) {
+    return `/affiliate/studio?projectId=${encodeURIComponent(clipId)}`;
+  }
+  return `/clips/${clipId}`;
+}
+
 function buildQueryParams(): string {
   const qs = new URLSearchParams();
+  if (isAffiliateContext.value) qs.set('workspace', 'affiliate');
   if (filterCampaignId.value) qs.set('campaignId', filterCampaignId.value);
   if (filterPlatform.value !== 'all') qs.set('platform', filterPlatform.value);
   if (filterStatus.value !== 'all') qs.set('publishStatus', filterStatus.value);
@@ -429,7 +444,10 @@ async function executeScheduleMove(intent: PendingMoveIntent, skipUndo = false) 
   warningMsg.value = '';
 
   try {
-    await apiRequest(`/api/clips/${targetClip.clipId}/schedule`, {
+    const scheduleEndpoint = isAffiliateItem(targetClip)
+      ? `/api/affiliate/projects/${targetClip.clipId}/schedule`
+      : `/api/clips/${targetClip.clipId}/schedule`;
+    await apiRequest(scheduleEndpoint, {
       method: 'PATCH',
       body: JSON.stringify({
         scheduledDate: intent.targetDate,
@@ -792,7 +810,17 @@ watch([filterCampaignId, filterPlatform, filterStatus, filterOnlyApproved], () =
   void fetchCalendar();
 });
 
-onMounted(fetchCalendar);
+watch(isAffiliateContext, () => {
+  filterCampaignId.value = '';
+  filterPlatform.value = 'all';
+  filterStatus.value = 'all';
+  void fetchCalendar();
+});
+
+onMounted(() => {
+  workspaceStore.syncFromRoute(route.path, route.query.workspace);
+  void fetchCalendar();
+});
 
 onUnmounted(() => {
   if (undoTimer) clearTimeout(undoTimer);
@@ -816,7 +844,17 @@ onUnmounted(() => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink
+            v-if="isAffiliateContext"
+            to="/affiliate/studio"
+            class="studio-btn-primary text-xs"
+          >
+            <Sparkles class="w-4 h-4" />
+            <span>Susun Sprint 7 Hari Affiliate</span>
+          </NuxtLink>
+
           <button
+            v-else
             type="button"
             class="studio-btn-primary text-xs"
             :disabled="autoScheduling || loading"
@@ -837,6 +875,7 @@ onUnmounted(() => {
           </button>
 
           <button
+            v-if="!isAffiliateContext"
             type="button"
             class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold min-h-[44px] transition"
             style="background: var(--status-ok-bg); color: var(--status-ok-fg); border: 1.5px solid var(--status-ok-fg);"
@@ -858,15 +897,20 @@ onUnmounted(() => {
         <div class="flex items-start gap-2.5 min-w-0">
           <ShoppingBag class="w-4 h-4 shrink-0 mt-0.5" style="color: var(--accent-bg);" />
           <div class="space-y-0.5">
-            <p class="font-bold">Mode Kalender Bersama (Siap Menerima Sprint 7 Hari Affiliate di M26C-M26D)</p>
+            <p class="font-bold">Kalender Sprint 7 Hari Affiliate (TikTok Shop, Shopee Video &amp; Tokopedia)</p>
             <p class="studio-muted">
-              Mesin Drag &amp; Drop, Anti-Bentrok, &amp; Checkpoint Evaluasi H+1/H+3/H+7 sudah aktif. Saat ini menampilkan jadwal klip siap tayang yang tersedia di studio lokal Anda.
+              Seret kartu video Affiliate langsung ke kotak tanggal &amp; pita jam untuk menjadwalkan ulang sprint, mencegah bentrok &lt;2 jam di marketplace yang sama, serta mengaktifkan pin evaluasi H+1/H+3/H+7.
             </p>
           </div>
         </div>
-        <NuxtLink to="/affiliate" class="studio-btn-secondary !min-h-[36px] text-xs shrink-0">
-          <span>Kembali ke Affiliate Hub</span>
-        </NuxtLink>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <NuxtLink to="/affiliate/studio" class="studio-btn-secondary !min-h-[36px] text-xs">
+            <span>Buka Studio Affiliate</span>
+          </NuxtLink>
+          <NuxtLink to="/affiliate" class="studio-btn-secondary !min-h-[36px] text-xs">
+            <span>Brankas Produk</span>
+          </NuxtLink>
+        </div>
       </div>
 
       <div v-if="errorMsg" class="p-3.5 rounded text-sm font-medium studio-badge-err" role="alert">{{ errorMsg }}</div>
@@ -922,9 +966,9 @@ onUnmounted(() => {
       <section class="studio-card p-4 space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="space-y-1">
-            <label for="cal-campaign" class="block text-xs font-semibold">Campaign</label>
+            <label for="cal-campaign" class="block text-xs font-semibold">{{ isAffiliateContext ? 'Produk Affiliate' : 'Campaign' }}</label>
             <select id="cal-campaign" v-model="filterCampaignId" class="studio-input !min-h-[40px] text-xs py-1">
-              <option value="">Semua Campaign</option>
+              <option value="">{{ isAffiliateContext ? 'Semua Produk Affiliate' : 'Semua Campaign' }}</option>
               <option v-for="c in campaigns" :key="c.id" :value="c.id">
                 {{ c.title }}{{ c.deadlineDate ? ` (Tenggat: ${c.deadlineDate})` : '' }}
               </option>
@@ -932,13 +976,20 @@ onUnmounted(() => {
           </div>
 
           <div class="space-y-1">
-            <label for="cal-platform" class="block text-xs font-semibold">Platform</label>
+            <label for="cal-platform" class="block text-xs font-semibold">{{ isAffiliateContext ? 'Marketplace' : 'Platform' }}</label>
             <select id="cal-platform" v-model="filterPlatform" class="studio-input !min-h-[40px] text-xs py-1">
-              <option value="all">Semua Platform</option>
-              <option value="tiktok">TikTok (9:16)</option>
-              <option value="instagram_reels">Instagram Reels (9:16)</option>
-              <option value="youtube_shorts">YouTube Shorts (9:16)</option>
-              <option value="youtube_long">YouTube Standard (16:9)</option>
+              <option value="all">{{ isAffiliateContext ? 'Semua Marketplace' : 'Semua Platform' }}</option>
+              <template v-if="isAffiliateContext">
+                <option value="tiktok_shop">TikTok Shop (Keranjang Kuning)</option>
+                <option value="shopee_video">Shopee Video (Keranjang Oranye)</option>
+                <option value="tokopedia">Tokopedia Video</option>
+              </template>
+              <template v-else>
+                <option value="tiktok">TikTok (9:16)</option>
+                <option value="instagram_reels">Instagram Reels (9:16)</option>
+                <option value="youtube_shorts">YouTube Shorts (9:16)</option>
+                <option value="youtube_long">YouTube Standard (16:9)</option>
+              </template>
             </select>
           </div>
 
@@ -1040,12 +1091,18 @@ onUnmounted(() => {
       <!-- State Kosong -->
       <section v-if="!loading && items.length === 0" class="studio-card p-8 text-center space-y-3">
         <CalendarDays class="w-10 h-10 mx-auto studio-muted" />
-        <h2 class="studio-heading text-lg font-bold">Belum Ada Klip Siap Tayang pada Filter Ini</h2>
+        <h2 class="studio-heading text-lg font-bold">
+          {{ isAffiliateContext ? 'Belum Ada Jadwal Video Affiliate pada Filter Ini' : 'Belum Ada Klip Siap Tayang pada Filter Ini' }}
+        </h2>
         <p class="text-sm studio-muted max-w-md mx-auto">
-          Buat variasi video pada menu Campaign terlebih dahulu atau longgarkan filter status agar klip muncul di Dock Siap Upload &amp; Kalender.
+          {{
+            isAffiliateContext
+              ? 'Buka Studio Video Affiliate dan klik Auto-Generate Sprint 7 Hari untuk membuat 7 jadwal video produk otomatis.'
+              : 'Buat variasi video pada menu Campaign terlebih dahulu atau longgarkan filter status agar klip muncul di Dock Siap Upload & Kalender.'
+          }}
         </p>
-        <NuxtLink to="/campaigns" class="studio-btn-primary text-xs inline-flex">
-          <span>Buka Daftar Campaign</span>
+        <NuxtLink :to="isAffiliateContext ? '/affiliate/studio' : '/campaigns'" class="studio-btn-primary text-xs inline-flex">
+          <span>{{ isAffiliateContext ? 'Buka Studio Video Affiliate' : 'Buka Daftar Campaign' }}</span>
         </NuxtLink>
       </section>
 
@@ -1289,10 +1346,10 @@ onUnmounted(() => {
                     <NuxtLink
                       v-for="cp in getCheckpointsForDate(day.dateKey).slice(0, 2)"
                       :key="`${cp.clipId}-${cp.label}`"
-                      :to="`/clips/${cp.clipId}`"
+                      :to="detailRouteForItem(cp.clipId)"
                       class="block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold truncate hover:opacity-85"
                       style="background: var(--bg-surface); border: 1px dashed var(--accent-bg); color: var(--accent-bg);"
-                      :title="`Checkpoint evaluasi ${cp.label} untuk ${cp.angleTitle} (klik buka Autopsi)`"
+                      :title="`Checkpoint evaluasi ${cp.label} untuk ${cp.angleTitle} (klik buka Studio/Autopsi)`"
                     >
                       Audit {{ cp.label }}: {{ cp.angleTitle }}
                     </NuxtLink>
@@ -1394,7 +1451,7 @@ onUnmounted(() => {
                               Tayang
                             </button>
                             <span v-else class="text-[10px] font-bold" style="color: var(--status-ok-fg);">Live</span>
-                            <NuxtLink :to="`/clips/${clip.clipId}`" class="studio-muted hover:opacity-80" title="Buka Inspektor Klip">
+                            <NuxtLink :to="detailRouteForItem(clip.clipId, clip.itemType)" class="studio-muted hover:opacity-80" :title="isAffiliateItem(clip) ? 'Buka Studio Affiliate' : 'Buka Inspektor Klip'">
                               <ExternalLink class="w-3 h-3" />
                             </NuxtLink>
                           </div>
@@ -1461,7 +1518,7 @@ onUnmounted(() => {
                   <NuxtLink
                     v-for="cp in getCheckpointsForDate(cell.dateKey).slice(0, 1)"
                     :key="`${cp.clipId}-${cp.label}`"
-                    :to="`/clips/${cp.clipId}`"
+                    :to="detailRouteForItem(cp.clipId)"
                     class="block px-1 py-0.5 rounded text-[9px] font-mono font-bold truncate"
                     style="border: 1px dashed var(--accent-bg); color: var(--accent-bg);"
                   >
@@ -1594,7 +1651,7 @@ onUnmounted(() => {
                       <CheckCircle2 class="w-3.5 h-3.5" />
                       <span>Tayang</span>
                     </button>
-                    <NuxtLink :to="`/clips/${item.clipId}`" class="studio-btn-secondary !min-h-[34px] !px-2 text-xs" title="Inspektor">
+                    <NuxtLink :to="detailRouteForItem(item.clipId, item.itemType)" class="studio-btn-secondary !min-h-[34px] !px-2 text-xs" :title="isAffiliateItem(item) ? 'Buka Studio Affiliate' : 'Inspektor'">
                       <ExternalLink class="w-3.5 h-3.5" />
                     </NuxtLink>
                   </div>

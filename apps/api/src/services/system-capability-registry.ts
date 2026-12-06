@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.12.0-M26C';
+export const CURRENT_SYSTEM_VERSION = 'v2.13.0-M26D';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -221,6 +221,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M26C Affiliate Product Vault & UGC Talent Vault',
     fact: 'Menyediakan penyimpanan produk + lampiran foto/video (FFprobe), kalkulator komisi transparan, parser informasi produk $0 + opt-in AI BYOK, Anti-Overclaim & Anti-Cross-Marketplace Guard, serta Brankas Talent UGC (foto wajah/tubuh, klip reaksi Tier 1, sampel suara) dengan Hard-Guard persetujuan kepemilikan lokal.'
+  },
+  {
+    key: 'affiliate_video_generator_3tier',
+    label: 'Generator Video Afiliasi 3-Tier (/affiliate/studio), Safe-Zone Keranjang Marketplace & Sprint 7 Hari',
+    category: 'visual',
+    status: 'supported',
+    moduleRef: 'M26D Affiliate Video Generator 3-Tier & 7-Day Sprint',
+    fact: 'Merender video afiliasi 1080x1920 30 FPS lokal $0 pada Tier 1 (Real UGC Split-Screen/PiP) & Tier 2 (Photo 2.5D hemat RAM 540x960) dengan ASS Safe-Zone di atas Keranjang Kuning/Oranye/Hijau, Smart SFX $0, TTS lokal, BS.1770 Audio QA, Tier 3 Hardware Guard, Pre-Flight Anti-Overclaim Guard, berbagi antrean render concurrency=1, dan Auto-Generate Sprint 7 Hari langsung ke Google Calendar.'
   },
   {
     key: 'export_4k_60fps_preset',

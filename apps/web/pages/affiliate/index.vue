@@ -386,6 +386,10 @@ onMounted(async () => {
             <UserCheck class="w-4 h-4" style="color: var(--accent-bg);" />
             <span>Brankas Talent UGC</span>
           </NuxtLink>
+          <NuxtLink to="/affiliate/studio" class="studio-btn-secondary text-xs">
+            <Film class="w-4 h-4" style="color: var(--accent-bg);" />
+            <span>Studio Video 3-Tier</span>
+          </NuxtLink>
           <NuxtLink to="/calendar?workspace=affiliate" class="studio-btn-secondary text-xs">
             <CalendarDays class="w-4 h-4" />
             <span>Kalender</span>

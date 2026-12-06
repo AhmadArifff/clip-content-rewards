@@ -748,6 +748,34 @@ export const ROUTE_TUTORIALS: RouteTutorial[] = [
       }
     ],
     relatedTroubleIds: ['TS-MEDIA-RAW', 'TS-LOCAL-OFFLINE']
+  },
+  {
+    routePattern: '/affiliate/studio',
+    menuTitle: 'Studio Generator Video Afiliasi 3-Tier & Sprint 7 Hari',
+    shortLabel: 'Affiliate Studio',
+    category: 'produksi',
+    summary: 'Rakit dan render video vertikal 9:16 untuk TikTok Shop, Shopee Video, & Tokopedia pada Tier 1 ($0 Real UGC) atau Tier 2 ($0 2.5D) lengkap Safe-Zone Keranjang dan auto-isi Kalender Sprint 7 Hari.',
+    openRoute: '/affiliate/studio',
+    quickFlow: [
+      'Pilih produk affiliate, profil Talent UGC (opsional), target marketplace, dan Tier 1 atau Tier 2 ($0 CPU)',
+      'Klik Susun Sprint 7 Hari agar 7 variasi video langsung dibuat dan masuk ke Google Calendar Affiliate',
+      'Tinjau Safe-Zone Keranjang (TikTok Shop / Shopee / Tokopedia) & hasil BS.1770 Audio QA setelah render selesai'
+    ],
+    steps: [
+      {
+        id: 'affst-1',
+        title: 'Pilih Tier 1 atau Tier 2 ($0 Lokal)',
+        description: 'Tier 1 memadukan klip video reaksi Anda dengan produk (Split-Screen/PiP); Tier 2 memakai foto 2.5D hemat RAM 8 GB; Tier 3 dilindungi Hardware & Cost Gate.',
+        targetSelector: '[data-tour="workspace-switcher"]'
+      },
+      {
+        id: 'affst-2',
+        title: 'Sinkron Otomatis ke Kalender Sprint 7 Hari',
+        description: 'Semua jadwal video affiliate langsung muncul di /calendar?workspace=affiliate dan bisa digeser Drag & Drop.',
+        targetSelector: '[data-tour="shell-nav"]'
+      }
+    ],
+    relatedTroubleIds: ['TS-RENDER-LOCK', 'TS-MEDIA-RAW', 'TS-LOCAL-OFFLINE']
   }
 ];
 

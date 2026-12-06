@@ -478,6 +478,19 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [x] **Given** user mengunggah lampiran foto/video produk (maks 20 aset), **Then** video produk divalidasi FFprobe lokal, dilayani via preview aman HTTP `206 Range`, dan folder fisik otomatis dibersihkan saat produk dihapus.
 - [x] **Given** user mengelola profil Talent UGC di `/affiliate/ugc`, **Then** sistem menegakkan Hard-Guard `consentConfirmed = true` (`400 UGC_CONSENT_REQUIRED`), menyimpan foto wajah/tubuh, sampel suara, dan hingga 8 klip reaksi/talking-head secara 100% lokal di `storage/affiliate/ugc/`, serta menghitung kesiapan Tier 1 (`$0` CPU Real UGC) & Tier 2 (`$0` 2.5D) secara jujur.
 
+### Story 8.11: Studio Generator Video Affiliate 3-Tier ($0 CPU), Safe-Zone Keranjang Marketplace & Sprint 7 Hari Kalender (`M26D`)
+
+**As a** kreator afiliasi yang ingin memproduksi konten harian konsisten di TikTok Shop, Shopee Video, dan Tokopedia menggunakan laptop CPU lokal,
+**I want to** merakit dan merender video 9:16 secara gratis (`$0` CPU) memakai klip UGC asli (Tier 1 Split-Screen / PiP) maupun foto produk/UGC 2.5D hemat RAM (Tier 2), melihat overlay zona aman keranjang kuning/oranye/hijau, menyusun paket **Sprint 7 Hari** dalam 1 klik, serta menggeser jadwalnya lewat Google Calendar Drag & Drop tanpa mencampur jadwal Clipper,
+**So that** produksi video jualan harian berjalan terukur, aman dari blokir overclaim maupun teks tertutup keranjang belanja, dan selalu tepat jadwal.
+
+**Priority:** `P0 (V2.13 Affiliate Video Production)` | **Milestone:** `M26D (Done)`
+
+**Acceptance Criteria:**
+- [x] **Given** user memilih produk & talent UGC di `/affiliate/studio`, **Then** sistem dapat membuat 1 draft atau **Sprint 7 Hari** terjadwal otomatis (`POST /api/affiliate/projects/sprint-7-days`) dengan 7 sudut hook harian berbeda.
+- [x] **Given** user mengeksekusi render, **Then** sistem menegakkan **Pre-Flight Compliance Guard (`400 AFFILIATE_COMPLIANCE_BLOCKED`)** dan **Tier 3 Hardware Hard-Guard (`400 AFFILIATE_TIER3_HARDWARE_OR_COST_GATE`)**, memproses antrean bersama (`concurrency = 1`), menghasilkan MP4 `1080x1920` (`-map_metadata -1`) + `cover.jpg` + ASS Safe-Zone adaptif (`MarginV` 690/710/660 bebas emoji tahu) + BS.1770 `audioQa` + HTTP `206 Range` streaming & `?download=1`.
+- [x] **Given** user membuka `/calendar?workspace=affiliate`, **Then** seluruh jadwal Sprint 7 Hari tampil terisolasi dari Clipper, mendukung Drag & Drop (`PATCH /api/affiliate/projects/:id/schedule`), deteksi bentrok `< 2 jam`, dan Pin Evaluasi `H+1/H+3/H+7` saat ditandai tayang.
+
 ---
 
 ## 7. Core Data Contracts (Overview)

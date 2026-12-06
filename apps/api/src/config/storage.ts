@@ -14,6 +14,7 @@ const STORAGE_SUBDIRS = [
   'music-studio',
   'affiliate/products',
   'affiliate/ugc',
+  'affiliate/renders',
   'temp'
 ];
 

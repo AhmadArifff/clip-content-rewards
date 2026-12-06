@@ -1953,6 +1953,105 @@ export const UpdateUgcTalentInputSchema = z.object({
 });
 export type UpdateUgcTalentInput = z.infer<typeof UpdateUgcTalentInputSchema>;
 
+// =========================================================================
+// M26D: Affiliate Video Generator 3-Tier & 7-Day Sprint
+// =========================================================================
+export const AffiliateRenderMarketplaceSchema = z.enum([
+  'tiktok_shop',
+  'shopee_video',
+  'tokopedia'
+]);
+export type AffiliateRenderMarketplace = z.infer<typeof AffiliateRenderMarketplaceSchema>;
+
+export const AffiliateUgcTierSchema = z.enum([
+  'tier1_real_ugc',
+  'tier2_photo_25d',
+  'tier3_cloud_avatar'
+]);
+export type AffiliateUgcTier = z.infer<typeof AffiliateUgcTierSchema>;
+
+export const AffiliateLayoutModeSchema = z.enum([
+  'split_screen',
+  'pip_corner',
+  'product_showcase_25d'
+]);
+export type AffiliateLayoutMode = z.infer<typeof AffiliateLayoutModeSchema>;
+
+export const AffiliateVoiceModeSchema = z.enum([
+  'talent_original_audio',
+  'windows_sapi_free',
+  'audio8_tts',
+  'openai_tts',
+  'mute_for_platform_sound'
+]);
+export type AffiliateVoiceMode = z.infer<typeof AffiliateVoiceModeSchema>;
+
+export const AffiliateAngleCodeSchema = z.enum([
+  'pas_hook',
+  'unboxing_demo',
+  'honest_review',
+  'comparison',
+  'faq_objection',
+  'social_proof',
+  'promo_urgency'
+]);
+export type AffiliateAngleCode = z.infer<typeof AffiliateAngleCodeSchema>;
+
+export const CreateAffiliateVideoProjectInputSchema = z.object({
+  productId: z.string().min(1),
+  talentId: z.string().min(1).nullable().optional(),
+  targetMarketplace: AffiliateRenderMarketplaceSchema.default('tiktok_shop'),
+  angleCode: AffiliateAngleCodeSchema.default('pas_hook'),
+  dayNumber: z.number().int().min(1).max(7).optional().default(1),
+  ugcTier: AffiliateUgcTierSchema.default('tier1_real_ugc'),
+  layoutMode: AffiliateLayoutModeSchema.default('split_screen'),
+  voiceMode: AffiliateVoiceModeSchema.default('talent_original_audio'),
+  sfxPackMode: SfxPackModeSchema.default('minimal_pro'),
+  targetDurationSec: z.number().int().min(6).max(45).default(12),
+  title: z.string().trim().min(2).max(160).optional(),
+  hookText: z.string().trim().min(4).max(260).optional(),
+  bodyLines: z.array(z.string().trim().min(2).max(220)).max(6).optional(),
+  ctaText: z.string().trim().min(4).max(200).optional(),
+  scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  scheduledSlot: z.string().trim().max(40).nullable().optional()
+});
+export type CreateAffiliateVideoProjectInput = z.infer<typeof CreateAffiliateVideoProjectInputSchema>;
+
+export const UpdateAffiliateVideoProjectInputSchema = z.object({
+  talentId: z.string().min(1).nullable().optional(),
+  targetMarketplace: AffiliateRenderMarketplaceSchema.optional(),
+  ugcTier: AffiliateUgcTierSchema.optional(),
+  layoutMode: AffiliateLayoutModeSchema.optional(),
+  voiceMode: AffiliateVoiceModeSchema.optional(),
+  sfxPackMode: SfxPackModeSchema.optional(),
+  targetDurationSec: z.number().int().min(6).max(45).optional(),
+  title: z.string().trim().min(2).max(160).optional(),
+  hookText: z.string().trim().min(4).max(260).optional(),
+  bodyLines: z.array(z.string().trim().min(2).max(220)).max(6).optional(),
+  ctaText: z.string().trim().min(4).max(200).optional(),
+  isApproved: z.boolean().optional()
+});
+export type UpdateAffiliateVideoProjectInput = z.infer<typeof UpdateAffiliateVideoProjectInputSchema>;
+
+export const GenerateAffiliateSprintInputSchema = z.object({
+  productId: z.string().min(1),
+  talentId: z.string().min(1).nullable().optional(),
+  targetMarketplace: AffiliateRenderMarketplaceSchema.default('tiktok_shop'),
+  ugcTier: AffiliateUgcTierSchema.default('tier1_real_ugc'),
+  layoutMode: AffiliateLayoutModeSchema.default('split_screen'),
+  voiceMode: AffiliateVoiceModeSchema.default('talent_original_audio'),
+  sfxPackMode: SfxPackModeSchema.default('minimal_pro'),
+  targetDurationSec: z.number().int().min(6).max(45).default(12),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  defaultSlot: z.string().trim().max(40).optional().default('19:00-21:00 WIB')
+});
+export type GenerateAffiliateSprintInput = z.infer<typeof GenerateAffiliateSprintInputSchema>;
+
+export const RenderAffiliateProjectInputSchema = z.object({
+  allowComplianceOverride: z.boolean().optional().default(false)
+});
+export type RenderAffiliateProjectInput = z.infer<typeof RenderAffiliateProjectInputSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

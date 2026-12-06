@@ -3,11 +3,17 @@ import type { NextFunction, Request, Response } from 'express';
 import {
   AffiliateAssetRoleSchema,
   CreateAffiliateProductInputSchema,
+  CreateAffiliateVideoProjectInputSchema,
   CreateUgcTalentInputSchema,
+  GenerateAffiliateSprintInputSchema,
+  RenderAffiliateProjectInputSchema,
   UpdateAffiliateProductInputSchema,
+  UpdateAffiliateVideoProjectInputSchema,
+  UpdateClipScheduleInputSchema,
   UpdateUgcTalentInputSchema
 } from '@clip/shared';
 import { z } from 'zod';
+import { affiliateStudioService } from '../services/affiliate-studio.service.js';
 import { affiliateVaultService } from '../services/affiliate-vault.service.js';
 import { sendServiceResult } from '../utils/http.js';
 
@@ -260,6 +266,138 @@ export const affiliateController = {
   async deleteUgcTalent(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await affiliateVaultService.deleteUgcTalent(req.user!.sub, String(req.params.id));
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // =========================================================================
+  // M26D: AFFILIATE VIDEO GENERATOR 3-TIER & 7-DAY SPRINT
+  // =========================================================================
+  async listProjects(req: Request, res: Response, next: NextFunction) {
+    try {
+      const productId = typeof req.query.productId === 'string' && req.query.productId ? req.query.productId : undefined;
+      const result = await affiliateStudioService.listProjects(req.user!.sub, { productId });
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await affiliateStudioService.getProject(req.user!.sub, String(req.params.id));
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async createProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = CreateAffiliateVideoProjectInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.createProject(req.user!.sub, parsed);
+      sendServiceResult(res, result, 201);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async generateSprint(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = GenerateAffiliateSprintInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.generateSprint7Days(req.user!.sub, parsed);
+      sendServiceResult(res, result, 201);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = UpdateAffiliateVideoProjectInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.updateProject(req.user!.sub, String(req.params.id), parsed);
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateProjectSchedule(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = UpdateClipScheduleInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.updateProjectSchedule(req.user!.sub, String(req.params.id), parsed);
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async renderProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = RenderAffiliateProjectInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.enqueueProjectRender(req.user!.sub, String(req.params.id), parsed);
+      sendServiceResult(res, result, 202);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async renderBulkProductSprint(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = RenderAffiliateProjectInputSchema.parse(req.body ?? {});
+      const result = await affiliateStudioService.enqueueBulkRenderForProduct(
+        req.user!.sub,
+        String(req.params.productId),
+        parsed.allowComplianceOverride
+      );
+      sendServiceResult(res, result, 202);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async serveProjectVideo(req: Request, res: Response, next: NextFunction) {
+    try {
+      const resolved = await affiliateStudioService.resolveProjectMediaFile(
+        req.user!.sub,
+        String(req.params.id),
+        'video'
+      );
+      if (!resolved.ok) {
+        sendServiceResult(res, resolved);
+        return;
+      }
+      if (req.query.download === '1' || req.query.download === 'true') {
+        res.setHeader('Content-Disposition', `attachment; filename="${resolved.data.downloadFilename}"`);
+      }
+      streamSafeLocalFile(req, res, resolved.data);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async serveProjectCover(req: Request, res: Response, next: NextFunction) {
+    try {
+      const resolved = await affiliateStudioService.resolveProjectMediaFile(
+        req.user!.sub,
+        String(req.params.id),
+        'cover'
+      );
+      if (!resolved.ok) {
+        sendServiceResult(res, resolved);
+        return;
+      }
+      streamSafeLocalFile(req, res, resolved.data);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async deleteProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await affiliateStudioService.deleteProject(req.user!.sub, String(req.params.id));
       sendServiceResult(res, result);
     } catch (err) {
       next(err);

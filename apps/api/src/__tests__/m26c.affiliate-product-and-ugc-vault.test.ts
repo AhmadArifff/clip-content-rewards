@@ -255,7 +255,7 @@ describe('M26C - Affiliate Product Vault, Anti-Overclaim Guard & UGC Talent Vaul
     expect(fs.existsSync(ugcDir)).toBe(false);
 
     // 6. Registry & Zero Em-Dash check
-    expect(CURRENT_SYSTEM_VERSION).toBe('v2.12.0-M26C');
+    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.\d+\.\d+-M2\d/);
     expect(getEngineSpecByKey('affiliate_product_and_ugc_vault')?.status).toBe('supported');
 
     const filesToCheck = [

@@ -14,6 +14,7 @@ import { prisma } from '../config/prisma.js';
 import type { XlsxSheetDef } from './export/xlsx-report.builder.js';
 
 export interface CalendarFilterInput {
+  workspace?: 'clipper' | 'affiliate';
   campaignId?: string;
   batchId?: string;
   platform?: string;
@@ -23,6 +24,7 @@ export interface CalendarFilterInput {
 }
 
 export interface CalendarClipRow {
+  itemType?: 'clipper' | 'affiliate';
   clipId: string;
   batchId: string;
   campaignId: string;
@@ -221,6 +223,115 @@ export const calendarService = {
       items: CalendarClipRow[];
     }>
   > {
+    if (filters.workspace === 'affiliate') {
+      const products = await prisma.affiliateProduct.findMany({
+        where: { userId },
+        orderBy: { updatedAt: 'desc' },
+        select: { id: true, title: true, brandName: true }
+      });
+
+      const projects = await prisma.affiliateVideoProject.findMany({
+        where: {
+          userId,
+          ...(filters.campaignId ? { productId: filters.campaignId } : {})
+        },
+        include: {
+          product: { select: { id: true, title: true, brandName: true } }
+        },
+        orderBy: [{ scheduledDate: 'asc' }, { dayNumber: 'asc' }, { createdAt: 'desc' }]
+      });
+
+      const affMapped: CalendarClipRow[] = [];
+      for (const proj of projects) {
+        const pubStatus = (
+          ['unscheduled', 'scheduled', 'published'].includes(proj.publishStatus)
+            ? proj.publishStatus
+            : 'unscheduled'
+        ) as PublishStatus;
+
+        if (filters.platform && filters.platform !== 'all' && proj.targetMarketplace !== filters.platform) continue;
+        if (filters.publishStatus && filters.publishStatus !== 'all' && pubStatus !== filters.publishStatus) continue;
+        if (filters.onlyApproved && !proj.isApproved) continue;
+
+        const complianceObj = safeJson<{ riskLevel?: string } | null>(proj.complianceAuditJson, null);
+        const complianceFlag =
+          complianceObj?.riskLevel === 'high_risk'
+            ? 'fail'
+            : complianceObj?.riskLevel === 'warning'
+              ? 'warn'
+              : 'pass';
+
+        affMapped.push({
+          itemType: 'affiliate',
+          clipId: proj.id,
+          batchId: proj.productId,
+          campaignId: proj.product.id,
+          campaignTitle: proj.product.title,
+          campaignDeadlineDate: null,
+          brandOwner: proj.product.brandName,
+          sequenceIndex: proj.dayNumber,
+          angleTitle: proj.title,
+          hookSummary: proj.hookText,
+          platform: proj.targetMarketplace,
+          countryCode: 'ID',
+          ageGroup: '18-35',
+          isApproved: proj.isApproved,
+          publishStatus: pubStatus,
+          scheduledDate: proj.scheduledDate,
+          scheduledSlot: proj.scheduledSlot ?? '19:00-21:00 WIB',
+          isAfterDeadline: false,
+          hasTimeCollision: false,
+          collisionNote: null,
+          publishedUrl: proj.publishedUrl,
+          calendarNote: proj.calendarNote,
+          activeVersionId: null,
+          versionNumber: proj.dayNumber,
+          actualDurationSec: proj.actualDurationSec ?? proj.targetDurationSec,
+          viralScoreTotal: proj.status === 'ready' ? 85 : null,
+          briefCompliance: complianceFlag,
+          framingMode: proj.layoutMode,
+          audioSummary: proj.voiceMode === 'mute_for_platform_sound' ? 'Mute 0% (Sound Platform)' : proj.voiceMode,
+          recommendedTimezone: 'Asia/Jakarta (WIB)',
+          recommendedSlots: ['19:00-21:00 WIB', '12:30-14:30 WIB'],
+          recommendedDays: ['Senin', 'Rabu', 'Jumat'],
+          titleOption1: proj.title,
+          mandatoryHashtags: '',
+          captionSnippet: proj.ctaText.slice(0, 180),
+          pinnedComment1: proj.ctaText,
+          dimensions: null
+        });
+      }
+
+      annotateSlotCollisions(affMapped);
+      const affCheckpoints = buildEvaluationCheckpoints(affMapped);
+
+      return {
+        ok: true,
+        data: {
+          campaigns: products.map((p) => ({
+            id: p.id,
+            title: p.title,
+            brandOwner: p.brandName,
+            deadlineDate: null
+          })),
+          summary: {
+            totalReadyClips: affMapped.length,
+            scheduledCount: affMapped.filter((m) => m.publishStatus === 'scheduled').length,
+            publishedCount: affMapped.filter((m) => m.publishStatus === 'published').length,
+            unscheduledCount: affMapped.filter((m) => m.publishStatus === 'unscheduled').length,
+            approvedCount: affMapped.filter((m) => m.isApproved).length,
+            briefPassCount: affMapped.filter((m) => m.briefCompliance === 'pass').length,
+            avgViralScore: 0,
+            afterDeadlineCount: 0,
+            collisionCount: affMapped.filter((m) => m.hasTimeCollision).length,
+            evaluationCheckpointsCount: affCheckpoints.length
+          },
+          evaluationCheckpoints: affCheckpoints,
+          items: affMapped
+        }
+      };
+    }
+
     const rawCampaigns = await prisma.campaign.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
