@@ -29,8 +29,8 @@ export const publicSuiteService = {
       stats: {
         liveCapabilitiesCount,
         docsIndexedCount: snapshot.docsIndexedCount,
-        activeWorkspacesCount: 1,
-        inDevWorkspacesCount: 1,
+        activeWorkspacesCount: 2,
+        inDevWorkspacesCount: 0,
         supportedPlatformsCount: 6
       },
       workspaces: [
@@ -52,11 +52,10 @@ export const publicSuiteService = {
             'Retake/Mistake Cutter (Review-Gated) & Audio Mix Loudness QA Meter (BS.1770)',
             'Autopsi Algoritma 4 Pilar, Originality Shield, Brand Kit & Panduan Interaktif (/guide)',
             'Input & Pengingat Tenggat Waktu Campaign (anti-geser timezone WIB)',
-            'M26B: Kalender Drag & Drop gaya Google Calendar (Mingguan/Bulanan, Guard Deadline, Anti-Bentrok < 2 jam, Undo 5 detik & Ekspor .ics)'
+            'M26B: Kalender Drag & Drop gaya Google Calendar (Mingguan/Bulanan, Guard Deadline, Anti-Bentrok < 2 jam, Undo 5 detik & Ekspor .ics)',
+            'M26E: Pusat Audit & Evaluasi Tim Virtual 4 Peran (/audit) dengan vonis SCALE / ITERATE / KILL'
           ],
-          upcomingFeatures: [
-            'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran (Keputusan Scale / Iterate / Kill)'
-          ],
+          upcomingFeatures: [],
           loginRoute: '/login?workspace=clipper',
           homeRoute: '/campaigns'
         },
@@ -64,10 +63,10 @@ export const publicSuiteService = {
           id: 'affiliate',
           name: 'Affiliate Commerce Studio',
           shortLabel: 'Affiliate Studio',
-          badge: 'DALAM PENGEMBANGAN (M26)',
-          status: 'in_development',
+          badge: 'LIVE & SIAP PRODUKSI',
+          status: 'live',
           tagline:
-            'Workspace terpisah khusus konten afiliasi TikTok Shop, Shopee Video, dan Tokopedia dengan Brankas Produk, UGC wajah/tubuh pemilik, dan rencana posting 7 hari ke depan.',
+            'Workspace terpisah khusus konten afiliasi TikTok Shop, Shopee Video, dan Tokopedia dengan Brankas Produk, UGC wajah/tubuh pemilik, Generator 3-Tier $0, dan rencana Sprint 7 Hari.',
           moneyPath:
             'Info Produk Akurat + Safe-Zone Keranjang Kuning + UGC Konsisten -> Klik Keranjang & Order -> Komisi Afiliasi Cair',
           targetPlatforms: ['TikTok Shop', 'Shopee Video', 'Tokopedia Video'],
@@ -76,11 +75,10 @@ export const publicSuiteService = {
             'M26B: Mesin Kalender Drag & Drop gaya Google Calendar + Pin Evaluasi H+1/H+3/H+7 + Ekspor .ics',
             'M26C: Brankas Produk (TikTok Shop/Shopee/Tokopedia), Parser Anti-Overclaim ($0 + AI) & Brankas Talent UGC Wajah/Tubuh/Klip',
             'M26D: Generator Video Afiliasi 3-Tier ($0 CPU Tier 1/2 + Tier 3 Guard), Safe-Zone Keranjang & Auto-Generate Sprint 7 Hari',
+            'M26E: Pusat Audit Tim Virtual 4 Peran (/audit) + Auto-Feed Sprint 7 Hari Berikutnya (70% Exploit / 30% Explore)',
             'Brankas API BYOK bersama (AES-256-GCM) & System Doctor lokal siap pakai'
           ],
-          upcomingFeatures: [
-            'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran lintas 7 hari ke depan (Analis, Kreatif, Konversi, Kepatuhan)'
-          ],
+          upcomingFeatures: [],
           loginRoute: '/login?workspace=affiliate',
           homeRoute: '/affiliate'
         }
@@ -102,10 +100,10 @@ export const publicSuiteService = {
         },
         {
           id: 'virtual-team-audit',
-          title: 'Hub Audit & Evaluasi Tim Virtual 4 Peran',
-          status: 'planned',
+          title: 'Hub Audit & Evaluasi Tim Virtual 4 Peran (/audit)',
+          status: 'live',
           description:
-            'Evaluasi terstruktur H+1, H+3, H+7 hingga minggu berikutnya dari 4 sudut pandang independen untuk menghasilkan aksi Scale, Iterate, atau Kill.'
+            'Evaluasi terstruktur Pre-Flight, H+1, H+3, H+7 hingga H+30 dari 4 sudut pandang independen untuk menghasilkan vonis Scale, Iterate, atau Kill + Auto-Feed Sprint 7 Hari.'
         },
         {
           id: 'guided-troubleshooter',
@@ -155,11 +153,11 @@ export const publicSuiteService = {
         {
           code: 'M26E',
           title: 'Hub Audit & Evaluasi Tim Virtual 4 Peran (Clipper + Affiliate)',
-          status: 'in_development',
-          statusLabel: 'Tahap Berikutnya',
+          status: 'live',
+          statusLabel: 'Aktif Sekarang',
           workspaceScope: 'shared',
           summary:
-            'Meja evaluasi kinerja 7 hari ke depan dengan 4 peran independen (Analis, Kreatif, Strategis/Konversi, Kepatuhan) yang langsung memasok rencana sprint berikutnya.'
+            'Meja evaluasi kinerja H+1/H+3/H+7/H+14/H+30 dengan 4 peran independen (Creative, Editor QA, Growth Analyst, Revenue Manager) yang langsung memasok Sprint 7 Hari 70/30.'
         }
       ],
       generatedAt: new Date().toISOString()

@@ -18,7 +18,8 @@ import {
   LifeBuoy,
   RotateCcw,
   LogOut,
-  Cpu
+  Cpu,
+  Users
 } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 import { useAuthStore } from '~/stores/auth';
@@ -87,6 +88,7 @@ const navItems = computed(() => {
       { to: '/affiliate/ugc', label: copy.value.navAffiliateUgc, icon: UserCheck, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-ugc' },
       { to: '/affiliate/studio', label: copy.value.navAffiliateStudio, icon: Clapperboard, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-studio' },
       { to: '/calendar?workspace=affiliate', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
+      { to: '/audit?workspace=affiliate', label: copy.value.navAuditHub, icon: Users, badge: 0, badgeCritical: false, tourKey: 'nav-audit-hub' },
       {
         to: '/maintenance',
         label: copy.value.navMaintenance,
@@ -106,6 +108,7 @@ const navItems = computed(() => {
     { to: '/music-studio', label: copy.value.navMusicStudio, icon: Music2, badge: 0, badgeCritical: false, tourKey: 'nav-music-studio' },
     { to: '/pacing', label: copy.value.navPacing, icon: Activity, badge: 0, badgeCritical: false, tourKey: '' },
     { to: '/calendar', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
+    { to: '/audit?workspace=clipper', label: copy.value.navAuditHub, icon: Users, badge: 0, badgeCritical: false, tourKey: 'nav-audit-hub' },
     { to: '/brand-kits', label: copy.value.navBrandKits, icon: Palette, badge: 0, badgeCritical: false, tourKey: '' },
     {
       to: '/capabilities',

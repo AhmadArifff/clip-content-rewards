@@ -19,6 +19,7 @@ export interface ThemeCopyDeck {
   navAffiliateHub: string;
   navAffiliateUgc: string;
   navAffiliateStudio: string;
+  navAuditHub: string;
   affiliateTitle: string;
   affiliateSubtitle: string;
   helpButtonLabel: string;
@@ -71,6 +72,7 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navAffiliateHub: 'Brankas Produk',
     navAffiliateUgc: 'Talent UGC',
     navAffiliateStudio: 'Studio Video 3-Tier',
+    navAuditHub: 'Tim Audit Virtual',
     affiliateTitle: 'Brankas Produk Affiliate & Anti-Overclaim Guard',
     affiliateSubtitle: 'Kelola produk TikTok Shop, Shopee Video & Tokopedia, lampirkan foto/video produk, analisis USP $0, dan cegah klaim terlarang marketplace.',
     helpButtonLabel: 'Panduan',
@@ -121,6 +123,7 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navAffiliateHub: 'Katalog Produk',
     navAffiliateUgc: 'Profil UGC',
     navAffiliateStudio: 'Studio Video 3-Tier',
+    navAuditHub: 'Meja Audit Tim',
     affiliateTitle: 'Katalog Produk Affiliate & Pemeriksa Kepatuhan Klaim',
     affiliateSubtitle: 'Himpun deskripsi, lampiran visual produk, estimasi komisi, dan 7 sudut cerita harian yang aman bagi kebijakan TikTok Shop, Shopee, serta Tokopedia.',
     helpButtonLabel: 'Panduan',
@@ -171,6 +174,7 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navAffiliateHub: 'Brankas Produk',
     navAffiliateUgc: 'Brankas UGC',
     navAffiliateStudio: 'Generator Video 3-Tier',
+    navAuditHub: 'Audit Tim 4 Peran',
     affiliateTitle: 'Brankas Produk Affiliate & Anti-Overclaim ($0 Lokal)',
     affiliateSubtitle: 'Simpan foto/video produk + deskripsi, hitung estimasi komisi otomatis, cek kata terlarang BPOM/kompetitor, dan siapkan 7 ide hook harian!',
     helpButtonLabel: 'Panduan',

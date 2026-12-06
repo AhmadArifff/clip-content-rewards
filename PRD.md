@@ -491,6 +491,19 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [x] **Given** user mengeksekusi render, **Then** sistem menegakkan **Pre-Flight Compliance Guard (`400 AFFILIATE_COMPLIANCE_BLOCKED`)** dan **Tier 3 Hardware Hard-Guard (`400 AFFILIATE_TIER3_HARDWARE_OR_COST_GATE`)**, memproses antrean bersama (`concurrency = 1`), menghasilkan MP4 `1080x1920` (`-map_metadata -1`) + `cover.jpg` + ASS Safe-Zone adaptif (`MarginV` 690/710/660 bebas emoji tahu) + BS.1770 `audioQa` + HTTP `206 Range` streaming & `?download=1`.
 - [x] **Given** user membuka `/calendar?workspace=affiliate`, **Then** seluruh jadwal Sprint 7 Hari tampil terisolasi dari Clipper, mendukung Drag & Drop (`PATCH /api/affiliate/projects/:id/schedule`), deteksi bentrok `< 2 jam`, dan Pin Evaluasi `H+1/H+3/H+7` saat ditandai tayang.
 
+### Story 8.12: Pusat Audit & Evaluasi Tim Virtual 4 Peran (`/audit`) untuk Clipper & Affiliate + Auto-Feed Sprint 70/30 (`M26E`)
+
+**As a** kreator yang menjalankan campaign Clipper Content Rewards sekaligus Affiliate Commerce Studio,
+**I want to** mengevaluasi performa konten secara berkala (`Pre-Flight`, `H+1`, `H+3`, `H+7`, `H+14`, `H+30`) bersama 4 peran auditor virtual independen secara gratis (`$0` lokal + opsi AI BYOK), mendapatkan vonis tegas `SCALE` / `ITERATE` / `KILL`, serta langsung mengubah sudut Affiliate yang menang menjadi paket Sprint 7 Hari berikutnya (70% Exploit / 30% Explore),
+**So that** setiap siklus konten berjalan seperti agensi terukur tanpa memboroskan token AI, tanpa membunuh video prematur di `H+1`, dan tanpa menggandakan naskah overclaim.
+
+**Priority:** `P0 (V2.14 Dual-Workspace Suite Completion)` | **Milestone:** `M26E (Done)`
+
+**Acceptance Criteria:**
+- [x] **Given** user membuka `/audit` atau mengklik pin `Audit H+1/H+3/H+7` di `/calendar`, **Then** sistem menampilkan daftar konten & KPI terisolasi 100% per workspace (`clipper` vs `affiliate`) tanpa mencampur data.
+- [x] **Given** user mencatat checkpoint & menjalankan rapat 4 peran (`POST /api/audit/evaluate`), **Then** sistem menilai Creative Strategist, Editor/Compliance QA, Growth Analyst, dan Revenue Manager secara deterministik `$0` (plus opt-in AI BYOK), menegakkan Early-Stage Guard pada `Pre-Flight`/`H+1`, menghitung CTR/CVR/estimasi komisi atau proyeksi CPM secara transparan, dan menyimpan riwayat di `virtual_team_audit_records`.
+- [x] **Given** user mengklik **Susun Sprint 7 Hari Berikutnya (70/30)** pada audit Affiliate yang lolos compliance (`POST /api/audit/:id/spawn-next-sprint`), **Then** sistem membuat 5 proyek Exploit sudut juara + 2 proyek Explore baru yang langsung terjadwal di `/calendar?workspace=affiliate` (dan menolak HTTP `400 AUDIT_SPAWN_COMPLIANCE_BLOCKED` bila naskah sumber masih `high_risk`).
+
 ---
 
 ## 7. Core Data Contracts (Overview)

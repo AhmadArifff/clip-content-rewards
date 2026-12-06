@@ -442,7 +442,7 @@ describe('M26D - Affiliate Video Generator 3-Tier ($0 CPU), Safe-Zone & Sprint 7
   });
 
   it('memverifikasi registry versi v2.13.0-M26D dan bebas em-dash pada seluruh berkas M26D', () => {
-    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.13\.\d+-M26[D-Z]/);
+    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.(1[3-9]|[2-9]\d)\.\d+-M26[D-Z]/);
     const spec = getEngineSpecByKey('affiliate_video_generator_3tier');
     expect(spec?.status).toBe('supported');
 

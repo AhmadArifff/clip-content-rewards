@@ -27,6 +27,7 @@ model User {
   affiliateProducts AffiliateProduct[]
   ugcTalents        UgcTalentProfile[]
   affiliateProjects AffiliateVideoProject[]
+  virtualAudits     VirtualTeamAuditRecord[]
 
   @@map("users")
 }
@@ -571,4 +572,39 @@ model AffiliateVideoProject {
   @@index([userId, publishStatus, scheduledDate])
   @@index([productId])
   @@map("affiliate_video_projects")
+}
+
+model VirtualTeamAuditRecord {
+  id                 String   @id @default(cuid())
+  userId             String   @map("user_id")
+  workspaceType      String   @default("affiliate") @map("workspace_type")
+  entityId           String   @map("entity_id")
+  parentId           String   @map("parent_id")
+  entityTitle        String   @map("entity_title")
+  parentTitle        String   @map("parent_title")
+  platform           String
+  checkpointStage    String   @default("h3") @map("checkpoint_stage")
+  views              Int      @default(0)
+  stayedToWatchPct   Float?   @map("stayed_to_watch_pct")
+  engagementRatePct  Float?   @map("engagement_rate_pct")
+  productClicks      Int      @default(0) @map("product_clicks")
+  ordersCount        Int      @default(0) @map("orders_count")
+  gmvIdr             Int      @default(0) @map("gmv_idr")
+  estimatedPayoutIdr Int      @default(0) @map("estimated_payout_idr")
+  overallScore       Int      @default(0) @map("overall_score")
+  verdict            String   @default("ITERATE")
+  rolesJson          String   @default("[]") @map("roles_json")
+  nextActionsJson    String   @default("[]") @map("next_actions_json")
+  aiSummary          String?  @map("ai_summary")
+  aiEnhanced         Boolean  @default(false) @map("ai_enhanced")
+  notes              String?
+  spawnedSprintCount Int      @default(0) @map("spawned_sprint_count")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, workspaceType, updatedAt])
+  @@index([userId, entityId, checkpointStage])
+  @@map("virtual_team_audit_records")
 }

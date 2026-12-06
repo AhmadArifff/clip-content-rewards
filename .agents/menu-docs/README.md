@@ -4,7 +4,7 @@
 
 ---
 
-## Peta Modul Terencana (M4 - M26D)
+## Peta Modul Terencana (M4 - M26E)
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -29,6 +29,7 @@
 | **19** | **01-pengaturan** | Company Profile Suite (`/`), Context-Aware Login, Workspace Switcher 1-Klik & Tenggat Campaign | `/` | `M26A (V3)` | `Done` | [`01-pengaturan/suite-company-profile-dan-switcher.md`](./01-pengaturan/suite-company-profile-dan-switcher.md) |
 | **20** | **05-affiliate** | Brankas Produk Affiliate (TikTok Shop/Shopee/Tokopedia), Parser Anti-Overclaim & Brankas Talent UGC | `/affiliate` | `M26C (V3)` | `Done` | [`05-affiliate/brankas-produk-dan-ugc.md`](./05-affiliate/brankas-produk-dan-ugc.md) |
 | **21** | **05-affiliate** | Studio Generator Video Affiliate 3-Tier (`$0` CPU), Safe-Zone Keranjang Marketplace & Sprint 7 Hari Kalender | `/affiliate/studio` | `M26D (V3)` | `Done` | [`05-affiliate/generator-video-affiliate-3tier.md`](./05-affiliate/generator-video-affiliate-3tier.md) |
+| **22** | **05-affiliate** | Pusat Audit & Evaluasi Tim Virtual 4 Peran (Clipper & Affiliate) + Auto-Feed Sprint 70/30 | `/audit` | `M26E (V3)` | `Done` | [`05-affiliate/pusat-audit-tim-virtual.md`](./05-affiliate/pusat-audit-tim-virtual.md) |
 
 ---
 

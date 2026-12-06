@@ -335,6 +335,12 @@ function detailRouteForItem(clipId: string, itemType?: 'clipper' | 'affiliate'):
   return `/clips/${clipId}`;
 }
 
+function auditRouteForCheckpoint(clipId: string, label: string): string {
+  const ws = isAffiliateContext.value ? 'affiliate' : 'clipper';
+  const stage = label.toLowerCase().replace('+', '');
+  return `/audit?workspace=${ws}&entityId=${encodeURIComponent(clipId)}&stage=${encodeURIComponent(stage)}`;
+}
+
 function buildQueryParams(): string {
   const qs = new URLSearchParams();
   if (isAffiliateContext.value) qs.set('workspace', 'affiliate');
@@ -1346,10 +1352,10 @@ onUnmounted(() => {
                     <NuxtLink
                       v-for="cp in getCheckpointsForDate(day.dateKey).slice(0, 2)"
                       :key="`${cp.clipId}-${cp.label}`"
-                      :to="detailRouteForItem(cp.clipId)"
+                      :to="auditRouteForCheckpoint(cp.clipId, cp.label)"
                       class="block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold truncate hover:opacity-85"
                       style="background: var(--bg-surface); border: 1px dashed var(--accent-bg); color: var(--accent-bg);"
-                      :title="`Checkpoint evaluasi ${cp.label} untuk ${cp.angleTitle} (klik buka Studio/Autopsi)`"
+                      :title="`Checkpoint evaluasi ${cp.label} untuk ${cp.angleTitle} (klik buka Rapat Tim Audit Virtual)`"
                     >
                       Audit {{ cp.label }}: {{ cp.angleTitle }}
                     </NuxtLink>
@@ -1518,7 +1524,7 @@ onUnmounted(() => {
                   <NuxtLink
                     v-for="cp in getCheckpointsForDate(cell.dateKey).slice(0, 1)"
                     :key="`${cp.clipId}-${cp.label}`"
-                    :to="detailRouteForItem(cp.clipId)"
+                    :to="auditRouteForCheckpoint(cp.clipId, cp.label)"
                     class="block px-1 py-0.5 rounded text-[9px] font-mono font-bold truncate"
                     style="border: 1px dashed var(--accent-bg); color: var(--accent-bg);"
                   >

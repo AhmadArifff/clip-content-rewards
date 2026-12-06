@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.13.0-M26D';
+export const CURRENT_SYSTEM_VERSION = 'v2.14.0-M26E';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -229,6 +229,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M26D Affiliate Video Generator 3-Tier & 7-Day Sprint',
     fact: 'Merender video afiliasi 1080x1920 30 FPS lokal $0 pada Tier 1 (Real UGC Split-Screen/PiP) & Tier 2 (Photo 2.5D hemat RAM 540x960) dengan ASS Safe-Zone di atas Keranjang Kuning/Oranye/Hijau, Smart SFX $0, TTS lokal, BS.1770 Audio QA, Tier 3 Hardware Guard, Pre-Flight Anti-Overclaim Guard, berbagi antrean render concurrency=1, dan Auto-Generate Sprint 7 Hari langsung ke Google Calendar.'
+  },
+  {
+    key: 'virtual_team_audit_hub',
+    label: 'Pusat Audit & Evaluasi Tim Virtual 4 Peran (/audit) untuk Clipper & Affiliate',
+    category: 'payout',
+    status: 'supported',
+    moduleRef: 'M26E Virtual Team Audit Hub (4 Independent Roles)',
+    fact: 'Mengevaluasi konten Clipper & Affiliate pada tahap Pre-Flight, H+1, H+3, H+7, H+14, hingga H+30 lewat 4 peran independen (Creative, Editor/QA, Growth, Revenue) secara deterministik $0 + opt-in AI BYOK, Early-Stage Guard anti-KILL prematur, vonis SCALE/ITERATE/KILL, dan 1-klik Auto-Feed Sprint 7 Hari berikutnya (70% Exploit / 30% Explore).'
   },
   {
     key: 'export_4k_60fps_preset',

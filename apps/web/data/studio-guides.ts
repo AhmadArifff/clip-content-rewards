@@ -279,6 +279,46 @@ export const WORKCASE_PLAYBOOKS: WorkcasePlaybook[] = [
         detail: 'Setelah video tayang di TikTok/Reels, pakai fitur Arsip Ringan agar file MP4 besar dihapus sementara Skor Viral, Playbook, dan laporan Excel tetap utuh.'
       }
     ]
+  },
+  {
+    id: 'affiliate_sprint_and_audit',
+    badge: 'Affiliate Commerce ($0 CPU)',
+    title: 'Alur 5: Affiliate Produk -> Sprint 7 Hari -> Tim Audit Virtual',
+    subtitle: 'Alur lengkap dari simpan produk TikTok Shop/Shopee/Tokopedia, render video 3-Tier aman keranjang, hingga evaluasi 4 peran & Sprint 70/30.',
+    idealFor: 'Kreator afiliasi marketplace yang ingin produksi harian konsisten di laptop RAM 8 GB.',
+    estimatedCost: '$0 Lokal (Tier 1 & 2)',
+    durationNote: '5-10 menit untuk paket 7 hari',
+    startRoute: '/affiliate',
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Simpan Produk & Bersihkan Overclaim di Brankas Produk',
+        routeLabel: 'Brankas Produk Affiliate',
+        route: '/affiliate',
+        detail: 'Masukkan info produk, harga normal/promo, komisi, dan foto/video produk. Sistem langsung mengaudit klaim BPOM/kompetitor ($0) dan menyusun 7 sudut hook harian.'
+      },
+      {
+        stepNumber: 2,
+        title: 'Lengkapi Profil Talent UGC Berizin Lokal',
+        routeLabel: 'Brankas Talent UGC',
+        route: '/affiliate/ugc',
+        detail: 'Centang izin kepemilikan, lalu unggah klip reaksi singkat (Tier 1 Real UGC) atau foto wajah/tubuh (Tier 2 2.5D) secara 100% lokal.'
+      },
+      {
+        stepNumber: 3,
+        title: 'Susun Sprint 7 Hari & Render Aman Keranjang Belanja',
+        routeLabel: 'Studio Video Affiliate 3-Tier',
+        route: '/affiliate/studio',
+        detail: 'Klik Susun Sprint 7 Hari, cek overlay Safe-Zone Keranjang Kuning/Oranye/Hijau, lalu render satu per satu (concurrency = 1) dengan BS.1770 Audio QA.'
+      },
+      {
+        stepNumber: 4,
+        title: 'Geser Jadwal di Kalender & Jalankan Rapat 4 Peran Tim Audit',
+        routeLabel: 'Pusat Audit Tim Virtual',
+        route: '/audit?workspace=affiliate',
+        detail: 'Atur jadwal via Drag & Drop di Kalender Affiliate. Saat pin H+1/H+3/H+7 muncul, klik menuju /audit untuk vonis SCALE/ITERATE/KILL & 1-klik Sprint 7 Hari 70/30 berikutnya.'
+      }
+    ]
   }
 ];
 
@@ -776,6 +816,34 @@ export const ROUTE_TUTORIALS: RouteTutorial[] = [
       }
     ],
     relatedTroubleIds: ['TS-RENDER-LOCK', 'TS-MEDIA-RAW', 'TS-LOCAL-OFFLINE']
+  },
+  {
+    routePattern: '/audit',
+    menuTitle: 'Pusat Audit & Evaluasi Tim Virtual (4 Peran)',
+    shortLabel: 'Tim Audit',
+    category: 'kualitas',
+    summary: 'Evaluasi performa video Clipper & Affiliate pada Pre-Flight, H+1, H+3, H+7, H+14, dan H+30 bersama 4 peran independen untuk keputusan SCALE / ITERATE / KILL dan Auto-Feed Sprint 7 Hari.',
+    openRoute: '/audit',
+    quickFlow: [
+      'Pilih workspace (Clipper Rewards atau Affiliate Commerce) lalu pilih konten yang ingin dievaluasi',
+      'Isi metrik checkpoint aktual (Views, Retensi/ER atau Klik Keranjang/Order/GMV) lalu klik Jalankan Rapat 4 Peran ($0 Lokal)',
+      'Tinjau skor 4 divisi & vonis SCALE/ITERATE/KILL; untuk Affiliate gunakan 1-klik Susun Sprint 7 Hari Berikutnya (70/30)'
+    ],
+    steps: [
+      {
+        id: 'audit-1',
+        title: 'Rapat 4 Peran Independen ($0 Default + Opt-In AI)',
+        description: 'Creative Strategist, Editor/Compliance QA, Algorithm Analyst, dan Revenue Manager menilai konten dari data fisik & metrik nyata tanpa memboroskan kuota token.',
+        targetSelector: '[data-tour="workspace-switcher"]'
+      },
+      {
+        id: 'audit-2',
+        title: 'Terhubung Langsung ke Pin Kalender & Sprint 70/30',
+        description: 'Setiap pin Audit H+1/H+3/H+7 pada Kalender langsung mengarah ke konten ini; konten Affiliate yang menang dapat langsung dijadikan 7 jadwal baru.',
+        targetSelector: '[data-tour="shell-nav"]'
+      }
+    ],
+    relatedTroubleIds: ['TS-AFFILIATE-COMPLIANCE', 'TS-AFFILIATE-TIER3', 'TS-LOCAL-OFFLINE']
   }
 ];
 
@@ -795,6 +863,38 @@ export const TROUBLESHOOT_CATALOG: TroubleshootEntry[] = [
       'Pastikan saklar status kunci berwarna Aktif lalu klik tombol Uji Koneksi sampai muncul pesan sukses.'
     ],
     primaryAction: { label: 'Buka Brankas API Keys', to: '/settings/api-keys' }
+  },
+  {
+    id: 'TS-AFFILIATE-COMPLIANCE',
+    category: 'brief_media',
+    severity: 'high',
+    title: 'Render atau Sprint Affiliate Ditahan Compliance Guard (Overclaim / Kompetitor)',
+    symptom: 'Muncul kode AFFILIATE_COMPLIANCE_BLOCKED atau AUDIT_SPAWN_COMPLIANCE_BLOCKED saat merender atau menggandakan Sprint 7 Hari.',
+    errorCodes: ['AFFILIATE_COMPLIANCE_BLOCKED', 'AUDIT_SPAWN_COMPLIANCE_BLOCKED'],
+    routes: ['/affiliate', '/affiliate/studio', '/audit'],
+    plainCause: 'Naskah Hook, poin USP, atau CTA mengandung klaim medis/BPOM berisiko tinggi (seperti "putih permanen" atau "sembuh total") atau menyebut nama marketplace kompetitor.',
+    steps: [
+      'Buka Studio Affiliate lalu periksa kotak peringatan merah di sebelah kanan pemutar video.',
+      'Ganti frasa terlarang sesuai saran kalimat aman yang ditampilkan sistem, lalu klik Simpan Naskah.',
+      'Ulangi Render Video atau Susun Sprint 7 Hari setelah badge kepatuhan berubah menjadi Aman.'
+    ],
+    primaryAction: { label: 'Buka Studio Affiliate', to: '/affiliate/studio' },
+    secondaryAction: { label: 'Buka Brankas Produk', to: '/affiliate' }
+  },
+  {
+    id: 'TS-AFFILIATE-TIER3',
+    category: 'music_studio',
+    severity: 'high',
+    title: 'Tier 3 AI Talking-Avatar Diblokir Hardware & Cost Gate',
+    symptom: 'Muncul kode AFFILIATE_TIER3_HARDWARE_OR_COST_GATE saat merender proyek Tier 3 di laptop lokal.',
+    errorCodes: ['AFFILIATE_TIER3_HARDWARE_OR_COST_GATE'],
+    routes: ['/affiliate/studio'],
+    plainCause: 'Mode Tier 3 (AI Talking-Avatar) membutuhkan GPU NVIDIA CUDA minimal 8 GB VRAM. Pengaman ini mencegah laptop RAM 8 GB non-CUDA hang atau memicu biaya cloud tak terduga.',
+    steps: [
+      'Ubah pilihan mesin pada proyek menjadi Tier 1 (Real UGC $0 CPU) jika Anda sudah punya klip video pendek di Brankas UGC.',
+      'Atau pilih Tier 2 (Photo 2.5D $0 CPU) yang hanya membutuhkan foto produk/wajah dan berjalan ringan di laptop standar.'
+    ],
+    primaryAction: { label: 'Buka Studio Affiliate', to: '/affiliate/studio' }
   },
   {
     id: 'TS-RATE-LIMIT',

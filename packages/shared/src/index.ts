@@ -2052,6 +2052,63 @@ export const RenderAffiliateProjectInputSchema = z.object({
 });
 export type RenderAffiliateProjectInput = z.infer<typeof RenderAffiliateProjectInputSchema>;
 
+// =========================================================================
+// M26E: Unified Virtual Team Audit & 7-Day+ Evaluation Hub (Clipper & Affiliate)
+// =========================================================================
+export const AuditCheckpointStageSchema = z.enum([
+  'pre_flight',
+  'h1',
+  'h3',
+  'h7',
+  'h14',
+  'h30'
+]);
+export type AuditCheckpointStage = z.infer<typeof AuditCheckpointStageSchema>;
+
+export const AuditVerdictSchema = z.enum(['SCALE', 'ITERATE', 'KILL']);
+export type AuditVerdict = z.infer<typeof AuditVerdictSchema>;
+
+export const VirtualTeamRoleIdSchema = z.enum([
+  'creative_strategist',
+  'editor_qa',
+  'growth_analyst',
+  'revenue_manager'
+]);
+export type VirtualTeamRoleId = z.infer<typeof VirtualTeamRoleIdSchema>;
+
+export const VirtualTeamRoleCardSchema = z.object({
+  roleId: VirtualTeamRoleIdSchema,
+  roleTitle: z.string().min(2).max(100),
+  score: z.number().int().min(0).max(100),
+  status: z.enum(['pass', 'warn', 'fail']),
+  headline: z.string().min(4).max(200),
+  findings: z.array(z.string().min(2).max(260)).min(1).max(6),
+  recommendation: z.string().min(4).max(260)
+});
+export type VirtualTeamRoleCard = z.infer<typeof VirtualTeamRoleCardSchema>;
+
+export const RunVirtualTeamAuditInputSchema = z.object({
+  workspaceType: StudioWorkspaceIdSchema,
+  entityId: z.string().min(1),
+  checkpointStage: AuditCheckpointStageSchema.default('h3'),
+  views: z.number().int().min(0).max(500_000_000).optional().default(0),
+  stayedToWatchPct: z.number().min(0).max(100).nullable().optional(),
+  engagementRatePct: z.number().min(0).max(100).nullable().optional(),
+  productClicks: z.number().int().min(0).max(50_000_000).optional().default(0),
+  ordersCount: z.number().int().min(0).max(10_000_000).optional().default(0),
+  gmvIdr: z.number().int().min(0).max(500_000_000_000).optional().default(0),
+  estimatedCpmUsd: z.number().min(0).max(500).nullable().optional(),
+  notes: z.string().trim().max(600).nullable().optional(),
+  useAi: z.boolean().optional().default(false)
+});
+export type RunVirtualTeamAuditInput = z.infer<typeof RunVirtualTeamAuditInputSchema>;
+
+export const SpawnNextSprintFromAuditInputSchema = z.object({
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  defaultSlot: z.string().trim().max(40).optional().default('19:00-21:00 WIB')
+});
+export type SpawnNextSprintFromAuditInput = z.infer<typeof SpawnNextSprintFromAuditInputSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

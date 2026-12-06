@@ -31,16 +31,16 @@ const FALLBACK_OVERVIEW: PublicSuiteOverview = {
   suiteName: 'Clip & Commerce AI Studio',
   suiteTagline:
     'Dua workspace produksi video lokal ($0 biaya render) yang terpisah rapi namun terhubung 1-klik: Clip Content Rewards untuk campaign CPM dan Affiliate Commerce Studio untuk video produk & UGC marketplace.',
-  systemVersion: 'v2.13.0-M26D',
+  systemVersion: 'v2.14.0-M26E',
   localExecutionGuarantee:
     '100% Lokal di Perangkat Anda (FFmpeg + SQLite WAL + Brankas BYOK AES-256-GCM)',
   hardwareProfileNote:
     'CPU-First ramah laptop 8 GB RAM; fitur AI Visual/Avatar opsional selalu melalui gerbang persetujuan biaya & hardware.',
   stats: {
-    liveCapabilitiesCount: 19,
-    docsIndexedCount: 19,
-    activeWorkspacesCount: 1,
-    inDevWorkspacesCount: 1,
+    liveCapabilitiesCount: 23,
+    docsIndexedCount: 22,
+    activeWorkspacesCount: 2,
+    inDevWorkspacesCount: 0,
     supportedPlatformsCount: 6
   },
   workspaces: [

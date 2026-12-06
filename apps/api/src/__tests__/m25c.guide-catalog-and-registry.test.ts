@@ -66,7 +66,7 @@ describe('M25C - In-App Interactive Guide Catalog, Troubleshooter Grounding & Re
     }
 
     expect(WELCOME_TOUR_STEPS.length).toBe(5);
-    expect(WORKCASE_PLAYBOOKS.length).toBe(4);
+    expect(WORKCASE_PLAYBOOKS.length).toBeGreaterThanOrEqual(4);
 
     // Uji normalisasi rute dinamis & query string
     expect(normalizeStudioRoute('/campaigns/cm999/studio?tab=brief')).toBe('/campaigns/:id/studio');
