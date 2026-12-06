@@ -259,14 +259,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Menambahkan model Prisma aditif VirtualTeamAuditRecord + kontrak Zod M26E (@clip/shared); membangun virtual-team-audit.service.ts (4 peran independen $0 deterministik + opt-in AI BYOK, Early-Stage Guard H+1, Compliance Guard 400 saat Spawn Sprint, Auto-Feed Sprint 7 Hari 70% Exploit / 30% Explore) & endpoint auth-guarded /api/audit/*; membangun halaman /audit 3 tema, menambahkan navigasi Tim Audit di sidebar Clipper & Affiliate (StudioShell.vue), menyambungkan pin Audit H+1/H+3/H+7 di /calendar langsung ke /audit, memperbarui /guide (Workcase 5 Affiliate + tutorial /audit + 2 solusi error grounded), memperbarui Company Profile / & Registry ke v2.14.0-M26E (2 workspace LIVE), Menu Doc #22 V3, & 25/25 Vitest + typecheck + build PASS."
+    },
+    {
+      "id": "M26F_SMART_PASTE_CATALOG_AUTOFILL",
+      "title": "V2.14.2 (M26F + M26F.2): Smart Paste & DOM-Anchor Pre-Sanitizer Auto-Fill Katalog Affiliate (Hemat Token 99% + Null-Safe AI BYOK)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Menambahkan AutofillAffiliateProductInput/ResultSchema (@clip/shared), affiliate-autofill-sanitizer.service.ts (penyelamat JSON-LD/OG + Semantic DOM Anchor Extractor Tokopedia/Shopee/TikTok/<h1>, depth-balanced stripper widget keranjang/ongkir/QR/laporkan/ulasan, blacklist URL kategori /p/ & /etalase/, deduplikasi foto HD bebas thumbnail ulasan, null-tolerant AiAutofillExtractionSchema + maxOutputTokens 1400, ringkasan social proof terjual/rating, filter harga jebakan & rentang varian, konversi komisi Rp -> %), endpoint POST /api/affiliate/products/autofill-extract (0 tulis DB), UI Smart Paste + Preset Cepat Komisi (5%-15%) + pemisahan insight wajib vs opsional di /affiliate, Menu Doc #20 V3, & 13/13 Vitest PASS (termasuk dry-run HTML Tokopedia nyata 168 KB -> 1,6 KB)."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M26E: Model Prisma aditif virtual_team_audit_records & kontrak Zod M26E tanpa menyentuh data Clipper real",
-    "M26E: Mesin Rapat Tim Virtual 4 Peran ($0 deterministik + opt-in AI BYOK) untuk Clipper & Affiliate, Early-Stage Guard H+1, Vonis SCALE/ITERATE/KILL, & Auto-Feed Sprint 7 Hari 70/30 dengan Compliance Guard 400",
-    "M26E: Halaman /audit 3 tema + sidebar pada kedua workspace + penyambungan pin Audit H+1/H+3/H+7 Kalender -> /audit + Alur 5 & solusi baru di /guide",
-    "M26E: Kedua workspace (Clipper Rewards & Affiliate Commerce Studio) berstatus LIVE di Company Profile /, Registry v2.14.0-M26E, Menu Doc #22 V3, & 25/25 Vitest + typecheck + build PASS"
+    "M26F.2: Perbaikan presisi Smart Paste pada HTML DevTools Tokopedia nyata (168.253 -> 1.613 kar, hemat 99% / ~41.660 token) lewat Semantic DOM Anchor Extractor + depth-balanced widget stripper",
+    "M26F.2: Perbaikan bug kritis AiAutofillExtractionSchema (null-tolerant + maxOutputTokens 1400) agar mode AI BYOK tidak fallback ke lokal saat LLM mengembalikan null",
+    "M26F.2: Blacklist URL non-produk (/p/, /etalase/, /search), deduplikasi foto HD (menangkan :1600 atas :200, buang ulasan :100), tombol preset cepat Komisi (5%-15%), & pemisahan insight wajib vs opsional di /affiliate",
+    "Verifikasi: 13/13 Vitest (m26f + m26e + m26c), npm run typecheck, & npm run build PASS + dry-run real 168 KB Tokopedia HTML akurat 7/9 kolom"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",

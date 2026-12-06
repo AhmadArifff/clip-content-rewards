@@ -113,14 +113,30 @@ const newProductUrl = ref('');
 const newDescription = ref('');
 
 // Smart Paste & Pre-Sanitizer Auto-Fill State
+const COMMISSION_PRESETS = ['5', '8', '10', '12', '15'] as const;
+const OPTIONAL_MANUAL_FIELDS: AutofillAffiliateFieldKey[] = ['commissionPct', 'productUrl'];
 const smartPasteRaw = ref('');
 const autofillBusy = ref<'idle' | 'local' | 'ai'>('idle');
 const autofillResult = ref<AutofillAffiliateProductResult | null>(null);
 const autofillError = ref('');
 const showSanitizedPreview = ref(false);
 
+const requiredMissingFields = computed(() =>
+  (autofillResult.value?.missingFields ?? []).filter((m) => !OPTIONAL_MANUAL_FIELDS.includes(m.field))
+);
+const optionalMissingFields = computed(() =>
+  (autofillResult.value?.missingFields ?? []).filter((m) => OPTIONAL_MANUAL_FIELDS.includes(m.field))
+);
+
 function isFieldMissing(key: AutofillAffiliateFieldKey): boolean {
-  return Boolean(autofillResult.value?.missingFields.some((m) => m.field === key));
+  if (!autofillResult.value?.missingFields.some((m) => m.field === key)) return false;
+  if (key === 'commissionPct' && newCommissionPct.value.trim().length > 0) return false;
+  if (key === 'productUrl' && newProductUrl.value.trim().length >= 10) return false;
+  if (key === 'brandName' && newBrand.value.trim().length >= 2) return false;
+  if (key === 'priceIdr' && newPriceIdr.value.trim().length > 0) return false;
+  if (key === 'title' && newTitle.value.trim().length >= 3) return false;
+  if (key === 'rawDescription' && newDescription.value.trim().length >= 20) return false;
+  return true;
 }
 
 function isFieldAutoFilled(key: AutofillAffiliateFieldKey): boolean {
@@ -490,7 +506,7 @@ onMounted(async () => {
                 <span>Smart Paste &amp; Auto-Fill Katalog (Teks Blok Halaman / HTML DevTools)</span>
               </p>
               <p class="studio-muted">
-                Tempel salinan <strong>Ctrl+A halaman produk</strong> atau <strong>Copy OuterHTML dari DevTools</strong>. Sistem membersihkan tag <code>&lt;svg&gt;/&lt;style&gt;/&lt;script&gt;</code> &amp; tombol toko secara lokal terlebih dahulu agar hemat token hingga 98%, mengisi form otomatis untuk Anda review, dan menandai kolom yang masih kurang.
+                Tempel salinan <strong>Ctrl+A halaman produk</strong> atau <strong>Copy OuterHTML dari DevTools</strong>. Sistem membaca anchor DOM produk (Tokopedia/Shopee/TikTok) dan membersihkan tag <code>&lt;svg&gt;/&lt;style&gt;/&lt;script&gt;</code>, ongkir, &amp; QR terlebih dahulu agar hemat token hingga 99%. <em>Tip: Klik "Lihat Selengkapnya" di deskripsi toko dulu sebelum menyalin agar seluruh spesifikasi terbawa utuh.</em>
               </p>
             </div>
             <button
@@ -556,7 +572,7 @@ onMounted(async () => {
                 Sanitasi: {{ autofillResult.sanitizationStats.rawChars.toLocaleString('id-ID') }} -&gt; {{ autofillResult.sanitizationStats.sanitizedChars.toLocaleString('id-ID') }} kar (Hemat {{ autofillResult.sanitizationStats.reductionPct }}% / ~{{ autofillResult.sanitizationStats.estimatedTokensSaved.toLocaleString('id-ID') }} token)
               </span>
               <span v-if="autofillResult.sanitizationStats.jsonLdRescued" class="px-2 py-0.5 rounded font-bold studio-badge-ok">
-                JSON-LD Diselamatkan
+                Meta / DOM Terbaca
               </span>
               <span class="px-2 py-0.5 rounded font-bold" style="background: var(--accent-soft-bg); color: var(--accent-soft-fg);">
                 Terisi: {{ autofillResult.filledFields.length }}/9 kolom
@@ -567,15 +583,29 @@ onMounted(async () => {
               {{ autofillResult.aiFallbackNote }}
             </div>
 
-            <!-- Insight Kolom Kurang & Peringatan Harga / Overclaim -->
-            <div v-if="autofillResult.missingFields.length > 0" class="p-2.5 rounded studio-badge-warn space-y-1">
+            <!-- Insight Kolom Utama Belum Ditemukan (Perlu Dicek) -->
+            <div v-if="requiredMissingFields.length > 0" class="p-2.5 rounded studio-badge-warn space-y-1">
               <p class="font-bold inline-flex items-center gap-1">
                 <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
-                <span>Kolom Belum Ditemukan di Teks ({{ autofillResult.missingFields.length }}) - Mohon Cek/Lengkapi Sebelum Simpan:</span>
+                <span>Kolom Utama Perlu Dicek ({{ requiredMissingFields.length }}):</span>
               </p>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
-                <li v-for="mf in autofillResult.missingFields" :key="mf.field">
+                <li v-for="mf in requiredMissingFields" :key="mf.field">
                   <strong>{{ mf.label }}:</strong> {{ mf.reason }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Insight Kolom Opsional / Isi Manual dari Halaman Publik (Komisi & Link) -->
+            <div
+              v-if="optionalMissingFields.length > 0"
+              class="p-2.5 rounded space-y-1 text-[11px]"
+              style="background: var(--bg-surface); border: 1px solid var(--border-color);"
+            >
+              <p class="font-semibold">Info Pengisian Manual / Opsional ({{ optionalMissingFields.length }}):</p>
+              <ul class="list-disc pl-4 space-y-0.5 studio-muted">
+                <li v-for="mf in optionalMissingFields" :key="mf.field">
+                  <strong style="color: var(--fg-primary);">{{ mf.label }}:</strong> {{ mf.reason }}
                 </li>
               </ul>
             </div>
@@ -713,6 +743,23 @@ onMounted(async () => {
               class="studio-input text-xs font-mono"
               :style="isFieldMissing('commissionPct') ? { borderColor: 'var(--status-warn-fg)' } : {}"
             />
+            <div class="flex flex-wrap items-center gap-1 pt-0.5" aria-label="Preset cepat komisi affiliate">
+              <span class="text-[10px] studio-muted">Cepat:</span>
+              <button
+                v-for="pct in COMMISSION_PRESETS"
+                :key="pct"
+                type="button"
+                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors"
+                :style="
+                  newCommissionPct === pct
+                    ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)' }
+                    : { background: 'var(--bg-elevated)', color: 'var(--fg-secondary)', border: '1px solid var(--border-color)' }
+                "
+                @click="newCommissionPct = pct"
+              >
+                {{ pct }}%
+              </button>
+            </div>
           </div>
         </div>
 
