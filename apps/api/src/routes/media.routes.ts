@@ -16,4 +16,6 @@ mediaRouter.post('/campaigns/:id/media/complete', mediaController.completeUpload
 mediaRouter.post('/media/:mediaId/transcribe', mediaController.transcribe);
 mediaRouter.post('/media/:mediaId/detect-subtitle', mediaController.detectSubtitle);
 mediaRouter.patch('/media/:mediaId/embedded-subtitle', mediaController.setEmbeddedSubtitle);
+mediaRouter.post('/media/:mediaId/scan-retakes', mediaController.scanRetakes);
+mediaRouter.patch('/media/:mediaId/retake-cuts', mediaController.saveRetakeCuts);
 mediaRouter.delete('/media/:mediaId', mediaController.remove);

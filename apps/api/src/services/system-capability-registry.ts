@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.7.0-M25A';
+export const CURRENT_SYSTEM_VERSION = 'v2.8.0-M25B';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -181,6 +181,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M25A Smart Transition & Hook SFX Engine',
     fact: 'Menghasilkan 6 efek suara transisi & hook stereo 48kHz gratis lokal (whoosh, riser, impact boom, hook pop, shutter, wood tick) dengan penempatan milidetik t - peak_s + limiter anti-clipping pada Clip Auto-Editor & /music-studio (otomatis terkunci mati untuk Live Audio & Mute 0%).'
+  },
+  {
+    key: 'retake_mistake_cutter_and_audio_qa',
+    label: 'Talking-Head Retake/Mistake Cutter (Review-Gated) & Audio Mix Loudness QA Meter (BS.1770)',
+    category: 'audio',
+    status: 'supported',
+    moduleRef: 'M25B Retake Cutter & Audio Mix QA Meter',
+    fact: 'Memindai salah ucap, gagap, dan retake dari transkrip kata secara review-gated ($0, dengan pengecualian penekanan retoris & bypass Live Audio) serta mengukur Integrated LUFS, True Peak (dBTP), dan LRA pasca-render via FFmpeg ebur128.'
   },
   {
     key: 'export_4k_60fps_preset',

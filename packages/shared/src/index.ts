@@ -847,12 +847,14 @@ export const CreateTargetProfileInputSchema = z.object({
 export const AuthSetupInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email(),
-  password: z.string().min(8).max(100)
+  password: z.string().min(8).max(100),
+  rememberMe: z.boolean().optional().default(true)
 });
 
 export const AuthLoginInputSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(1).max(100)
+  password: z.string().min(1).max(100),
+  rememberMe: z.boolean().optional().default(true)
 });
 
 export const CampaignStatusSchema = z.enum([
@@ -900,6 +902,58 @@ export const AudioEnergyPeakSchema = z.object({
 });
 export type AudioEnergyPeak = z.infer<typeof AudioEnergyPeakSchema>;
 
+export const RetakeCandidateTypeSchema = z.enum(['stutter', 'false_start', 'retake']);
+export type RetakeCandidateType = z.infer<typeof RetakeCandidateTypeSchema>;
+
+export const RetakeCandidateSchema = z.object({
+  id: z.string().min(1),
+  type: RetakeCandidateTypeSchema,
+  startSec: z.number().min(0),
+  endSec: z.number().positive(),
+  durationSec: z.number().positive(),
+  removesText: z.string().max(240),
+  keepsText: z.string().max(240),
+  contextText: z.string().max(320),
+  reason: z.string().max(220),
+  confidence: z.enum(['high', 'medium', 'low']),
+  recommended: z.boolean()
+});
+export type RetakeCandidate = z.infer<typeof RetakeCandidateSchema>;
+
+export const RetakeAuditSchema = z.object({
+  scannedAt: z.string().min(8),
+  totalWordsScanned: z.number().int().min(0),
+  candidates: z.array(RetakeCandidateSchema).max(50).default([]),
+  approvedCutIds: z.array(z.string()).max(50).default([]),
+  savedAt: z.string().nullable().optional()
+});
+export type RetakeAudit = z.infer<typeof RetakeAuditSchema>;
+
+export const UpdateRetakeCutsInputSchema = z.object({
+  approvedCutIds: z.array(z.string().min(1)).max(50)
+});
+export type UpdateRetakeCutsInput = z.infer<typeof UpdateRetakeCutsInputSchema>;
+
+export const AudioMixQaVerdictSchema = z.enum([
+  'optimal',
+  'acceptable',
+  'mute_verified',
+  'clipping_risk',
+  'too_quiet',
+  'unavailable'
+]);
+export type AudioMixQaVerdict = z.infer<typeof AudioMixQaVerdictSchema>;
+
+export const AudioMixQaSchema = z.object({
+  integratedLufs: z.number().nullable(),
+  truePeakDbtp: z.number().nullable(),
+  loudnessRangeLu: z.number().nullable(),
+  verdict: AudioMixQaVerdictSchema,
+  summaryNote: z.string().max(260),
+  measuredAt: z.string().min(8)
+});
+export type AudioMixQa = z.infer<typeof AudioMixQaSchema>;
+
 export const AudioDiagnosticSchema = z.object({
   hasAudio: z.boolean(),
   meanVolumeDb: z.number().nullable(),
@@ -917,7 +971,8 @@ export const AudioDiagnosticSchema = z.object({
   embeddedSubtitleSource: EmbeddedSubtitleSourceSchema.optional(),
   embeddedSubtitleSample: z.string().max(180).optional(),
   embeddedSubtitleConfidence: z.number().min(0).max(1).optional(),
-  embeddedSubtitleCheckedAt: z.string().optional()
+  embeddedSubtitleCheckedAt: z.string().optional(),
+  retakeAudit: RetakeAuditSchema.optional()
 });
 export type AudioDiagnostic = z.infer<typeof AudioDiagnosticSchema>;
 

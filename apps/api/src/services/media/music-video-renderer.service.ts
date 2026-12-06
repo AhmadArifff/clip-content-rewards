@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
+  AudioMixQa,
   CinemaColorGrade,
   MusicOutputAudioMode,
   MusicShotAsset,
@@ -14,6 +15,7 @@ import type {
 import { env } from '../../config/env.js';
 import { resolveSafeStoragePath } from '../../config/storage.js';
 import { sanitizeAssBurnInText } from './ass-subtitle.builder.js';
+import { measureAudioMixQa } from './audio-qa-meter.service.js';
 import { buildColorGradeFilter } from './edl-renderer.service.js';
 import { appendSfxMixToFilterGraph, buildSmartSfxCues } from './sfx-engine.service.js';
 
@@ -36,6 +38,7 @@ export interface RenderMusicStoryboardResult {
   renderDurationMs: number;
   effectiveOutputAudioMode: MusicOutputAudioMode;
   appliedSfxCueCount: number;
+  audioMixQa: AudioMixQa;
   shotModesUsed: Array<{ shotIndex: number; renderMode: MusicRenderShotSlot['renderMode'] }>;
 }
 
@@ -696,7 +699,12 @@ export async function renderMusicStoryboardToMp4(params: {
   const outputSrtRelPath = `${params.outputDirRel.replace(/\\/g, '/')}/subtitles.srt`;
   const coverImageRelPath = `${params.outputDirRel.replace(/\\/g, '/')}/cover.jpg`;
 
-  const probed = await probeVisualAssetMetadata(outputVideoRelPath);
+  const [probed, audioMixQa] = await Promise.all([
+    probeVisualAssetMetadata(outputVideoRelPath),
+    measureAudioMixQa(outputVideoRelPath, {
+      expectMuted: effectiveOutputAudioMode === 'mute_for_official_sound' && !resolvedVoAbs
+    })
+  ]);
   const actualDurationSec = probed?.durationSec ?? totalDurationSec;
 
   return {
@@ -708,6 +716,7 @@ export async function renderMusicStoryboardToMp4(params: {
     renderDurationMs: Date.now() - startedMs,
     effectiveOutputAudioMode,
     appliedSfxCueCount: musicSfxMix.appliedCueCount,
+    audioMixQa,
     shotModesUsed: slots.map((s) => ({
       shotIndex: s.shot.shotIndex,
       renderMode: s.renderMode

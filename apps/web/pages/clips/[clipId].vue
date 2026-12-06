@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import type {
+  AudioMixQa,
   EdlDocument,
   OriginalityAudit,
   PatchChangeItem,
@@ -69,6 +70,7 @@ interface ClipVersionItem {
   briefChecklist: ViralScoreCritique['briefChecklist'];
   projectedImpact: ViralScoreCritique['projectedImpact'] | null;
   critiques: ViralScoreCritique['critiques'];
+  audioMixQa?: AudioMixQa | null;
   uploadPlaybook: UploadPlaybook | null;
   originalityAudit: OriginalityAudit | null;
   renderDurationMs: number | null;
@@ -1438,6 +1440,51 @@ onMounted(async () => {
                   </button>
                 </div>
               </div>
+            </section>
+
+            <!-- Kartu Audio Mix Loudness & True-Peak QA Meter (M25B - BS.1770 FFmpeg ebur128) -->
+            <section v-if="selectedVersion.audioMixQa" class="studio-card p-5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="studio-heading text-sm font-bold inline-flex items-center gap-1.5">
+                  <Volume2 class="w-4 h-4" style="color: var(--accent-bg);" />
+                  <span>Audio Mix QA Meter (BS.1770 LUFS &amp; True Peak)</span>
+                </h3>
+                <span
+                  class="px-2.5 py-0.5 rounded font-mono text-[11px] font-bold"
+                  :class="
+                    selectedVersion.audioMixQa.verdict === 'optimal' || selectedVersion.audioMixQa.verdict === 'mute_verified'
+                      ? 'studio-badge-ok'
+                      : selectedVersion.audioMixQa.verdict === 'clipping_risk'
+                        ? 'studio-badge-err'
+                        : 'studio-badge-warn'
+                  "
+                >
+                  {{
+                    selectedVersion.audioMixQa.verdict === 'optimal'
+                      ? 'Optimal Siap Upload'
+                      : selectedVersion.audioMixQa.verdict === 'mute_verified'
+                        ? 'Mute 0% Terverifikasi'
+                        : selectedVersion.audioMixQa.verdict === 'clipping_risk'
+                          ? 'Risiko Pecah (Clipping)'
+                          : selectedVersion.audioMixQa.verdict === 'too_quiet'
+                            ? 'Volume Pelan'
+                            : 'Layak Tayang'
+                  }}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                <span class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                  Loudness: <strong>{{ selectedVersion.audioMixQa.integratedLufs !== null ? `${selectedVersion.audioMixQa.integratedLufs} LUFS` : '-' }}</strong>
+                </span>
+                <span class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                  True Peak: <strong>{{ selectedVersion.audioMixQa.truePeakDbtp !== null ? `${selectedVersion.audioMixQa.truePeakDbtp} dBTP` : '-' }}</strong>
+                </span>
+                <span class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                  Dynamic Range (LRA): <strong>{{ selectedVersion.audioMixQa.loudnessRangeLu !== null ? `${selectedVersion.audioMixQa.loudnessRangeLu} LU` : '-' }}</strong>
+                </span>
+              </div>
+              <p class="text-xs studio-muted leading-relaxed">{{ selectedVersion.audioMixQa.summaryNote }}</p>
             </section>
 
             <!-- Checklist Kepatuhan Brief -->

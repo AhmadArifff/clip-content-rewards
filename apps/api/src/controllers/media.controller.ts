@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import {
   CompleteChunkUploadInputSchema,
-  UpdateEmbeddedSubtitleInputSchema
+  UpdateEmbeddedSubtitleInputSchema,
+  UpdateRetakeCutsInputSchema
 } from '@clip/shared';
 import { mediaService } from '../services/media.service.js';
 import { sendServiceResult } from '../utils/http.js';
@@ -83,6 +84,29 @@ export const mediaController = {
         req.user!.sub,
         String(req.params.mediaId),
         parsed.hasEmbeddedSubtitles
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async scanRetakes(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await mediaService.scanRetakesForMedia(req.user!.sub, String(req.params.mediaId));
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async saveRetakeCuts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = UpdateRetakeCutsInputSchema.parse(req.body ?? {});
+      const result = await mediaService.saveApprovedRetakeCuts(
+        req.user!.sub,
+        String(req.params.mediaId),
+        parsed.approvedCutIds
       );
       sendServiceResult(res, result);
     } catch (err) {

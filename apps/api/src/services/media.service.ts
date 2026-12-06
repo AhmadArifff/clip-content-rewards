@@ -13,6 +13,7 @@ import {
   parseAudioDiagnosticSafe
 } from './media/embedded-caption-detector.service.js';
 import { probeMediaAsset } from './media/media-probe.service.js';
+import { scanTranscriptForRetakes } from './media/retake-detector.service.js';
 
 const ALLOWED_VIDEO_EXTS = ['.mp4', '.mov', '.mkv', '.webm'];
 const ALLOWED_IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'];
@@ -401,6 +402,113 @@ export const mediaService = {
     });
 
     return { ok: true, data: serializeMedia(updated) };
+  },
+
+  async scanRetakesForMedia(userId: string, mediaId: string): Promise<ServiceResult<unknown>> {
+    const asset = await mediaRepository.findByIdWithOwner(mediaId, userId);
+    if (!asset) {
+      return {
+        ok: false,
+        code: 'MEDIA_NOT_FOUND',
+        message: 'Berkas media tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    if (asset.assetType === 'watermark') {
+      return {
+        ok: false,
+        code: 'NOT_A_VIDEO',
+        message: 'Watermark gambar tidak mendukung pemindaian salah ucap.',
+        statusCode: 400
+      };
+    }
+
+    const transcript = asset.transcriptJson
+      ? (JSON.parse(asset.transcriptJson) as TranscriptPayload)
+      : null;
+
+    if (!transcript || transcript.mode !== 'stt_word_level' || transcript.words.length < 2) {
+      return {
+        ok: false,
+        code: 'TRANSCRIPT_REQUIRED',
+        message: 'Jalankan Transkrip Kata (AI) terlebih dahulu pada video berdialog ini sebelum memindai salah ucap / retake.',
+        statusCode: 400
+      };
+    }
+
+    const scanned = scanTranscriptForRetakes(transcript.words);
+    const currentDiag = parseAudioDiagnosticSafe(asset.audioDiagnosticJson, asset.hasAudio);
+    const nextDiag = AudioDiagnosticSchema.parse({
+      ...currentDiag,
+      retakeAudit: scanned
+    });
+
+    const updated = await mediaRepository.updateAnalysis(asset.id, {
+      audioDiagnosticJson: JSON.stringify(nextDiag),
+      status: asset.status || 'ready'
+    });
+
+    return {
+      ok: true,
+      data: {
+        media: serializeMedia(updated),
+        retakeAudit: scanned
+      }
+    };
+  },
+
+  async saveApprovedRetakeCuts(
+    userId: string,
+    mediaId: string,
+    approvedCutIds: string[]
+  ): Promise<ServiceResult<unknown>> {
+    const asset = await mediaRepository.findByIdWithOwner(mediaId, userId);
+    if (!asset) {
+      return {
+        ok: false,
+        code: 'MEDIA_NOT_FOUND',
+        message: 'Berkas media tidak ditemukan.',
+        statusCode: 404
+      };
+    }
+
+    const currentDiag = parseAudioDiagnosticSafe(asset.audioDiagnosticJson, asset.hasAudio);
+    if (!currentDiag.retakeAudit) {
+      return {
+        ok: false,
+        code: 'RETAKE_SCAN_REQUIRED',
+        message: 'Pindai salah ucap terlebih dahulu sebelum menyimpan daftar potongan yang disetujui.',
+        statusCode: 400
+      };
+    }
+
+    const validIds = new Set(currentDiag.retakeAudit.candidates.map((c) => c.id));
+    const filteredApproved = Array.from(new Set(approvedCutIds.filter((id) => validIds.has(id))));
+    const nextAudit = {
+      ...currentDiag.retakeAudit,
+      approvedCutIds: filteredApproved,
+      savedAt: new Date().toISOString()
+    };
+
+    const nextDiag = AudioDiagnosticSchema.parse({
+      ...currentDiag,
+      retakeAudit: nextAudit
+    });
+
+    const updated = await mediaRepository.updateAnalysis(asset.id, {
+      audioDiagnosticJson: JSON.stringify(nextDiag),
+      status: asset.status || 'ready'
+    });
+
+    return {
+      ok: true,
+      data: {
+        media: serializeMedia(updated),
+        retakeAudit: nextAudit,
+        approvedCount: filteredApproved.length
+      }
+    };
   },
 
   async deleteAsset(userId: string, mediaId: string): Promise<ServiceResult<{ deletedId: string }>> {

@@ -1367,7 +1367,8 @@ export const musicStudioService = {
               impactCritiqueJson: JSON.stringify({
                 briefChecklist: evaluation.briefChecklist,
                 projectedImpact: evaluation.projectedImpact,
-                critiques: evaluation.critiques
+                critiques: evaluation.critiques,
+                audioMixQa: rendered.audioMixQa
               }),
               uploadPlaybookJson: JSON.stringify(playbook),
               originalityAuditJson: JSON.stringify(originalityAudit),

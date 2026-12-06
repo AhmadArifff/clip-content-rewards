@@ -110,6 +110,7 @@ graph TD
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-26 | `HEAD` | AhmadArifff | **M5** | Implementasi chunked upload, FFprobe, 1-pass Audio Diagnostic & Silence Detect, Supporting Assets, serta Auto-Chunked STT Adapter. |
 | 2026-11-28 | `HEAD` | AhmadArifff | **M20** | Tambah deteksi 3 lapis subtitle bawaan (`ffprobe` soft stream + `embedded-caption-detector.service.ts` Gemini Vision cached + manual override `PATCH /embedded-subtitle` & `POST /detect-subtitle`), filter token halusinasi Whisper di `stt.adapter.ts`, dan kartu status/saklar subtitle bawaan di `studio.vue`. |
+| 2026-12-06 | `HEAD` | AhmadArifff | **M25B** | Tambah **Pembersih Salah Ucap & Retake (Review-Gated `$0`)** (`retake-detector.service.ts`, `POST /api/media/:mediaId/scan-retakes`, `PATCH /api/media/:mediaId/retake-cuts`, & panel checkbox review di `studio.vue`) dengan pengecualian kata penekanan retoris dan bypass otomatis pada brief Live Audio (`strict_keep_original`). |
 
 ---
 

@@ -21,7 +21,8 @@ import {
   Trash2,
   Image as ImageIcon,
   Subtitles,
-  ScanEye
+  ScanEye,
+  Scissors
 } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import TargetGeneratorPanel from '~/components/studio/TargetGeneratorPanel.vue';
@@ -104,6 +105,9 @@ const selectedAssetType = ref<MediaAssetType>('raw_video');
 const transcribingId = ref<string | null>(null);
 const detectingSubtitleId = ref<string | null>(null);
 const togglingSubtitleId = ref<string | null>(null);
+const scanningRetakesId = ref<string | null>(null);
+const savingRetakesId = ref<string | null>(null);
+const draftRetakeSelections = ref<Record<string, string[]>>({});
 
 const rawVideos = computed(() => (detail.value?.mediaAssets ?? []).filter((m) => m.assetType === 'raw_video'));
 const supportingAssets = computed(() => (detail.value?.mediaAssets ?? []).filter((m) => m.assetType !== 'raw_video'));
@@ -332,6 +336,85 @@ async function handleDeleteMedia(mediaId: string) {
     await fetchDetail();
   } catch (err) {
     notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal menghapus media.' };
+  }
+}
+
+function getSelectedRetakeIds(vid: MediaAssetItem): string[] {
+  const existing = draftRetakeSelections.value[vid.id];
+  if (existing) return existing;
+  const audit = vid.audioDiagnostic?.retakeAudit;
+  if (!audit) return [];
+  if (audit.savedAt) return [...audit.approvedCutIds];
+  return audit.candidates.filter((c) => c.recommended).map((c) => c.id);
+}
+
+function toggleRetakeCandidate(vid: MediaAssetItem, candId: string, checked: boolean) {
+  const current = new Set(getSelectedRetakeIds(vid));
+  if (checked) current.add(candId);
+  else current.delete(candId);
+  draftRetakeSelections.value = {
+    ...draftRetakeSelections.value,
+    [vid.id]: Array.from(current)
+  };
+}
+
+function retakeTypeLabel(type: string): string {
+  if (type === 'retake') return 'Retake';
+  if (type === 'false_start') return 'Salah Mulai';
+  return 'Gagap';
+}
+
+async function handleScanRetakes(mediaId: string) {
+  scanningRetakesId.value = mediaId;
+  notice.value = null;
+  try {
+    const res = await apiRequest<{
+      retakeAudit: NonNullable<AudioDiagnostic['retakeAudit']>;
+    }>(`/api/media/${mediaId}/scan-retakes`, { method: 'POST' });
+    const count = res.data?.retakeAudit?.candidates?.length ?? 0;
+    if (res.data?.retakeAudit) {
+      draftRetakeSelections.value = {
+        ...draftRetakeSelections.value,
+        [mediaId]: res.data.retakeAudit.candidates.filter((c) => c.recommended).map((c) => c.id)
+      };
+    }
+    notice.value = {
+      type: 'ok',
+      text:
+        count > 0
+          ? `Ditemukan ${count} kandidat salah ucap/retake. Periksa konteks lalu klik Simpan Potongan Disetujui.`
+          : 'Ucapan video bersih! Tidak ditemukan salah ucap, gagap, atau retake yang perlu dipotong.'
+    };
+    await fetchDetail();
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal memindai salah ucap.' };
+  } finally {
+    scanningRetakesId.value = null;
+  }
+}
+
+async function handleSaveRetakeCuts(vid: MediaAssetItem) {
+  savingRetakesId.value = vid.id;
+  notice.value = null;
+  try {
+    const selectedIds = getSelectedRetakeIds(vid);
+    const res = await apiRequest<{ approvedCount: number }>(`/api/media/${vid.id}/retake-cuts`, {
+      method: 'PATCH',
+      body: JSON.stringify({ approvedCutIds: selectedIds })
+    });
+    const saved = res.data?.approvedCount ?? selectedIds.length;
+    notice.value = {
+      type: 'ok',
+      text:
+        saved > 0
+          ? `${saved} potongan salah ucap disetujui & akan otomatis dilewati saat Generate Variasi!`
+          : 'Daftar potongan dikosongkan; seluruh ucapan asli akan dipertahankan utuh.'
+    };
+    await fetchDetail();
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal menyimpan daftar potongan.' };
+  } finally {
+    savingRetakesId.value = null;
   }
 }
 
@@ -775,6 +858,91 @@ onMounted(fetchDetail);
               >
                 {{ vid.transcript.fullText }}
               </p>
+
+              <!-- Pembersih Salah Ucap / Retake Review-Gated (M25B - $0 Lokal) -->
+              <div
+                v-if="vid.hasAudio"
+                class="p-3 rounded text-xs space-y-2"
+                style="background: var(--bg-surface); border: 1px solid var(--border-color);"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-bold inline-flex items-center gap-1.5">
+                    <Scissors class="w-3.5 h-3.5" style="color: var(--accent-bg);" />
+                    <span>Pembersih Salah Ucap &amp; Retake (Review-Gated)</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="studio-btn-secondary text-xs !min-h-[34px] !px-2.5"
+                    :disabled="scanningRetakesId === vid.id || vid.transcript?.mode !== 'stt_word_level'"
+                    @click="handleScanRetakes(vid.id)"
+                  >
+                    <Scissors class="w-3.5 h-3.5" />
+                    <span>{{ scanningRetakesId === vid.id ? 'Memindai...' : 'Pindai Salah Ucap' }}</span>
+                  </button>
+                </div>
+
+                <p
+                  v-if="detail.brief?.rulebook?.audioPolicy === 'strict_keep_original'"
+                  class="text-[11px] studio-badge-warn p-2 rounded"
+                >
+                  Catatan: Brief mengunci audio live asli 100%; pemotongan salah ucap otomatis dilewati saat render demi melindungi payout.
+                </p>
+
+                <p v-else-if="vid.transcript?.mode !== 'stt_word_level'" class="text-[11px] studio-muted">
+                  Klik <strong>Transkrip Kata (AI)</strong> di atas terlebih dahulu agar sistem bisa memindai gagap, salah mulai, atau pengulangan kalimat secara gratis di lokal.
+                </p>
+
+                <template v-else-if="vid.audioDiagnostic?.retakeAudit">
+                  <p v-if="vid.audioDiagnostic.retakeAudit.candidates.length === 0" class="text-[11px] studio-badge-ok p-2 rounded">
+                    Bersih! Tidak ditemukan kandidat salah ucap atau retake dari {{ vid.audioDiagnostic.retakeAudit.totalWordsScanned }} kata.
+                  </p>
+                  <div v-else class="space-y-2">
+                    <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                      <label
+                        v-for="cand in vid.audioDiagnostic.retakeAudit.candidates"
+                        :key="cand.id"
+                        class="flex items-start gap-2 p-2 rounded cursor-pointer"
+                        style="background: var(--bg-elevated); border: 1px solid var(--border-color);"
+                      >
+                        <input
+                          type="checkbox"
+                          :checked="getSelectedRetakeIds(vid).includes(cand.id)"
+                          class="mt-0.5 w-4 h-4 shrink-0"
+                          @change="toggleRetakeCandidate(vid, cand.id, ($event.target as HTMLInputElement).checked)"
+                        />
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                          <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                            <span class="px-1.5 py-0.5 rounded font-bold studio-badge-warn">{{ retakeTypeLabel(cand.type) }}</span>
+                            <span>{{ formatDuration(cand.startSec) }} - {{ formatDuration(cand.endSec) }} ({{ cand.durationSec }}s)</span>
+                            <span v-if="cand.confidence === 'low'" class="studio-muted">(Cek Penekanan)</span>
+                          </div>
+                          <p class="text-[11px]">
+                            <strong class="text-rose-500">Buang:</strong> "{{ cand.removesText }}"
+                            <span class="studio-muted"> -> </span>
+                            <strong class="text-emerald-600">Simpan:</strong> "{{ cand.keepsText }}"
+                          </p>
+                          <p class="text-[10px] studio-muted">{{ cand.reason }}</p>
+                        </div>
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span class="text-[11px] studio-muted font-mono">
+                        Tersimpan: {{ vid.audioDiagnostic.retakeAudit.approvedCutIds.length }}/{{ vid.audioDiagnostic.retakeAudit.candidates.length }} potongan
+                      </span>
+                      <button
+                        type="button"
+                        class="studio-btn-primary text-xs !min-h-[34px] !px-3"
+                        :disabled="savingRetakesId === vid.id"
+                        @click="handleSaveRetakeCuts(vid)"
+                      >
+                        <span>
+                          {{ savingRetakesId === vid.id ? 'Menyimpan...' : `Simpan ${getSelectedRetakeIds(vid).length} Potongan Disetujui` }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </template>
+              </div>
             </article>
           </div>
 

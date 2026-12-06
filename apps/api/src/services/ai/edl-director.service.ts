@@ -23,6 +23,10 @@ import {
   snapSegmentToSpeechBoundary
 } from './content-language.helper.js';
 import type { VideoStoryboard } from '../media/vision-storyboard.service.js';
+import {
+  splitSegmentsExcludingCuts,
+  type ApprovedCutInterval
+} from '../media/retake-detector.service.js';
 
 export interface DirectorRawSource {
   id: string;
@@ -31,6 +35,7 @@ export interface DirectorRawSource {
   transcript: TranscriptPayload | null;
   silences: SilenceInterval[];
   energyPeaks?: AudioEnergyPeak[];
+  approvedRetakeCuts?: ApprovedCutInterval[];
 }
 
 export interface PlannedClipDraft {
@@ -161,7 +166,8 @@ function resolveRawSources(params: {
       durationSec: Math.max(1.2, v.durationSec),
       transcript: v.transcript ?? null,
       silences: v.silences ?? [],
-      energyPeaks: v.energyPeaks ?? []
+      energyPeaks: v.energyPeaks ?? [],
+      approvedRetakeCuts: v.approvedRetakeCuts ?? []
     }));
   }
   return [
@@ -573,6 +579,25 @@ export function buildHeuristicMultiVariantEdls(params: {
   const isLiveMusicBrief =
     rulebook?.contentCategory === 'music_live_performance' || rulebook?.audioPolicy === 'strict_keep_original';
 
+  const approvedCutsByMediaId = new Map<string, ApprovedCutInterval[]>();
+  for (const s of rawSources) {
+    if (s.approvedRetakeCuts && s.approvedRetakeCuts.length > 0) {
+      approvedCutsByMediaId.set(s.id, s.approvedRetakeCuts);
+    }
+  }
+  const applyRetakeCuts = (draftsList: PlannedClipDraft[]): PlannedClipDraft[] => {
+    if (rulebook?.audioPolicy === 'strict_keep_original' || approvedCutsByMediaId.size === 0) {
+      return draftsList;
+    }
+    return draftsList.map((d) => ({
+      ...d,
+      edl: {
+        ...d.edl,
+        segments: splitSegmentsExcludingCuts(d.edl.segments, approvedCutsByMediaId)
+      }
+    }));
+  };
+
   // MODE 1: CINEMA MULTI-VIDEO REMIX (Gabungkan banyak mentahan menjadi film baru!)
   // Aktif otomatis ketika editAssemblyMode === 'cinema_remix' dan tidak sedang mode part_series / full_source / pacingBlueprint
   if (
@@ -610,7 +635,7 @@ export function buildHeuristicMultiVariantEdls(params: {
         edl
       });
     }
-    return drafts;
+    return applyRetakeCuts(drafts);
   }
 
   // MODE 2: SINGLE-SOURCE CLIPS / PART SERIES / FULL SOURCE / PACING CLONER
@@ -765,7 +790,7 @@ export function buildHeuristicMultiVariantEdls(params: {
     });
   }
 
-  return drafts;
+  return applyRetakeCuts(drafts);
 }
 
 export async function planMultiVariantEdls(params: {
@@ -1020,6 +1045,17 @@ export async function planMultiVariantEdls(params: {
         fallback.edl.complianceOverlays.ctaText
       );
 
+      const aiApprovedCutsByMedia = new Map<string, ApprovedCutInterval[]>();
+      for (const s of rawSources) {
+        if (s.approvedRetakeCuts && s.approvedRetakeCuts.length > 0) {
+          aiApprovedCutsByMedia.set(s.id, s.approvedRetakeCuts);
+        }
+      }
+      const retakeCleanedSegments =
+        params.rulebook?.audioPolicy === 'strict_keep_original' || aiApprovedCutsByMedia.size === 0
+          ? finalSegments
+          : splitSegmentsExcludingCuts(finalSegments, aiApprovedCutsByMedia);
+
       normalized.push({
         sequenceIndex: idx + 1,
         angleTitle,
@@ -1027,7 +1063,7 @@ export async function planMultiVariantEdls(params: {
         edl: buildCompleteEdl({
           targetConfig: params.targetConfig,
           rulebook: params.rulebook,
-          segments: finalSegments,
+          segments: retakeCleanedSegments,
           hookText: hookBannerText,
           ctaText,
           colorGrade: params.targetConfig.colorGrade ?? 'viral_high_contrast',

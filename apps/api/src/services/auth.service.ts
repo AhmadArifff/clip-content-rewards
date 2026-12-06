@@ -8,18 +8,21 @@ import type { AuthTokenPayload } from '../middlewares/auth.middleware.js';
 export interface AuthSessionData {
   user: { id: string; email: string; name: string; role: string };
   token: string;
+  rememberMe: boolean;
 }
 
-function issueToken(user: { id: string; email: string; name: string; role: string }): string {
+function issueToken(
+  user: { id: string; email: string; name: string; role: string },
+  rememberMe = true
+): string {
   const payload: AuthTokenPayload = {
     sub: user.id,
     email: user.email,
     name: user.name,
     role: user.role
   };
-  return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn']
-  });
+  const expiresIn = (rememberMe ? '30d' : env.JWT_EXPIRES_IN || '1d') as SignOptions['expiresIn'];
+  return jwt.sign(payload, env.JWT_SECRET, { expiresIn });
 }
 
 export const authService = {
@@ -32,6 +35,7 @@ export const authService = {
     name: string;
     email: string;
     password: string;
+    rememberMe?: boolean;
   }): Promise<ServiceResult<AuthSessionData>> {
     const existingCount = await userRepository.countUsers();
     if (existingCount > 0) {
@@ -51,11 +55,12 @@ export const authService = {
       role: 'admin'
     });
 
-    const token = issueToken(created);
-    return { ok: true, data: { user: created, token } };
+    const rememberMe = input.rememberMe !== false;
+    const token = issueToken(created, rememberMe);
+    return { ok: true, data: { user: created, token, rememberMe } };
   },
 
-  async login(input: { email: string; password: string }): Promise<ServiceResult<AuthSessionData>> {
+  async login(input: { email: string; password: string; rememberMe?: boolean }): Promise<ServiceResult<AuthSessionData>> {
     const user = await userRepository.findByEmail(input.email.toLowerCase());
     if (!user) {
       return {
@@ -82,8 +87,9 @@ export const authService = {
       name: user.name,
       role: user.role
     };
-    const token = issueToken(safeUser);
-    return { ok: true, data: { user: safeUser, token } };
+    const rememberMe = input.rememberMe !== false;
+    const token = issueToken(safeUser, rememberMe);
+    return { ok: true, data: { user: safeUser, token, rememberMe } };
   },
 
   async getCurrentUser(userId: string): Promise<ServiceResult<{ id: string; email: string; name: string; role: string }>> {

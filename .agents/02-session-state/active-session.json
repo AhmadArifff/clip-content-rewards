@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "PLANNING_M25B_AWAITING_APPROVAL",
-  "current_sprint": "M25B (Pilar B) Review Task: Talking-Head Retake & Mistake Cutter (herk-edit-kit cut-mistakes) + Audio Mix Loudness/True-Peak QA Meter (earshot)",
-  "active_goal": "M25A telah disetujui dan di-push ke main & dev. Menyajikan Review Task 8 Pilar untuk M25B (detektor retake/salah ucap review-gated + meteran kualitas audio LUFS/dBTP pasca-render) dan menunggu persetujuan eksplisit user sebelum koding.",
+  "status": "COMPLETED_M25_ALL_PILLARS",
+  "current_sprint": "M25 (Pilar A & B) Smart Transition SFX Engine ($0), Talking-Head Retake Cutter (Review-Gated), BS.1770 Audio Mix QA & Remember Me 30 Hari - Approved & Released",
+  "active_goal": "Seluruh Milestone 25 (Pilar A & B) dan fitur Remember Me 30 Hari telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Siap menerima arahan fitur berikutnya atau Review Task M26.",
   "last_updated": "2026-12-06",
   "completed_milestones": [
     {
@@ -210,20 +210,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Mengaudit 86 skill global & memutakhirkan .agents/skills/README.md (36 Core Skills); menambahkan kontrak Zod SFX (@clip/shared) & sfx-engine.service.ts (sintesis 6 preset WAV stereo 48kHz $0 prosedural + cache storage/cache/sfx/ + rumus penempatan t - peak_s + FFmpeg adelay/amix/alimiter + auto-detect CLI earshot); membuat endpoint auth-guarded /api/sfx/catalog & /api/sfx/preview/:presetId (HTTP 206 Range); menghubungkan SFX + Hard Guard 2 lapis (0 SFX pada strict_keep_original & Mute 0%) ke edl-director, edl-patcher, edl-renderer, render-queue.worker, clip.service, music-video-renderer, & music-studio.service; menambah 2 prompt_preset SFX (41 presets), status sfxEngine di DoctorPanel, Registry v2.7.0-M25A, kontrol + tombol pratinjau audio di TargetGeneratorPanel, VisualTimelineEditor, & MusicVisualRenderPanel; serta verifikasi 15/15 Vitest PASS (real FFmpeg m25a), typecheck, & build."
-    }
-  ],
-  "in_progress_milestones": [
+    },
     {
-      "id": "M25B_RETAKE_CUTTER_AND_AUDIO_MIX_QA",
-      "title": "V2 (M25 Pilar B - Menunggu Approval M25A): Talking-Head Retake Cutter (herk-edit-kit cut-mistakes) & Audio Mix Loudness/Peak QA Meter",
-      "status": "PLANNED"
+      "id": "M25B_RETAKE_CUTTER_AUDIO_QA_AND_REMEMBER_ME",
+      "title": "V2 (M25 Pilar B): Talking-Head Retake Cutter (Review-Gated), BS.1770 Audio Mix QA Meter & Remember Me 30 Hari",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Menambahkan fitur Ingat Saya (Remember Me 30 hari HttpOnly JWT cookie + auto-isi email terakhir localStorage + toggle lihat sandi) pada AuthLoginInputSchema, auth.service/controller, stores/auth.ts, & login.vue; membangun retake-detector.service.ts (deteksi stutter/false_start/retake dwibahasa dengan daftar pengecualian penekanan retoris + splitSegmentsExcludingCuts anti fragmen <0.45s + bypass Live Audio) dan audio-qa-meter.service.ts (FFmpeg ebur128=peak=true BS.1770 LUFS/dBTP/LRA + verdict mute_verified/optimal/clipping_risk); menambahkan endpoint /api/media/:id/scan-retakes & /retake-cuts, integrasi ke edl-director, edl-renderer, music-video-renderer, render-queue.worker, clip.service, music-studio.service, Registry v2.8.0-M25B, UI Review-Gated Retake di studio.vue, Kartu Audio Mix QA di clips/[clipId].vue, serta verifikasi 16/16 Vitest PASS, typecheck, & build."
     }
   ],
+  "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Push M24C (d78de62) ke main & dev",
-    "Audit inventaris 86 skill global terbaru & update .agents/skills/README.md (36 Core Skills: tambah earshot, database-architect, lemo-opuscar, voxcpm, supabase On-Demand)",
-    "Implementasi penuh M25A (Pilar A): Smart Transition & Hook SFX Audio Engine ($0 CPU Procedural DSP 6 preset + t - peak_s + HTTP 206 preview + integrasi Clip Auto-Editor, Visual Timeline, Music Studio, Prompt Re-Editor, Doctor & Registry v2.7.0-M25A)",
-    "Self-Audit & Hardening M25A: sendServiceResult + HTTP 206 Range pada /api/sfx/preview, reset sfxPack pada TargetProfile lama & saat Mute 0% di Timeline, Hard Guard 0 SFX untuk Live Audio & Mute < -60 dB, serta 15/15 Vitest + typecheck + build PASS"
+    "Push M25A (be71bdc) ke main & dev",
+    "Implementasi penuh M25B (Pilar B): Talking-Head Retake/Mistake Cutter Review-Gated ($0 lokal + pengecualian penekanan + bypass Live Audio) & BS.1770 Audio Mix QA Meter (LUFS / True Peak dBTP / LRA) di Clip Inspector & Music Studio",
+    "Tambahan permintaan user: Fitur Ingat Saya (Remember Me 30 hari HttpOnly JWT cookie + auto-isi email terakhir + toggle lihat sandi) pada /login",
+    "Verifikasi 16/16 Vitest PASS (real FFmpeg m25b + regresi m25a/m24c/m23b/m23a), npm run typecheck PASS, npm run build PASS, & update dokumentasi V2 + sync-docs.js"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -238,6 +239,6 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Sajikan Review Task 8 Pilar untuk M25B (Talking-Head Retake & Mistake Cutter review-gated + Audio Mix Loudness/True-Peak QA Meter) -> STOP & tunggu approval user sebelum koding"
+    "Menunggu arahan user: pakai studio langsung atau lanjut Review Task 8 Pilar untuk M26 (Direct Cloud Link Importer Google Drive/Dropbox + YouTube/Loom Reference clipy + Preset Ekspor 60 FPS)"
   ]
 }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ArrowRight } from 'lucide-vue-next';
+import { onMounted, ref } from 'vue';
+import { ArrowRight, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/auth';
 import { useThemeStore } from '~/stores/theme';
 import { useThemeCopy } from '~/composables/useThemeCopy';
 import BrandLogo from '~/components/shared/BrandLogo.vue';
 import ThemeSwitcher from '~/components/shared/ThemeSwitcher.vue';
+
+const REMEMBER_EMAIL_KEY = 'clip_studio_remembered_email';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -15,19 +17,51 @@ const copy = useThemeCopy();
 const name = ref('');
 const email = ref('');
 const password = ref('');
+const rememberMe = ref(true);
+const showPassword = ref(false);
 const submitting = ref(false);
 const errorMsg = ref('');
+
+onMounted(() => {
+  if (auth.isAuthenticated) {
+    void router.replace('/campaigns');
+    return;
+  }
+  if (typeof window !== 'undefined') {
+    const savedEmail = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
+    if (savedEmail) {
+      email.value = savedEmail;
+      rememberMe.value = true;
+    }
+  }
+});
 
 async function handleSubmit() {
   errorMsg.value = '';
   submitting.value = true;
   try {
     if (auth.needsSetup) {
-      await auth.setupAdmin({ name: name.value, email: email.value, password: password.value });
+      await auth.setupAdmin({
+        name: name.value,
+        email: email.value,
+        password: password.value,
+        rememberMe: rememberMe.value
+      });
     } else {
-      await auth.login({ email: email.value, password: password.value });
+      await auth.login({
+        email: email.value,
+        password: password.value,
+        rememberMe: rememberMe.value
+      });
     }
-    await router.push('/settings/api-keys');
+    if (typeof window !== 'undefined') {
+      if (rememberMe.value) {
+        window.localStorage.setItem(REMEMBER_EMAIL_KEY, email.value.trim().toLowerCase());
+      } else {
+        window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
+    }
+    await router.push('/campaigns');
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'Gagal masuk ke studio.';
   } finally {
@@ -118,6 +152,7 @@ async function handleSubmit() {
               v-model="email"
               type="email"
               required
+              autocomplete="username"
               placeholder="nama@studio.local"
               class="studio-input"
             />
@@ -125,16 +160,38 @@ async function handleSubmit() {
 
           <div class="space-y-1.5">
             <label for="auth-password" class="block text-sm font-semibold">Kata Sandi</label>
-            <input
-              id="auth-password"
-              v-model="password"
-              type="password"
-              required
-              :minlength="auth.needsSetup ? 8 : 1"
-              placeholder="Minimal 8 karakter"
-              class="studio-input"
-            />
+            <div class="relative">
+              <input
+                id="auth-password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                :autocomplete="auth.needsSetup ? 'new-password' : 'current-password'"
+                :minlength="auth.needsSetup ? 8 : 1"
+                placeholder="Minimal 8 karakter"
+                class="studio-input pr-10"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded studio-muted hover:opacity-80"
+                :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                @click="showPassword = !showPassword"
+              >
+                <EyeOff v-if="showPassword" class="w-4 h-4" />
+                <Eye v-else class="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+            <input
+              id="auth-remember-me"
+              v-model="rememberMe"
+              type="checkbox"
+              class="w-4 h-4 rounded"
+            />
+            <span>Ingat saya selama 30 hari (tetap masuk &amp; simpan email terakhir di browser ini)</span>
+          </label>
 
           <button type="submit" class="studio-btn-primary w-full" :disabled="submitting">
             <span>{{ submitting ? 'Memproses...' : auth.needsSetup ? 'Aktifkan Studio Lokal' : 'Masuk Sekarang' }}</span>

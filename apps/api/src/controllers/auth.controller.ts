@@ -4,12 +4,15 @@ import { AUTH_COOKIE_NAME } from '../middlewares/auth.middleware.js';
 import { authService } from '../services/auth.service.js';
 import { sendServiceResult } from '../utils/http.js';
 
-function attachAuthCookie(res: Response, token: string): void {
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+function attachAuthCookie(res: Response, token: string, rememberMe = true): void {
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: rememberMe ? THIRTY_DAYS_MS : ONE_DAY_MS,
     path: '/'
   });
 }
@@ -29,8 +32,8 @@ export const authController = {
       const parsed = AuthSetupInputSchema.parse(req.body);
       const result = await authService.setupFirstAdmin(parsed);
       if (result.ok) {
-        attachAuthCookie(res, result.data.token);
-        sendServiceResult(res, { ok: true, data: { user: result.data.user } }, 201);
+        attachAuthCookie(res, result.data.token, result.data.rememberMe);
+        sendServiceResult(res, { ok: true, data: { user: result.data.user, rememberMe: result.data.rememberMe } }, 201);
         return;
       }
       sendServiceResult(res, result);
@@ -44,8 +47,8 @@ export const authController = {
       const parsed = AuthLoginInputSchema.parse(req.body);
       const result = await authService.login(parsed);
       if (result.ok) {
-        attachAuthCookie(res, result.data.token);
-        sendServiceResult(res, { ok: true, data: { user: result.data.user } });
+        attachAuthCookie(res, result.data.token, result.data.rememberMe);
+        sendServiceResult(res, { ok: true, data: { user: result.data.user, rememberMe: result.data.rememberMe } });
         return;
       }
       sendServiceResult(res, result);

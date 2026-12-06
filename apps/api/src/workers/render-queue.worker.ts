@@ -106,6 +106,7 @@ class LocalRenderQueueWorker {
         energyPeaks: AudioEnergyPeak[];
         audioDiagnosticJson: string | null;
         embeddedSubtitleCheckedAt: string | null;
+        approvedRetakeCuts: Array<{ startSec: number; endSec: number }>;
       }
     >;
     watermarkPathById: Map<string, string>;
@@ -121,6 +122,7 @@ class LocalRenderQueueWorker {
         energyPeaks: AudioEnergyPeak[];
         audioDiagnosticJson: string | null;
         embeddedSubtitleCheckedAt: string | null;
+        approvedRetakeCuts: Array<{ startSec: number; endSec: number }>;
       }
     > = [];
     const watermarkPathById = new Map<string, string>();
@@ -140,6 +142,10 @@ class LocalRenderQueueWorker {
           primaryTranscript = transcript;
           primarySilences = silences;
         }
+        const approvedIds = new Set(audioDiag.retakeAudit?.approvedCutIds ?? []);
+        const approvedRetakeCuts = (audioDiag.retakeAudit?.candidates ?? [])
+          .filter((c) => approvedIds.has(c.id))
+          .map((c) => ({ startSec: c.startSec, endSec: c.endSec }));
         rawVideos.push({
           id: m.id,
           originalFilename: m.originalFilename,
@@ -151,6 +157,7 @@ class LocalRenderQueueWorker {
           audioDiagnosticJson: m.audioDiagnosticJson,
           embeddedSubtitleCheckedAt: audioDiag.embeddedSubtitleCheckedAt ?? null,
           energyPeaks: audioDiag.energyPeaks ?? [],
+          approvedRetakeCuts,
           transcript,
           silences
         });
@@ -319,7 +326,8 @@ class LocalRenderQueueWorker {
           durationSec: v.durationSec,
           transcript: v.transcript,
           silences: v.silences,
-          energyPeaks: v.energyPeaks
+          energyPeaks: v.energyPeaks,
+          approvedRetakeCuts: v.approvedRetakeCuts
         })),
         storyboards,
         rulebook,
@@ -589,7 +597,8 @@ class LocalRenderQueueWorker {
         impactCritiqueJson: JSON.stringify({
           briefChecklist: evaluation.briefChecklist,
           projectedImpact: evaluation.projectedImpact,
-          critiques: evaluation.critiques
+          critiques: evaluation.critiques,
+          audioMixQa: rendered.audioMixQa
         }),
         uploadPlaybookJson: JSON.stringify(playbook),
         originalityAuditJson: originalityAudit ? JSON.stringify(originalityAudit) : null,

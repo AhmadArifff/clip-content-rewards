@@ -43,10 +43,10 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async setupAdmin(payload: { name: string; email: string; password: string }) {
+    async setupAdmin(payload: { name: string; email: string; password: string; rememberMe?: boolean }) {
       const res = await apiRequest<{ user: StudioUser }>('/api/auth/setup', {
         method: 'POST',
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, rememberMe: payload.rememberMe !== false })
       });
       this.user = res.data?.user ?? null;
       this.needsSetup = false;
@@ -54,10 +54,10 @@ export const useAuthStore = defineStore('auth', {
       return this.user;
     },
 
-    async login(payload: { email: string; password: string }) {
+    async login(payload: { email: string; password: string; rememberMe?: boolean }) {
       const res = await apiRequest<{ user: StudioUser }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, rememberMe: payload.rememberMe !== false })
       });
       this.user = res.data?.user ?? null;
       this.initialized = true;

@@ -4,8 +4,8 @@
 **Author:** Product Management & Architecture Team
 **Owner:** AhmadArifff
 **Date:** 2026-12-06
-**Version:** v2.4
-**Status:** Production V2 Active (M0-M25A Complete & Verified)
+**Version:** v2.5
+**Status:** Production V2 Active (M0-M25B Complete & Verified)
 **Repository:** `https://github.com/AhmadArifff/clip-content-rewards.git`
 **Technical Blueprint:** [technical-blueprint-m3.md](./.agents/knowledge/technical-blueprint-m3.md)
 
@@ -604,3 +604,4 @@ Setiap video dihasilkan dan diedit ulang melalui satu kontrak JSON yang divalida
 | `v2.2` | 2026-11-30 | AhmadArifff & AI Architect | M24B (Pilar B) Local 100% Free Cinematic Music Renderer (Opsi A1 Canvas + Opsi A2 Local B-Roll) & Still-to-Film 2.5D Camera Engine (Opsi B half-res `540x960`): Galeri aset visual per shot + pemetaan slot, antrean render berbagi `MAX_RENDER_CONCURRENCY=1`, offset mulai Chorus, 5 Color Grading SIMD, `xfade` beat-synced, ASS Safe-Zone Lyrics bebas emoji tofu, `-map_metadata -1`, Audio Lagu 100% vs Mute `0%`, preview HTTP `206 Range`, serta integrasi penuh ke `GenerationBatch` -> `Clip` -> `ClipVersion` (`v2.5.0-M24B`). |
 | `v2.3` | 2026-11-30 | AhmadArifff & AI Architect | M24C (Pilar C) Optional AI Visual Bridge & Voiceover TTS (`v2.6.0-M24C`): Jalur `$0` gratis (Pollinations 9:16 Keyframe + Windows Offline TTS + Audio8 TTS lokal/LAN) & BYOK Cloud Pro (`gemini`, `openai`, `fal`, `comfyui_local`) lengkap dengan SSRF Guard, Hardware Hard-Guard CUDA >= 8 GB, validator ComfyUI API Prompt JSON, Mandatory Cost Preview & Signed Approval Token, Payout Guard `403`, cache receipt per shot, chunking TTS `<= 150 karakter`, normalisasi `-14 LUFS`, serta auto-ducking FFmpeg `25%` (menutup celah `ai_voiceover_dubbing_tts` menjadi `supported`). |
 | `v2.4` | 2026-12-06 | AhmadArifff & AI Architect | M25A (Pilar A) Smart Transition & Hook SFX Audio Engine (`v2.7.0-M25A`, `$0` CPU Lokal): Audit 86 skill global + mesin SFX prosedural stereo 48kHz bawaan 6 preset (`whoosh_transition`, `cinematic_riser`, `impact_boom`, `hook_pop`, `camera_shutter`, `subtle_tick`) dengan kalibrasi milidetik `t - peak_s` (`adelay` + `amix` + `alimiter`), auto-detect opsional CLI `earshot`, API katalog & pratinjau HTTP `206 Range` (`/api/sfx/*`), 2 preset cepat Prompt Re-Editor, integrasi penuh Clip Auto-Editor + Visual Timeline + `/music-studio` + System Doctor, serta Hard Guard 2 lapis (0 SFX pada brief `strict_keep_original` Live Audio & mode `Mute 0%`). |
+| `v2.5` | 2026-12-06 | AhmadArifff & AI Architect | M25B (Pilar B) Talking-Head Retake/Mistake Cutter (Review-Gated `$0`), Audio Mix Loudness QA Meter BS.1770 (`v2.8.0-M25B`) & Remember Me 30 Hari: Detektor salah ucap/gagap/retake dwibahasa (`retake-detector.service.ts`) dengan daftar pengecualian penekanan retoris + checkbox konfirmasi user di Studio Campaign (`/api/media/:id/scan-retakes` & `/retake-cuts`) + pemecah segmen otomatis di EDL Director (bypass mutlak pada Live Audio), pengukuran pasca-render BS.1770 (`audio-qa-meter.service.ts`: Integrated LUFS, True Peak dBTP, LRA) di Clip Inspector, serta fitur **Ingat Saya (Remember Me 30 Hari)** + simpan email terakhir & toggle visibilitas sandi di `/login`. |

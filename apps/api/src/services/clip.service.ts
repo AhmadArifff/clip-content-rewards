@@ -77,6 +77,7 @@ export const clipService = {
         briefChecklist?: unknown[];
         projectedImpact?: unknown;
         critiques?: unknown[];
+        audioMixQa?: unknown;
       } | null>(v.impactCritiqueJson, null);
 
       return {
@@ -96,6 +97,7 @@ export const clipService = {
         briefChecklist: impactCritique?.briefChecklist ?? [],
         projectedImpact: impactCritique?.projectedImpact ?? null,
         critiques: impactCritique?.critiques ?? [],
+        audioMixQa: impactCritique?.audioMixQa ?? null,
         uploadPlaybook: safeJson(v.uploadPlaybookJson, null),
         originalityAudit: safeJson(v.originalityAuditJson, null),
         renderDurationMs: v.renderDurationMs,
@@ -297,7 +299,8 @@ export const clipService = {
       impactCritiqueJson: JSON.stringify({
         briefChecklist: evaluation.briefChecklist,
         projectedImpact: evaluation.projectedImpact,
-        critiques: evaluation.critiques
+        critiques: evaluation.critiques,
+        audioMixQa: rendered.audioMixQa
       }),
       uploadPlaybookJson: JSON.stringify(playbook),
       originalityAuditJson: regenOriginality ? JSON.stringify(regenOriginality) : null,
@@ -601,7 +604,8 @@ export const clipService = {
       impactCritiqueJson: JSON.stringify({
         briefChecklist: evaluation.briefChecklist,
         projectedImpact: evaluation.projectedImpact,
-        critiques: evaluation.critiques
+        critiques: evaluation.critiques,
+        audioMixQa: rendered.audioMixQa
       }),
       uploadPlaybookJson: JSON.stringify(playbook),
       originalityAuditJson: tlOriginality ? JSON.stringify(tlOriginality) : null,

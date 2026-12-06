@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import type { CinemaColorGrade, EdlDocument, WordTimestamp } from '@clip/shared';
+import type { AudioMixQa, CinemaColorGrade, EdlDocument, WordTimestamp } from '@clip/shared';
 import { env } from '../../config/env.js';
 import { resolveSafeStoragePath } from '../../config/storage.js';
 import { computeEdlSegmentTimeline, writeAssAndSrtFiles } from './ass-subtitle.builder.js';
+import { measureAudioMixQa } from './audio-qa-meter.service.js';
 import { probeMediaAsset } from './media-probe.service.js';
 import { appendSfxMixToFilterGraph, buildSmartSfxCues } from './sfx-engine.service.js';
 
@@ -25,6 +26,7 @@ export interface RenderEdlResult {
   renderDurationMs: number;
   clampedEdl: EdlDocument;
   appliedSfxCueCount: number;
+  audioMixQa: AudioMixQa;
 }
 
 function runProcess(bin: string, args: string[], cwd: string, timeoutMs = 240000): Promise<string> {
@@ -438,7 +440,10 @@ export async function renderEdlToMp4(params: {
   );
 
   const outputVideoRelPath = `${relDir}/video.mp4`;
-  const verified = await probeMediaAsset(outputVideoRelPath, 'raw_video');
+  const [verified, audioMixQa] = await Promise.all([
+    probeMediaAsset(outputVideoRelPath, 'raw_video'),
+    measureAudioMixQa(outputVideoRelPath, { expectMuted: userExplicitlyMuted })
+  ]);
 
   return {
     outputVideoRelPath,
@@ -448,6 +453,7 @@ export async function renderEdlToMp4(params: {
     actualDurationSec: verified.durationSec ?? runningDuration,
     renderDurationMs: Date.now() - started,
     clampedEdl,
-    appliedSfxCueCount: sfxMix.appliedCueCount
+    appliedSfxCueCount: sfxMix.appliedCueCount,
+    audioMixQa
   };
 }
