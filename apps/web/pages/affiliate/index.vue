@@ -5,17 +5,22 @@ import type {
   AffiliateCategory,
   AffiliateMarketplace,
   AffiliateProductAsset,
-  AffiliateProductBrief
+  AffiliateProductBrief,
+  AutofillAffiliateFieldKey,
+  AutofillAffiliateProductResult
 } from '@clip/shared';
 import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
+  ClipboardPaste,
   Cpu,
+  Eye,
   Film,
   Image as ImageIcon,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   ShieldAlert,
@@ -106,6 +111,64 @@ const newPromoPriceIdr = ref<string>('');
 const newCommissionPct = ref<string>('10');
 const newProductUrl = ref('');
 const newDescription = ref('');
+
+// Smart Paste & Pre-Sanitizer Auto-Fill State
+const smartPasteRaw = ref('');
+const autofillBusy = ref<'idle' | 'local' | 'ai'>('idle');
+const autofillResult = ref<AutofillAffiliateProductResult | null>(null);
+const autofillError = ref('');
+const showSanitizedPreview = ref(false);
+
+function isFieldMissing(key: AutofillAffiliateFieldKey): boolean {
+  return Boolean(autofillResult.value?.missingFields.some((m) => m.field === key));
+}
+
+function isFieldAutoFilled(key: AutofillAffiliateFieldKey): boolean {
+  return Boolean(autofillResult.value?.filledFields.includes(key));
+}
+
+function clearSmartPaste() {
+  smartPasteRaw.value = '';
+  autofillResult.value = null;
+  autofillError.value = '';
+  showSanitizedPreview.value = false;
+}
+
+async function handleSmartAutofill(useAi: boolean) {
+  if (smartPasteRaw.value.trim().length < 10) {
+    autofillError.value = 'Tempel teks katalog atau kode HTML DevTools produk terlebih dahulu (minimal 10 karakter).';
+    return;
+  }
+  autofillBusy.value = useAi ? 'ai' : 'local';
+  autofillError.value = '';
+  try {
+    const res = await apiRequest<AutofillAffiliateProductResult>('/api/affiliate/products/autofill-extract', {
+      method: 'POST',
+      body: JSON.stringify({
+        rawInput: smartPasteRaw.value,
+        useAi,
+        preferredMarketplace: newMarketplace.value
+      })
+    });
+    if (res.data) {
+      autofillResult.value = res.data;
+      const f = res.data.fields;
+      if (f.title) newTitle.value = f.title;
+      newBrand.value = f.brandName;
+      newMarketplace.value = f.marketplace;
+      newCategory.value = f.category;
+      newPriceIdr.value = f.priceIdr !== null ? String(f.priceIdr) : '';
+      newPromoPriceIdr.value = f.promoPriceIdr !== null ? String(f.promoPriceIdr) : '';
+      newCommissionPct.value = f.commissionPct !== null ? String(f.commissionPct) : '';
+      newProductUrl.value = f.productUrl;
+      if (f.rawDescription) newDescription.value = f.rawDescription;
+    }
+  } catch (err) {
+    autofillError.value = err instanceof Error ? err.message : 'Gagal mengekstrak teks katalog produk.';
+  } finally {
+    autofillBusy.value = 'idle';
+  }
+}
 
 // Edit Selected Product State
 const editTitle = ref('');
@@ -226,6 +289,7 @@ async function handleCreateProduct() {
     newCommissionPct.value = '10';
     newProductUrl.value = '';
     newDescription.value = '';
+    clearSmartPaste();
     showCreateForm.value = false;
     if (res.data?.id) {
       selectedId.value = res.data.id;
@@ -414,9 +478,156 @@ onMounted(async () => {
       >
         <h2 class="studio-heading text-lg font-bold">Simpan Produk Affiliate Baru</h2>
 
+        <!-- Kotak Smart Paste & Pre-Sanitizer Auto-Fill (Teks Blok / DevTools HTML) -->
+        <div
+          class="p-4 rounded space-y-3 text-xs"
+          style="background: var(--bg-elevated); border: 1.5px dashed var(--accent-bg);"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-0.5">
+              <p class="font-bold text-sm inline-flex items-center gap-1.5">
+                <ClipboardPaste class="w-4 h-4" style="color: var(--accent-bg);" />
+                <span>Smart Paste &amp; Auto-Fill Katalog (Teks Blok Halaman / HTML DevTools)</span>
+              </p>
+              <p class="studio-muted">
+                Tempel salinan <strong>Ctrl+A halaman produk</strong> atau <strong>Copy OuterHTML dari DevTools</strong>. Sistem membersihkan tag <code>&lt;svg&gt;/&lt;style&gt;/&lt;script&gt;</code> &amp; tombol toko secara lokal terlebih dahulu agar hemat token hingga 98%, mengisi form otomatis untuk Anda review, dan menandai kolom yang masih kurang.
+              </p>
+            </div>
+            <button
+              v-if="smartPasteRaw || autofillResult"
+              type="button"
+              class="studio-btn-secondary !min-h-[32px] !px-2.5 text-[11px] shrink-0"
+              @click="clearSmartPaste"
+            >
+              <RotateCcw class="w-3 h-3" />
+              <span>Bersihkan</span>
+            </button>
+          </div>
+
+          <textarea
+            id="aff-smart-paste"
+            v-model="smartPasteRaw"
+            rows="4"
+            placeholder="Tempel di sini: blok semua teks halaman TikTok Shop / Shopee / Tokopedia sampai bawah, atau Copy OuterHTML dari DevTools..."
+            class="studio-input text-xs font-mono !min-h-[92px]"
+          />
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="studio-btn-secondary !min-h-[38px] text-xs"
+              :disabled="autofillBusy !== 'idle'"
+              @click="handleSmartAutofill(false)"
+            >
+              <Cpu class="w-3.5 h-3.5" style="color: var(--accent-bg);" />
+              <span>{{ autofillBusy === 'local' ? 'Menyaring Lokal...' : 'Auto-Fill Cepat ($0 Lokal)' }}</span>
+            </button>
+            <button
+              type="button"
+              class="studio-btn-primary !min-h-[38px] text-xs"
+              :disabled="autofillBusy !== 'idle'"
+              @click="handleSmartAutofill(true)"
+            >
+              <Sparkles class="w-3.5 h-3.5" />
+              <span>{{ autofillBusy === 'ai' ? 'Merapikan via AI...' : 'Rapikan & Auto-Fill via AI BYOK (Hemat Token)' }}</span>
+            </button>
+            <button
+              v-if="autofillResult"
+              type="button"
+              class="studio-btn-secondary !min-h-[38px] text-xs"
+              @click="showSanitizedPreview = !showSanitizedPreview"
+            >
+              <Eye class="w-3.5 h-3.5" />
+              <span>{{ showSanitizedPreview ? 'Tutup Teks Sanitasi' : 'Intip Teks Hasil Sanitasi' }}</span>
+            </button>
+          </div>
+
+          <div v-if="autofillError" class="p-2.5 rounded studio-badge-err font-medium" role="alert">
+            {{ autofillError }}
+          </div>
+
+          <!-- Panel Telemetri Hemat Token & Insight Review Kelengkapan -->
+          <div v-if="autofillResult" class="space-y-2.5 pt-2" style="border-top: 1px solid var(--border-color);">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+              <span class="px-2 py-0.5 rounded font-bold studio-badge-ok">
+                {{ autofillResult.extractionMode === 'ai_byok' ? 'Mode: AI BYOK Hemat Token' : 'Mode: Lokal Deterministik ($0)' }}
+              </span>
+              <span class="px-2 py-0.5 rounded font-bold" style="background: var(--bg-surface); border: 1px solid var(--border-color);">
+                Sanitasi: {{ autofillResult.sanitizationStats.rawChars.toLocaleString('id-ID') }} -&gt; {{ autofillResult.sanitizationStats.sanitizedChars.toLocaleString('id-ID') }} kar (Hemat {{ autofillResult.sanitizationStats.reductionPct }}% / ~{{ autofillResult.sanitizationStats.estimatedTokensSaved.toLocaleString('id-ID') }} token)
+              </span>
+              <span v-if="autofillResult.sanitizationStats.jsonLdRescued" class="px-2 py-0.5 rounded font-bold studio-badge-ok">
+                JSON-LD Diselamatkan
+              </span>
+              <span class="px-2 py-0.5 rounded font-bold" style="background: var(--accent-soft-bg); color: var(--accent-soft-fg);">
+                Terisi: {{ autofillResult.filledFields.length }}/9 kolom
+              </span>
+            </div>
+
+            <div v-if="autofillResult.aiFallbackNote" class="p-2 rounded studio-badge-warn text-[11px] font-medium">
+              {{ autofillResult.aiFallbackNote }}
+            </div>
+
+            <!-- Insight Kolom Kurang & Peringatan Harga / Overclaim -->
+            <div v-if="autofillResult.missingFields.length > 0" class="p-2.5 rounded studio-badge-warn space-y-1">
+              <p class="font-bold inline-flex items-center gap-1">
+                <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+                <span>Kolom Belum Ditemukan di Teks ({{ autofillResult.missingFields.length }}) - Mohon Cek/Lengkapi Sebelum Simpan:</span>
+              </p>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                <li v-for="mf in autofillResult.missingFields" :key="mf.field">
+                  <strong>{{ mf.label }}:</strong> {{ mf.reason }}
+                </li>
+              </ul>
+            </div>
+
+            <div
+              v-for="(ins, idx) in autofillResult.insights.filter((i) => i.severity !== 'missing')"
+              :key="idx"
+              class="p-2 rounded text-[11px] font-medium"
+              :class="ins.severity === 'warn' ? 'studio-badge-err' : 'studio-badge-ok'"
+            >
+              {{ ins.message }}
+            </div>
+
+            <!-- Opsi A: URL Gambar Referensi Terdeteksi dari HTML DevTools -->
+            <div
+              v-if="autofillResult.referenceImageUrls.length > 0"
+              class="p-2.5 rounded space-y-1 text-[11px]"
+              style="background: var(--bg-surface); border: 1px solid var(--border-color);"
+            >
+              <p class="font-bold">URL Foto Referensi Terdeteksi dari HTML DevTools ({{ autofillResult.referenceImageUrls.length }}):</p>
+              <p class="studio-muted">Buka/simpan manual jika perlu lalu unggah lokal di panel Lampiran setelah produk tersimpan.</p>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <a
+                  v-for="(imgUrl, i) in autofillResult.referenceImageUrls"
+                  :key="imgUrl"
+                  :href="imgUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-2 py-0.5 rounded font-mono underline"
+                  style="background: var(--bg-elevated);"
+                >
+                  Foto #{{ i + 1 }}
+                </a>
+              </div>
+            </div>
+
+            <!-- Intip Teks Hasil Sanitasi -->
+            <pre
+              v-if="showSanitizedPreview"
+              class="p-2.5 rounded text-[11px] font-mono whitespace-pre-wrap max-h-48 overflow-y-auto"
+              style="background: var(--bg-surface); border: 1px solid var(--border-color);"
+            >{{ autofillResult.sanitizedPreviewText }}</pre>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
           <div class="md:col-span-2 space-y-1">
-            <label for="aff-new-title" class="block font-semibold">Nama Produk</label>
+            <label for="aff-new-title" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Nama Produk</span>
+              <span v-if="isFieldMissing('title')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Perlu Cek</span>
+              <span v-else-if="isFieldAutoFilled('title')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
             <input
               id="aff-new-title"
               v-model="newTitle"
@@ -425,52 +636,108 @@ onMounted(async () => {
               minlength="2"
               placeholder="Contoh: Serum Niacinamide 5% Brightening 30ml"
               class="studio-input text-xs"
+              :style="isFieldMissing('title') ? { borderColor: 'var(--status-warn-fg)' } : {}"
             />
           </div>
           <div class="space-y-1">
-            <label for="aff-new-brand" class="block font-semibold">Brand / Toko</label>
+            <label for="aff-new-brand" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Brand / Toko</span>
+              <span v-if="isFieldMissing('brandName')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Belum Ada</span>
+              <span v-else-if="isFieldAutoFilled('brandName')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
             <input
               id="aff-new-brand"
               v-model="newBrand"
               type="text"
               placeholder="Contoh: GlowLab Official"
               class="studio-input text-xs"
+              :style="isFieldMissing('brandName') ? { borderColor: 'var(--status-warn-fg)' } : {}"
             />
           </div>
           <div class="space-y-1">
-            <label for="aff-new-market" class="block font-semibold">Target Marketplace</label>
+            <label for="aff-new-market" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Target Marketplace</span>
+              <span v-if="isFieldMissing('marketplace')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Cek</span>
+              <span v-else-if="isFieldAutoFilled('marketplace')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
             <select id="aff-new-market" v-model="newMarketplace" class="studio-input text-xs py-1">
               <option v-for="(lbl, key) in MARKETPLACE_LABELS" :key="key" :value="key">{{ lbl }}</option>
             </select>
           </div>
 
           <div class="space-y-1">
-            <label for="aff-new-cat" class="block font-semibold">Kategori Produk</label>
+            <label for="aff-new-cat" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Kategori Produk</span>
+              <span v-if="isFieldMissing('category')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Cek</span>
+              <span v-else-if="isFieldAutoFilled('category')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
             <select id="aff-new-cat" v-model="newCategory" class="studio-input text-xs py-1">
               <option v-for="(lbl, key) in CATEGORY_LABELS" :key="key" :value="key">{{ lbl }}</option>
             </select>
           </div>
           <div class="space-y-1">
-            <label for="aff-new-price" class="block font-semibold">Harga Normal (Rp)</label>
-            <input id="aff-new-price" v-model="newPriceIdr" type="text" inputmode="numeric" placeholder="89000" class="studio-input text-xs font-mono" />
+            <label for="aff-new-price" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Harga Normal (Rp)</span>
+              <span v-if="isFieldMissing('priceIdr')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Belum Ada</span>
+              <span v-else-if="isFieldAutoFilled('priceIdr')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
+            <input
+              id="aff-new-price"
+              v-model="newPriceIdr"
+              type="text"
+              inputmode="numeric"
+              placeholder="89000"
+              class="studio-input text-xs font-mono"
+              :style="isFieldMissing('priceIdr') ? { borderColor: 'var(--status-warn-fg)' } : {}"
+            />
           </div>
           <div class="space-y-1">
-            <label for="aff-new-promo" class="block font-semibold">Harga Promo (Rp, Opsional)</label>
+            <label for="aff-new-promo" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Harga Promo (Rp, Opsional)</span>
+              <span v-if="isFieldAutoFilled('promoPriceIdr')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
             <input id="aff-new-promo" v-model="newPromoPriceIdr" type="text" inputmode="numeric" placeholder="69000" class="studio-input text-xs font-mono" />
           </div>
           <div class="space-y-1">
-            <label for="aff-new-comm" class="block font-semibold">Komisi Affiliate (%)</label>
-            <input id="aff-new-comm" v-model="newCommissionPct" type="text" inputmode="decimal" placeholder="12" class="studio-input text-xs font-mono" />
+            <label for="aff-new-comm" class="flex items-center justify-between gap-1 font-semibold">
+              <span>Komisi Affiliate (%)</span>
+              <span v-if="isFieldMissing('commissionPct')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Isi Manual</span>
+              <span v-else-if="isFieldAutoFilled('commissionPct')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+            </label>
+            <input
+              id="aff-new-comm"
+              v-model="newCommissionPct"
+              type="text"
+              inputmode="decimal"
+              placeholder="12"
+              class="studio-input text-xs font-mono"
+              :style="isFieldMissing('commissionPct') ? { borderColor: 'var(--status-warn-fg)' } : {}"
+            />
           </div>
         </div>
 
         <div class="space-y-1 text-xs">
-          <label for="aff-new-url" class="block font-semibold">Link Produk Marketplace (Opsional, untuk Referensi Sendiri)</label>
-          <input id="aff-new-url" v-model="newProductUrl" type="text" placeholder="https://shop.tiktok.com/... atau https://shopee.co.id/..." class="studio-input text-xs" />
+          <label for="aff-new-url" class="flex items-center justify-between gap-1 font-semibold">
+            <span>Link Produk Marketplace (Opsional, untuk Referensi Sendiri)</span>
+            <span v-if="isFieldMissing('productUrl')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Opsional Kosong</span>
+            <span v-else-if="isFieldAutoFilled('productUrl')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+          </label>
+          <input
+            id="aff-new-url"
+            v-model="newProductUrl"
+            type="text"
+            placeholder="https://shop.tiktok.com/... atau https://shopee.co.id/..."
+            class="studio-input text-xs"
+            :style="isFieldMissing('productUrl') ? { borderColor: 'var(--status-warn-fg)' } : {}"
+          />
         </div>
 
         <div class="space-y-1 text-xs">
-          <label for="aff-new-desc" class="block font-semibold">Deskripsi &amp; Informasi Produk (Tempel dari Halaman Toko)</label>
+          <label for="aff-new-desc" class="flex items-center justify-between gap-1 font-semibold">
+            <span>Deskripsi &amp; Informasi Produk (Tempel dari Halaman Toko)</span>
+            <span v-if="isFieldMissing('rawDescription')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-warn">Perlu Cek</span>
+            <span v-else-if="isFieldAutoFilled('rawDescription')" class="px-1.5 py-0.5 rounded text-[10px] studio-badge-ok">Terisi</span>
+          </label>
           <textarea
             id="aff-new-desc"
             v-model="newDescription"
@@ -479,6 +746,7 @@ onMounted(async () => {
             rows="4"
             placeholder="Tempel manfaat utama, bahan/spesifikasi, ukuran, cara pakai, dan promo. Sistem otomatis mengekstrak USP + memeriksa klaim overclaim ($0 lokal)."
             class="studio-input text-xs !min-h-[110px]"
+            :style="isFieldMissing('rawDescription') ? { borderColor: 'var(--status-warn-fg)' } : {}"
           />
         </div>
 

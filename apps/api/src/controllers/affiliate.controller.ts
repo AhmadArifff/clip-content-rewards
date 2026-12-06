@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import type { NextFunction, Request, Response } from 'express';
 import {
   AffiliateAssetRoleSchema,
+  AutofillAffiliateProductInputSchema,
   CreateAffiliateProductInputSchema,
   CreateAffiliateVideoProjectInputSchema,
   CreateUgcTalentInputSchema,
@@ -13,6 +14,7 @@ import {
   UpdateUgcTalentInputSchema
 } from '@clip/shared';
 import { z } from 'zod';
+import { affiliateAutofillService } from '../services/affiliate-autofill-sanitizer.service.js';
 import { affiliateStudioService } from '../services/affiliate-studio.service.js';
 import { affiliateVaultService } from '../services/affiliate-vault.service.js';
 import { sendServiceResult } from '../utils/http.js';
@@ -77,6 +79,16 @@ export const affiliateController = {
       const parsed = CreateAffiliateProductInputSchema.parse(req.body ?? {});
       const result = await affiliateVaultService.createProduct(req.user!.sub, parsed);
       sendServiceResult(res, result, 201);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async autofillProduct(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = AutofillAffiliateProductInputSchema.parse(req.body ?? {});
+      const result = await affiliateAutofillService.extractAutofillFromRawCatalog(req.user!.sub, parsed);
+      sendServiceResult(res, result, 200);
     } catch (err) {
       next(err);
     }

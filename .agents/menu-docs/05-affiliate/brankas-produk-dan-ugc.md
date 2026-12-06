@@ -120,7 +120,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Database & Storage** | `apps/api/prisma/schema.prisma`, `apps/api/src/config/storage.ts` | Model aditif `AffiliateProduct` & `UgcTalentProfile`, subdirektori `storage/affiliate/products` & `storage/affiliate/ugc` |
 | **Shared Contracts** | `packages/shared/src/index.ts` | Skema Zod Produk, Lampiran, Overclaim Audit, 7-Day Hook Angles, & Talent UGC (`posewear` framing/lighting presets) |
-| **Parser & Guard Service** | `apps/api/src/services/affiliate-product-parser.service.ts` | `auditAffiliateOverclaims()`, `computeProductFinancials()`, `parseAffiliateProductDeterministic()`, & `parseAffiliateProductBrief()` (opt-in AI) |
+| **Parser & Guard Service** | `apps/api/src/services/affiliate-product-parser.service.ts`, `apps/api/src/services/affiliate-autofill-sanitizer.service.ts` | `auditAffiliateOverclaims()`, `computeProductFinancials()`, `parseAffiliateProductDeterministic()`, `parseAffiliateProductBrief()`, serta **Smart Paste Pre-Sanitizer & Auto-Fill** (penyelamat JSON-LD/OG, pembuang `<svg>/<style>/<script>/base64`/footer, filter harga jebakan & rentang varian, konversi komisi Rp -> `%`) |
 | **Vault Service** | `apps/api/src/services/affiliate-vault.service.ts` | CRUD Produk + Lampiran (FFprobe, batas 20 aset, cleanup folder), CRUD Talent UGC + Consent Guard + batas 8 klip |
 | **Controller & Routes** | `apps/api/src/controllers/affiliate.controller.ts`, `apps/api/src/routes/affiliate.routes.ts`, `apps/api/src/app.ts` | Auth-guarded `/api/affiliate/*`, upload disk-backed `multer` (hemat RAM 8 GB), streaming preview HTTP `206 Range` |
 | **Frontend UI** | `apps/web/pages/affiliate/index.vue`, `apps/web/pages/affiliate/ugc.vue`, `apps/web/components/layout/StudioShell.vue` | Brankas Produk Affiliate, Brankas Talent UGC, dan navigasi sidebar Affiliate terpisah |
@@ -133,6 +133,7 @@ flowchart TD
 | :--- | :---: | :--- | :--- |
 | `GET /api/affiliate/products` | Wajib Cookie | `?marketplace&category&status&search` | `200 OK` daftar produk + `parsedBrief` + `assets[]` |
 | `POST /api/affiliate/products` | Wajib Cookie | `CreateAffiliateProductInput` | `201 Created` (otomatis parse `$0`) / `422` bila `promoPriceIdr > priceIdr` |
+| `POST /api/affiliate/products/autofill-extract` | Wajib Cookie | `{ rawInput (<= 500KB), useAi?, preferredMarketplace? }` | `200 OK` form auto-fill + `sanitizationStats` + `missingFields[]` + `insights[]` + `referenceImageUrls[]` (0 tulis DB) |
 | `PATCH /api/affiliate/products/:id` | Wajib Cookie | `UpdateAffiliateProductInput` | `200 OK` (auto re-parse `$0`) |
 | `POST /api/affiliate/products/:id/parse` | Wajib Cookie | `{ useAi: boolean }` | `200 OK` `{ product, note }` |
 | `POST /api/affiliate/products/:id/assets` | Wajib Cookie | `multipart/form-data` (`file`, `role`) | `201 Created` / `400 INVALID_MEDIA_FILE` |
@@ -225,6 +226,7 @@ Modul `M26C` menggunakan variabel standar studio lokal tanpa tambahan kredensial
 ## 11. Observabilitas & Uji Otomatis
 
 - **Suite Integrasi `M26C`**: `apps/api/src/__tests__/m26c.affiliate-product-and-ugc-vault.test.ts` (3 blok uji lengkap dengan FFmpeg/FFprobe nyata, HTTP 206, Consent Guard 400, Overclaim Guard, & verifikasi pembersihan direktori fisik).
+- **Suite Integrasi `M26F` (Smart Paste Auto-Fill)**: `apps/api/src/__tests__/m26f.affiliate-smart-autofill.test.ts` (4 blok uji: auth 401 & validasi 422, sanitasi HTML DevTools > 85% hemat token + JSON-LD rescue + 0 tulis DB, block-copy TikTok Shop filter harga jebakan/footer + konversi Komisi Rp -> `%`, serta deteksi rentang multi-varian, pre-check overclaim, & fallback AI aman).
 
 ---
 
@@ -233,3 +235,4 @@ Modul `M26C` menggunakan variabel standar studio lokal tanpa tambahan kredensial
 | Tanggal | Versi | Ringkasan Perubahan |
 | :--- | :---: | :--- |
 | `2026-12-06` | `v2.12.0-M26C` | Rilis awal Pilar `M26C`: Model Prisma aditif `AffiliateProduct` & `UgcTalentProfile`, Parser Produk `$0` + Opt-In AI, Anti-Overclaim & Anti-Cross-Marketplace Guard, Brankas Lampiran Produk (FFprobe + HTTP `206`), Brankas Talent UGC + Consent Hard-Guard, dan halaman `/affiliate` serta `/affiliate/ugc` pada 3 tema. |
+| `2026-12-06` | `v2.14.1-M26F` | Tambah fitur **Smart Paste & Pre-Sanitizer Auto-Fill** di form *Simpan Produk Affiliate Baru* (`/affiliate`, endpoint `POST /api/affiliate/products/autofill-extract`): penyelamat JSON-LD/OG, pembuang kode HTML/SVG/CSS/base64/footer lokal (hemat hingga 98% token AI), 2 mode (`$0 Lokal` vs `AI BYOK`), filter harga jebakan & rentang varian, konversi Komisi Rp -> `%`, panel Insight kolom kurang + highlight kuning sebelum simpan, & referensi URL foto DevTools. |

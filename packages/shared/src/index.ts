@@ -2109,6 +2109,77 @@ export const SpawnNextSprintFromAuditInputSchema = z.object({
 });
 export type SpawnNextSprintFromAuditInput = z.infer<typeof SpawnNextSprintFromAuditInputSchema>;
 
+// =========================================================================
+// M26F: Smart Paste & Pre-Sanitizer Auto-Fill Produk Affiliate
+// =========================================================================
+export const AutofillAffiliateFieldKeySchema = z.enum([
+  'title',
+  'brandName',
+  'marketplace',
+  'category',
+  'priceIdr',
+  'promoPriceIdr',
+  'commissionPct',
+  'productUrl',
+  'rawDescription'
+]);
+export type AutofillAffiliateFieldKey = z.infer<typeof AutofillAffiliateFieldKeySchema>;
+
+export const AutofillAffiliateProductInputSchema = z.object({
+  rawInput: z.string().trim().min(10, 'Tempel minimal 10 karakter teks atau kode HTML halaman produk.').max(520_000, 'Teks terlalu besar (maks 500 KB). Salin bagian area utama produk saja.'),
+  useAi: z.boolean().optional().default(false),
+  preferredMarketplace: AffiliateMarketplaceSchema.optional()
+});
+export type AutofillAffiliateProductInput = z.infer<typeof AutofillAffiliateProductInputSchema>;
+
+export const AutofillAffiliateInsightSchema = z.object({
+  field: z.union([AutofillAffiliateFieldKeySchema, z.literal('general')]),
+  severity: z.enum(['info', 'warn', 'missing']),
+  message: z.string().min(4).max(320)
+});
+export type AutofillAffiliateInsight = z.infer<typeof AutofillAffiliateInsightSchema>;
+
+export const AutofillAffiliateProductResultSchema = z.object({
+  extractionMode: z.enum(['local_deterministic', 'ai_byok']),
+  aiFallbackNote: z.string().nullable(),
+  sanitizationStats: z.object({
+    rawChars: z.number().int().min(0),
+    sanitizedChars: z.number().int().min(0),
+    reductionPct: z.number().min(0).max(100),
+    detectedInputKind: z.enum(['devtools_html', 'plain_text', 'mixed_html_text']),
+    jsonLdRescued: z.boolean(),
+    estimatedTokensSaved: z.number().int().min(0)
+  }),
+  fields: z.object({
+    title: z.string().max(180),
+    brandName: z.string().max(120),
+    marketplace: AffiliateMarketplaceSchema,
+    category: AffiliateCategorySchema,
+    priceIdr: z.number().int().min(0).nullable(),
+    promoPriceIdr: z.number().int().min(0).nullable(),
+    commissionPct: z.number().min(0).max(95).nullable(),
+    productUrl: z.string().max(500),
+    rawDescription: z.string().max(12000)
+  }),
+  filledFields: z.array(AutofillAffiliateFieldKeySchema),
+  missingFields: z.array(
+    z.object({
+      field: AutofillAffiliateFieldKeySchema,
+      label: z.string().min(2).max(80),
+      reason: z.string().min(4).max(260)
+    })
+  ),
+  insights: z.array(AutofillAffiliateInsightSchema),
+  referenceImageUrls: z.array(z.string().max(600)).max(6),
+  overclaimPreview: z.object({
+    riskLevel: z.enum(['safe', 'warning', 'high_risk']),
+    safeSummary: z.string().max(320),
+    flagCount: z.number().int().min(0)
+  }),
+  sanitizedPreviewText: z.string().max(4000)
+});
+export type AutofillAffiliateProductResult = z.infer<typeof AutofillAffiliateProductResultSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

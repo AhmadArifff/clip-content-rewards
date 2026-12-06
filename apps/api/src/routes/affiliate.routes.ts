@@ -30,6 +30,7 @@ affiliateRouter.use(requireAuth);
 // Brankas Produk Affiliate
 affiliateRouter.get('/products', affiliateController.listProducts);
 affiliateRouter.post('/products', affiliateController.createProduct);
+affiliateRouter.post('/products/autofill-extract', affiliateController.autofillProduct);
 affiliateRouter.get('/products/:id', affiliateController.getProduct);
 affiliateRouter.patch('/products/:id', affiliateController.updateProduct);
 affiliateRouter.delete('/products/:id', affiliateController.deleteProduct);
