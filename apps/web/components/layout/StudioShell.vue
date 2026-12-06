@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   BookOpen,
   ShoppingBag,
+  UserCheck,
   HelpCircle,
   Compass,
   LifeBuoy,
@@ -63,7 +64,7 @@ const activeWorkspaceBrand = computed(() =>
 function isNavItemActive(to: string): boolean {
   const basePath = to.split('?')[0];
   if (basePath === '/affiliate') {
-    return route.path === '/affiliate' || route.path.startsWith('/affiliate/');
+    return route.path === '/affiliate';
   }
   return route.path === basePath || route.path.startsWith(`${basePath}/`);
 }
@@ -83,6 +84,7 @@ const navItems = computed(() => {
   if (workspaceStore.current === 'affiliate') {
     return [
       { to: '/affiliate', label: copy.value.navAffiliateHub, icon: ShoppingBag, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-hub' },
+      { to: '/affiliate/ugc', label: copy.value.navAffiliateUgc, icon: UserCheck, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-ugc' },
       { to: '/calendar?workspace=affiliate', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
       {
         to: '/maintenance',

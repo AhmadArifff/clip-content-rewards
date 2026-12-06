@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M26B_DONE_AWAITING_USER_APPROVAL",
-  "current_sprint": "M26B Google-Calendar-Style Interactive Drag & Drop Posting Timeline (/calendar) with Deadline Guard, Anti-Collision <2h, H+1/3/7 Evaluation Pins, Undo 5s, Mobile Quick-Move & .ics Export",
-  "active_goal": "M26B selesai diimplementasikan, diuji, dan diaudit secara mandiri. Menunggu review & persetujuan eksplisit user sebelum commit/push GitHub dan sebelum memulai Review Task 8 Pilar M26C (Affiliate Product Vault, Anti-Overclaim Parser & UGC Talent Vault).",
+  "status": "M26C_DONE_AWAITING_USER_APPROVAL",
+  "current_sprint": "M26C Affiliate Product Vault (/affiliate), Anti-Overclaim & Cross-Marketplace Parser ($0 + Opt-In AI), & UGC Talent Vault (/affiliate/ugc)",
+  "active_goal": "M26C selesai diimplementasikan, diuji, dan diaudit secara mandiri. Menunggu review & persetujuan eksplisit user sebelum commit/push GitHub dan sebelum memulai Review Task 8 Pilar M26D (Affiliate Video Generator 3-Tier & Safe-Zone Keranjang Marketplace + Auto-Generate Sprint 7 Hari).",
   "last_updated": "2026-12-06",
   "completed_milestones": [
     {
@@ -238,14 +238,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Memperluas @clip/shared (formatStudioPlatformLabel, CalendarTimeBandIdSchema, CalendarEvaluationCheckpointSchema, AutoScheduleInputSchema.respectDeadline); meng-upgrade calendar.service.ts (deadlineDate & isAfterDeadline, parseSlotStartMinutes & deteksi bentrok <2 jam, autoScheduleClips respectDeadline + skippedPastDeadlineCount, evaluationCheckpoints H+1/H+3/H+7, label Instagram Reels/marketplace & kolom Tenggat Campaign di Excel 3-sheet); membangun themes.css FLIP/Spring GPU-only + prefers-reduced-motion, calendar-grid.ts (Week/Month grid, todayLocalDateKey anti-WIB, generator .ics RFC 5545), CalendarQuickMoveModal.vue, CalendarDeadlineGuardModal.vue, dan halaman /calendar 3 mode + Dock Siap Upload + Optimistic Undo 5s; Registry v2.11.0-M26B; Menu Doc #12 V3; serta uji m26b & regresi m14."
+    },
+    {
+      "id": "M26C_AFFILIATE_PRODUCT_AND_UGC_VAULT",
+      "title": "V2.12 (M26 Pilar C): Brankas Produk Affiliate, Parser Anti-Overclaim ($0 + Opt-In AI) & Brankas Talent UGC Wajah/Tubuh/Klip/Suara",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Menambahkan 2 model Prisma aditif (AffiliateProduct, UgcTalentProfile) + subdirektori storage/affiliate/products & storage/affiliate/ugc; menambahkan skema Zod M26C (@clip/shared); membangun affiliate-product-parser.service.ts (parser $0 + opt-in AI BYOK, Anti-Overclaim BPOM/medis/absolut & Anti-Cross-Marketplace Guard, kalkulator komisi transparan, 7 sudut hook harian) dan affiliate-vault.service.ts (CRUD Produk & lampiran FFprobe maks 20 aset, CRUD Talent UGC + Hard-Guard consentConfirmed 400 + klip Tier 1 maks 8, pembersihan folder otomatis); menambahkan affiliate.controller/routes.ts (disk-backed multer hemat RAM 8GB + HTTP 206 Range); meng-upgrade /affiliate menjadi Brankas Produk aktif, membangun /affiliate/ugc, memperbarui StudioShell.vue + Registry v2.12.0-M26C + Menu Doc #20 V3, dan uji real-FFmpeg m26c."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M26B: Halaman /calendar di-upgrade menjadi Google Calendar Interaktif (Mingguan 7 Hari x Pagi/Siang/Malam, Bulanan, Dock Siap Upload Semua/Final, & Tabel Matriks)",
-    "M26B: Drag & Drop beranimasi FLIP/Spring GPU-only (prefers-reduced-motion) + Optimistic UI + Toast Undo 5 detik + Auto-Rollback bila PATCH gagal",
-    "M26B: Pita merah & Modal Guard Tenggat Campaign + Auto-Schedule Before Deadline (respectDeadline: true) + Deteksi Bentrok Jam < 2 jam + Pin Evaluasi H+1/H+3/H+7",
-    "M26B: Modal Pindah Cepat mobile 390px, perbaikan bug todayLocalDateKey() WIB, label Instagram Reels & marketplace di UI + Excel, ekspor Google Calendar .ics lokal, & Menu Doc #12 V3"
+    "M26C: 2 model Prisma aditif (affiliate_products & ugc_talent_profiles) + folder lokal storage/affiliate/products & storage/affiliate/ugc tanpa mengubah data Clipper",
+    "M26C: Parser Informasi Produk $0 (plus tombol opt-in Perdalam AI BYOK) + Anti-Overclaim BPOM/Medis & Anti-Cross-Marketplace Guard + Kalkulator Komisi Transparan + 7 Sudut Konten Harian",
+    "M26C: Brankas Produk Affiliate aktif di /affiliate (upload foto/video FFprobe + HTTP 206 preview) & Brankas Talent UGC di /affiliate/ugc (foto wajah/tubuh, klip reaksi Tier 1, sampel suara + Consent Hard-Guard 400)",
+    "M26C: Sidebar Affiliate ditambah menu Talent UGC, Registry v2.12.0-M26C, Menu Doc #20 V3, dan 3 blok uji integrasi real-FFmpeg m26c"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -260,7 +267,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu review & persetujuan user atas implementasi M26B (preview langsung di http://localhost:3000/calendar) sebelum git commit/push ke main & dev",
-    "Setelah M26B disetujui & ter-push, susun Review Task 8 Pilar untuk M26C (Affiliate Product Vault, Anti-Overclaim Info Parser & UGC Talent Vault)"
+    "Menunggu review & persetujuan user atas implementasi M26C (preview langsung di http://localhost:3000/affiliate dan /affiliate/ugc) sebelum git commit/push ke main & dev",
+    "Setelah M26C disetujui & ter-push, susun Review Task 8 Pilar untuk M26D (Generator Video Afiliasi 3-Tier + Safe-Zone Keranjang Marketplace + Auto-Generate Sprint 7 Hari ke Kalender)"
   ]
 }

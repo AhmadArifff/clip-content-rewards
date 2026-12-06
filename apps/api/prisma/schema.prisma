@@ -22,8 +22,10 @@ model User {
   pacingProfiles  ReferencePacingProfile[]
   brandKits       BrandAssetKit[]
   cleanupLogs     StorageCleanupLog[]
-  featureInsights SystemFeatureInsight[]
-  musicProjects   MusicStudioProject[]
+  featureInsights   SystemFeatureInsight[]
+  musicProjects     MusicStudioProject[]
+  affiliateProducts AffiliateProduct[]
+  ugcTalents        UgcTalentProfile[]
 
   @@map("users")
 }
@@ -469,4 +471,55 @@ model MusicStudioProject {
   @@index([userId, updatedAt])
   @@index([campaignId])
   @@map("music_studio_projects")
+}
+
+model AffiliateProduct {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  title           String
+  brandName       String?  @map("brand_name")
+  marketplace     String   @default("tiktok_shop")
+  category        String   @default("general")
+  priceIdr        Int?     @map("price_idr")
+  promoPriceIdr   Int?     @map("promo_price_idr")
+  commissionPct   Float?   @map("commission_pct")
+  productUrl      String?  @map("product_url")
+  rawDescription  String   @map("raw_description")
+  parsedBriefJson String?  @map("parsed_brief_json")
+  assetsJson      String   @default("[]") @map("assets_json")
+  status          String   @default("draft")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, marketplace, status])
+  @@map("affiliate_products")
+}
+
+model UgcTalentProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @map("user_id")
+  name               String
+  personaStyle       String   @default("friendly_reviewer") @map("persona_style")
+  poseFramingPreset  String   @default("half_body_demo") @map("pose_framing_preset")
+  lightingPreset     String   @default("natural_window") @map("lighting_preset")
+  faceImagePath      String?  @map("face_image_path")
+  faceImageName      String?  @map("face_image_name")
+  bodyImagePath      String?  @map("body_image_path")
+  bodyImageName      String?  @map("body_image_name")
+  referenceClipsJson String   @default("[]") @map("reference_clips_json")
+  voiceProvider      String   @default("original_audio") @map("voice_provider")
+  voiceSamplePath    String?  @map("voice_sample_path")
+  voiceSampleName    String?  @map("voice_sample_name")
+  consentConfirmed   Boolean  @default(false) @map("consent_confirmed")
+  consentNote        String?  @map("consent_note")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@map("ugc_talent_profiles")
 }

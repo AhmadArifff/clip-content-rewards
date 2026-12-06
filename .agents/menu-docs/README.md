@@ -4,7 +4,7 @@
 
 ---
 
-## Peta Modul Terencana (M4 - M26B)
+## Peta Modul Terencana (M4 - M26C)
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -27,6 +27,7 @@
 | **17** | **03-studio** | Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer, AI/TTS Bridge & SFX | `/music-studio` | `M24A-M25B (V3)` | `Done` | [`03-studio/semantic-music-studio.md`](./03-studio/semantic-music-studio.md) |
 | **18** | **01-pengaturan** | Panduan Interaktif Dalam Aplikasi (`/guide`), Tur Per-Menu & Contextual Troubleshooter | `/guide` | `M25C (V3)` | `Done` | [`01-pengaturan/panduan-interaktif-dan-troubleshooter.md`](./01-pengaturan/panduan-interaktif-dan-troubleshooter.md) |
 | **19** | **01-pengaturan** | Company Profile Suite (`/`), Context-Aware Login, Workspace Switcher 1-Klik & Tenggat Campaign | `/` | `M26A (V3)` | `Done` | [`01-pengaturan/suite-company-profile-dan-switcher.md`](./01-pengaturan/suite-company-profile-dan-switcher.md) |
+| **20** | **05-affiliate** | Brankas Produk Affiliate (TikTok Shop/Shopee/Tokopedia), Parser Anti-Overclaim & Brankas Talent UGC | `/affiliate` | `M26C (V3)` | `Done` | [`05-affiliate/brankas-produk-dan-ugc.md`](./05-affiliate/brankas-produk-dan-ugc.md) |
 
 ---
 

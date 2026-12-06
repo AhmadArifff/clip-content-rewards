@@ -720,6 +720,34 @@ export const ROUTE_TUTORIALS: RouteTutorial[] = [
       }
     ],
     relatedTroubleIds: ['TS-API-KEY', 'TS-LOCAL-OFFLINE']
+  },
+  {
+    routePattern: '/affiliate/ugc',
+    menuTitle: 'Brankas Talent UGC (Wajah, Tubuh, Klip & Suara User)',
+    shortLabel: 'Talent UGC',
+    category: 'produksi',
+    summary: 'Simpan profil wajah, tubuh, klip talking-head/reaksi, dan suara Anda secara 100% lokal dengan konfirmasi izin kepemilikan untuk generator video afiliasi 3-Tier.',
+    openRoute: '/affiliate/ugc',
+    quickFlow: [
+      'Buat profil Talent UGC dengan mencentang konfirmasi kepemilikan atau izin resmi wajah/tubuh',
+      'Unggah foto wajah, foto tubuh, dan minimal 1 klip video reaksi (.mp4/.mov) agar Tier 1 ($0 CPU Real UGC) langsung siap',
+      'Pilih preset framing pose, pencahayaan, dan suara yang sesuai dengan gaya konten Anda'
+    ],
+    steps: [
+      {
+        id: 'ugc-1',
+        title: 'Privasi 100% Lokal + Konfirmasi Izin',
+        description: 'Seluruh foto wajah, tubuh, dan klip Anda tersimpan lokal di folder storage/affiliate/ugc/ dan tidak dikirim ke luar tanpa persetujuan.',
+        targetSelector: '[data-tour="ugc-create-btn"]'
+      },
+      {
+        id: 'ugc-2',
+        title: 'Cek Indikator Kesiapan Tier 1 / Tier 2',
+        description: 'Unggah minimal 1 klip video pendek Anda untuk mengaktifkan Tier 1 ($0 CPU Real UGC) atau foto wajah/tubuh untuk Tier 2 (2.5D).',
+        targetSelector: '[data-tour="workspace-switcher"]'
+      }
+    ],
+    relatedTroubleIds: ['TS-MEDIA-RAW', 'TS-LOCAL-OFFLINE']
   }
 ];
 

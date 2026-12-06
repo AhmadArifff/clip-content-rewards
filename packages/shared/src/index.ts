@@ -1745,6 +1745,214 @@ export const PublicSuiteOverviewSchema = z.object({
 });
 export type PublicSuiteOverview = z.infer<typeof PublicSuiteOverviewSchema>;
 
+// =========================================================================
+// M26C: Affiliate Product Vault, Anti-Overclaim Parser & UGC Talent Vault
+// =========================================================================
+export const AffiliateMarketplaceSchema = z.enum([
+  'tiktok_shop',
+  'shopee_video',
+  'tokopedia',
+  'multi_marketplace'
+]);
+export type AffiliateMarketplace = z.infer<typeof AffiliateMarketplaceSchema>;
+
+export const AffiliateCategorySchema = z.enum([
+  'skincare_beauty',
+  'fashion',
+  'gadget_tech',
+  'home_living',
+  'food_beverage',
+  'health_wellness',
+  'general'
+]);
+export type AffiliateCategory = z.infer<typeof AffiliateCategorySchema>;
+
+export const AffiliateProductStatusSchema = z.enum(['draft', 'ready', 'archived']);
+export type AffiliateProductStatus = z.infer<typeof AffiliateProductStatusSchema>;
+
+export const AffiliateAssetRoleSchema = z.enum([
+  'product_photo',
+  'product_video',
+  'packaging_shot',
+  'proof_screenshot'
+]);
+export type AffiliateAssetRole = z.infer<typeof AffiliateAssetRoleSchema>;
+
+export const AffiliateProductAssetSchema = z.object({
+  id: z.string().min(1),
+  role: AffiliateAssetRoleSchema,
+  originalFilename: z.string().min(1).max(200),
+  relativePath: z.string().min(1).max(400),
+  mimeType: z.string().min(1).max(120),
+  fileSizeBytes: z.number().int().min(0),
+  width: z.number().int().positive().nullable().optional(),
+  height: z.number().int().positive().nullable().optional(),
+  durationSec: z.number().min(0).nullable().optional(),
+  hasAudio: z.boolean().nullable().optional(),
+  uploadedAt: z.string().min(8)
+});
+export type AffiliateProductAsset = z.infer<typeof AffiliateProductAssetSchema>;
+
+export const OverclaimFlagSchema = z.object({
+  term: z.string().min(1).max(120),
+  category: z.enum(['medical_bpom', 'absolute_guarantee', 'cross_marketplace']),
+  severity: z.enum(['high', 'medium']),
+  reason: z.string().min(4).max(260),
+  safeRewrite: z.string().min(4).max(260)
+});
+export type OverclaimFlag = z.infer<typeof OverclaimFlagSchema>;
+
+export const AffiliateHookAngleSchema = z.object({
+  dayNumber: z.number().int().min(1).max(7),
+  angleCode: z.enum([
+    'pas_hook',
+    'unboxing_demo',
+    'honest_review',
+    'comparison',
+    'faq_objection',
+    'social_proof',
+    'promo_urgency'
+  ]),
+  angleLabel: z.string().min(2).max(80),
+  hookLine: z.string().min(5).max(240),
+  ctaLine: z.string().min(4).max(180)
+});
+export type AffiliateHookAngle = z.infer<typeof AffiliateHookAngleSchema>;
+
+export const AffiliateProductBriefSchema = z.object({
+  productSummary: z.string().min(4).max(400),
+  uspPoints: z.array(z.string().min(2).max(220)).min(1).max(8),
+  painPoints: z.array(z.string().min(2).max(220)).min(1).max(6),
+  targetBuyer: z.string().min(2).max(220),
+  discountPct: z.number().min(0).max(99).nullable().default(null),
+  estimatedCommissionIdr: z.number().min(0).nullable().default(null),
+  hookAngles7Days: z.array(AffiliateHookAngleSchema).length(7),
+  overclaimAudit: z.object({
+    riskLevel: z.enum(['safe', 'warning', 'high_risk']),
+    flags: z.array(OverclaimFlagSchema).max(30),
+    crossMarketplaceFlags: z.array(z.string().max(220)).max(10),
+    safeSummary: z.string().max(320)
+  }),
+  extractionMode: z.enum(['local_deterministic', 'ai_byok']),
+  parsedAt: z.string().min(8)
+});
+export type AffiliateProductBrief = z.infer<typeof AffiliateProductBriefSchema>;
+
+const affiliateProductBaseShape = {
+  title: z.string().trim().min(2, 'Nama produk minimal 2 karakter.').max(140),
+  brandName: z.string().trim().max(100).optional().default(''),
+  marketplace: AffiliateMarketplaceSchema.default('tiktok_shop'),
+  category: AffiliateCategorySchema.default('general'),
+  priceIdr: z.number().int().min(0).max(500_000_000).nullable().optional(),
+  promoPriceIdr: z.number().int().min(0).max(500_000_000).nullable().optional(),
+  commissionPct: z.number().min(0).max(100).nullable().optional(),
+  productUrl: z.string().trim().max(400).nullable().optional(),
+  rawDescription: z.string().trim().min(10, 'Deskripsi produk minimal 10 karakter agar bisa dianalisis.').max(8000),
+  status: AffiliateProductStatusSchema.optional().default('draft')
+};
+
+export const CreateAffiliateProductInputSchema = z
+  .object(affiliateProductBaseShape)
+  .refine(
+    (data) =>
+      data.priceIdr == null ||
+      data.promoPriceIdr == null ||
+      data.promoPriceIdr <= data.priceIdr,
+    { message: 'Harga promo tidak boleh lebih tinggi daripada harga normal.' }
+  );
+export type CreateAffiliateProductInput = z.infer<typeof CreateAffiliateProductInputSchema>;
+
+export const UpdateAffiliateProductInputSchema = z
+  .object({
+    title: affiliateProductBaseShape.title.optional(),
+    brandName: z.string().trim().max(100).optional(),
+    marketplace: AffiliateMarketplaceSchema.optional(),
+    category: AffiliateCategorySchema.optional(),
+    priceIdr: affiliateProductBaseShape.priceIdr,
+    promoPriceIdr: affiliateProductBaseShape.promoPriceIdr,
+    commissionPct: affiliateProductBaseShape.commissionPct,
+    productUrl: affiliateProductBaseShape.productUrl,
+    rawDescription: affiliateProductBaseShape.rawDescription.optional(),
+    status: AffiliateProductStatusSchema.optional()
+  })
+  .refine(
+    (data) =>
+      data.priceIdr == null ||
+      data.promoPriceIdr == null ||
+      data.promoPriceIdr <= data.priceIdr,
+    { message: 'Harga promo tidak boleh lebih tinggi daripada harga normal.' }
+  );
+export type UpdateAffiliateProductInput = z.infer<typeof UpdateAffiliateProductInputSchema>;
+
+export const UgcPersonaStyleSchema = z.enum([
+  'friendly_reviewer',
+  'expert_demo',
+  'energetic_host',
+  'soft_aesthetic'
+]);
+export type UgcPersonaStyle = z.infer<typeof UgcPersonaStyleSchema>;
+
+export const UgcPoseFramingPresetSchema = z.enum([
+  'close_up_face_product',
+  'half_body_demo',
+  'full_body_tryon',
+  'hands_only_unboxing'
+]);
+export type UgcPoseFramingPreset = z.infer<typeof UgcPoseFramingPresetSchema>;
+
+export const UgcLightingPresetSchema = z.enum([
+  'natural_window',
+  'studio_softbox',
+  'warm_home',
+  'crisp_daylight'
+]);
+export type UgcLightingPreset = z.infer<typeof UgcLightingPresetSchema>;
+
+export const UgcVoiceProviderSchema = z.enum([
+  'original_audio',
+  'windows_sapi_free',
+  'audio8_tts',
+  'openai_tts'
+]);
+export type UgcVoiceProvider = z.infer<typeof UgcVoiceProviderSchema>;
+
+export const UgcReferenceClipSchema = z.object({
+  id: z.string().min(1),
+  originalFilename: z.string().min(1).max(200),
+  relativePath: z.string().min(1).max(400),
+  mimeType: z.string().min(1).max(120),
+  fileSizeBytes: z.number().int().min(0),
+  durationSec: z.number().min(0).nullable().optional(),
+  width: z.number().int().positive().nullable().optional(),
+  height: z.number().int().positive().nullable().optional(),
+  hasAudio: z.boolean().nullable().optional(),
+  label: z.string().max(120).optional().default('Klip Reaksi / Talking-Head'),
+  uploadedAt: z.string().min(8)
+});
+export type UgcReferenceClip = z.infer<typeof UgcReferenceClipSchema>;
+
+export const CreateUgcTalentInputSchema = z.object({
+  name: z.string().trim().min(2, 'Nama persona minimal 2 karakter.').max(100),
+  personaStyle: UgcPersonaStyleSchema.default('friendly_reviewer'),
+  poseFramingPreset: UgcPoseFramingPresetSchema.default('half_body_demo'),
+  lightingPreset: UgcLightingPresetSchema.default('natural_window'),
+  voiceProvider: UgcVoiceProviderSchema.default('original_audio'),
+  consentConfirmed: z.boolean(),
+  consentNote: z.string().trim().max(260).optional().default('')
+});
+export type CreateUgcTalentInput = z.infer<typeof CreateUgcTalentInputSchema>;
+
+export const UpdateUgcTalentInputSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  personaStyle: UgcPersonaStyleSchema.optional(),
+  poseFramingPreset: UgcPoseFramingPresetSchema.optional(),
+  lightingPreset: UgcLightingPresetSchema.optional(),
+  voiceProvider: UgcVoiceProviderSchema.optional(),
+  consentConfirmed: z.boolean().optional(),
+  consentNote: z.string().trim().max(260).optional()
+});
+export type UpdateUgcTalentInput = z.infer<typeof UpdateUgcTalentInputSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

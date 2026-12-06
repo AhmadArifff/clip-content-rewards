@@ -74,10 +74,10 @@ export const publicSuiteService = {
           readyFeatures: [
             'M26A: Hub Workspace Affiliate terpisah, Login Kontekstual & Jembatan Switcher 1-Klik',
             'M26B: Mesin Kalender Drag & Drop gaya Google Calendar + Pin Evaluasi H+1/H+3/H+7 + Ekspor .ics',
+            'M26C: Brankas Produk (TikTok Shop/Shopee/Tokopedia), Parser Anti-Overclaim ($0 + AI) & Brankas Talent UGC Wajah/Tubuh/Klip',
             'Brankas API BYOK bersama (AES-256-GCM) & System Doctor lokal siap pakai'
           ],
           upcomingFeatures: [
-            'M26C: Brankas Produk, Info Parser Anti-Overclaim & Brankas Talent UGC (foto/klip/suara dengan persetujuan)',
             'M26D: Generator Video Afiliasi 3-Tier (CPU $0, 2.5D UGC, hingga Avatar GPU/Cloud dengan Cost Gate) + Safe-Zone Keranjang',
             'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran lintas 7 hari ke depan (Analis, Kreatif, Konversi, Kepatuhan)'
           ],
@@ -137,17 +137,17 @@ export const publicSuiteService = {
         {
           code: 'M26C',
           title: 'Brankas Produk Affiliate, Info Parser Anti-Overclaim & Talent UGC',
-          status: 'in_development',
-          statusLabel: 'Tahap Berikutnya',
+          status: 'live',
+          statusLabel: 'Aktif Sekarang',
           workspaceScope: 'affiliate',
           summary:
-            'Unggah foto/video produk + deskripsi untuk TikTok Shop, Shopee, Tokopedia, serta profil foto/klip wajah & tubuh user berizin eksplisit.'
+            'Unggah foto/video produk + deskripsi untuk TikTok Shop, Shopee, Tokopedia, Parser Anti-Overclaim ($0 + AI opt-in), serta Brankas Talent UGC wajah/tubuh/klip/suara berizin eksplisit.'
         },
         {
           code: 'M26D',
           title: 'Generator Video Afiliasi 3-Tier & Safe-Zone Keranjang Marketplace',
-          status: 'planned',
-          statusLabel: 'Terjadwal',
+          status: 'in_development',
+          statusLabel: 'Tahap Berikutnya',
           workspaceScope: 'affiliate',
           summary:
             'Render lokal $0 (Tier 1 & 2.5D Tier 2) dan opsi Avatar Tier 3 ber-Cost Gate, lengkap Safe-Zone Keranjang Kuning/Oranye/Hijau dan auto-isi sprint 7 hari.'

@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { globalErrorHandler } from './middlewares/error.middleware.js';
+import { affiliateRouter } from './routes/affiliate.routes.js';
 import { apiKeyRouter } from './routes/api-key.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { batchRouter } from './routes/batch.routes.js';
@@ -33,6 +34,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/api-keys', apiKeyRouter);
   app.use('/api/campaigns', campaignRouter);
+  app.use('/api/affiliate', affiliateRouter);
   app.use('/api', capabilityRouter);
   app.use('/api', mediaRouter);
   app.use('/api', batchRouter);

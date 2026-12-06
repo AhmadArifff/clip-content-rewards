@@ -31,7 +31,7 @@ const FALLBACK_OVERVIEW: PublicSuiteOverview = {
   suiteName: 'Clip & Commerce AI Studio',
   suiteTagline:
     'Dua workspace produksi video lokal ($0 biaya render) yang terpisah rapi namun terhubung 1-klik: Clip Content Rewards untuk campaign CPM dan Affiliate Commerce Studio untuk video produk & UGC marketplace.',
-  systemVersion: 'v2.11.0-M26B',
+  systemVersion: 'v2.12.0-M26C',
   localExecutionGuarantee:
     '100% Lokal di Perangkat Anda (FFmpeg + SQLite WAL + Brankas BYOK AES-256-GCM)',
   hardwareProfileNote:

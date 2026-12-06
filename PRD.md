@@ -466,6 +466,18 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [x] **Given** campaign memiliki `deadlineAt`, **Then** grid menampilkan pita merah `BATAS CAMPAIGN`, drop melewati tenggat memunculkan modal konfirmasi Guard Deadline, dan `POST /api/calendar/auto-schedule` (`respectDeadline: true`) hanya menjadwalkan `<= deadlineAt` sembari melaporkan klip yang tidak muat.
 - [x] **Given** 2 klip pada tanggal & platform sama berjarak `< 2 jam` atau klip berstatus `published`, **Then** sistem menandai `hasTimeCollision` (badge `Bentrok < 2 jam`), mendukung label `Instagram Reels` & marketplace di UI + `.xlsx`, menghasilkan pin evaluasi `H+1/H+3/H+7`, dan menyediakan unduhan `.ics` lokal.
 
+#### Story 8.10: Brankas Produk Affiliate, Parser Anti-Overclaim (`$0` + Opt-In AI) & Brankas Talent UGC Wajah/Tubuh/Klip/Suara (`M26C` - 100% Lokal)
+**As a** kreator afiliasi TikTok Shop, Shopee Video, dan Tokopedia,
+**I want to** menyimpan daftar produk beserta foto/video produk, harga normal/promo, persentase komisi, dan deskripsi lengkap yang otomatis dianalisis secara gratis (`$0`) sekaligus diaudit dari klaim medis/BPOM palsu maupun sebutan marketplace kompetitor, serta menyimpan profil foto wajah, foto tubuh, klip talking-head/reaksi, dan sampel suara saya sendiri secara 100% lokal,
+**So that** seluruh bahan produk dan persona UGC siap dipakai ulang pada Generator Video Afiliasi 3-Tier (`M26D`) tanpa risiko violation/shadowban maupun kebocoran privasi wajah ke cloud.
+
+**Priority:** `P0 (V2.12 Affiliate Vault Foundation)` | **Milestone:** `M26C (Done)`
+
+**Acceptance Criteria:**
+- [x] **Given** user menyimpan produk affiliate di `/affiliate`, **Then** sistem memvalidasi `promoPriceIdr <= priceIdr`, menghitung diskon & estimasi komisi per order, mengekstrak USP + 7 sudut konten harian (`$0` default + tombol opt-in AI BYOK), serta mendeteksi frasa overclaim medis/BPOM/absolut dan sebutan marketplace kompetitor beserta saran kalimat aman.
+- [x] **Given** user mengunggah lampiran foto/video produk (maks 20 aset), **Then** video produk divalidasi FFprobe lokal, dilayani via preview aman HTTP `206 Range`, dan folder fisik otomatis dibersihkan saat produk dihapus.
+- [x] **Given** user mengelola profil Talent UGC di `/affiliate/ugc`, **Then** sistem menegakkan Hard-Guard `consentConfirmed = true` (`400 UGC_CONSENT_REQUIRED`), menyimpan foto wajah/tubuh, sampel suara, dan hingga 8 klip reaksi/talking-head secara 100% lokal di `storage/affiliate/ugc/`, serta menghitung kesiapan Tier 1 (`$0` CPU Real UGC) & Tier 2 (`$0` 2.5D) secara jujur.
+
 ---
 
 ## 7. Core Data Contracts (Overview)

@@ -274,7 +274,7 @@ describe('M26B - Google Calendar Drag & Drop Timeline, Deadline Guard, Collision
     expect(ics).toContain('SUMMARY:[BATAS CAMPAIGN] Brand X');
     expect(ics).toContain('END:VCALENDAR');
 
-    expect(CURRENT_SYSTEM_VERSION).toBe('v2.11.0-M26B');
+    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.\d+\.\d+-M2\d/);
     expect(getEngineSpecByKey('interactive_drag_drop_calendar')?.status).toBe('supported');
 
     const filesToCheck = [

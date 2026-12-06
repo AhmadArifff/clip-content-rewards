@@ -17,6 +17,7 @@ export interface ThemeCopyDeck {
   navPresets: string;
   navGuide: string;
   navAffiliateHub: string;
+  navAffiliateUgc: string;
   affiliateTitle: string;
   affiliateSubtitle: string;
   helpButtonLabel: string;
@@ -66,9 +67,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Brankas API & Mesin',
     navPresets: 'Preset Parameter',
     navGuide: 'Panduan & Playbook',
-    navAffiliateHub: 'Affiliate Hub',
-    affiliateTitle: 'Konsol Affiliate Commerce Studio (Tahap M26)',
-    affiliateSubtitle: 'Workspace khusus konten afiliasi TikTok Shop, Shopee Video, dan Tokopedia yang terpisah bersih dari antrean Clipper Rewards.',
+    navAffiliateHub: 'Brankas Produk',
+    navAffiliateUgc: 'Talent UGC',
+    affiliateTitle: 'Brankas Produk Affiliate & Anti-Overclaim Guard',
+    affiliateSubtitle: 'Kelola produk TikTok Shop, Shopee Video & Tokopedia, lampirkan foto/video produk, analisis USP $0, dan cegah klaim terlarang marketplace.',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Panduan Operasional, Alur Workcase & Pusat Solusi',
     guideSubtitle: 'Cek kesiapan studio secara live, ikuti alur produksi end-to-end sesuai jenis brief, jalankan tur per menu, atau cari solusi kendala secara instan.',
@@ -114,9 +116,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Koneksi AI & Studio',
     navPresets: 'Pustaka Preset',
     navGuide: 'Panduan Studio',
-    navAffiliateHub: 'Meja Affiliate',
-    affiliateTitle: 'Meja Produksi Affiliate Commerce Studio (Tahap M26)',
-    affiliateSubtitle: 'Ruang kerja terpisah untuk katalog produk, profil UGC berizin, jadwal sprint 7 hari, dan evaluasi konversi marketplace.',
+    navAffiliateHub: 'Katalog Produk',
+    navAffiliateUgc: 'Profil UGC',
+    affiliateTitle: 'Katalog Produk Affiliate & Pemeriksa Kepatuhan Klaim',
+    affiliateSubtitle: 'Himpun deskripsi, lampiran visual produk, estimasi komisi, dan 7 sudut cerita harian yang aman bagi kebijakan TikTok Shop, Shopee, serta Tokopedia.',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Buku Panduan Redaksi, Alur Kerja & Pemecahan Masalah',
     guideSubtitle: 'Pelajari urutan produksi untuk setiap jenis brief, tinjau checklist kesiapan akun Anda, dan temukan langkah perbaikan saat menemui hambatan.',
@@ -162,9 +165,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Otak AI & Mesin',
     navPresets: 'Chip Preset Cepat',
     navGuide: 'Panduan & Solusi',
-    navAffiliateHub: 'Affiliate Hub',
-    affiliateTitle: 'Workbench Affiliate Commerce Studio (Tahap M26)',
-    affiliateSubtitle: 'Ruang khusus bikin video afiliasi TikTok Shop, Shopee & Tokopedia tanpa tercampur antrean clipper. Modul produksi hadir bertahap di M26B-M26E!',
+    navAffiliateHub: 'Brankas Produk',
+    navAffiliateUgc: 'Brankas UGC',
+    affiliateTitle: 'Brankas Produk Affiliate & Anti-Overclaim ($0 Lokal)',
+    affiliateSubtitle: 'Simpan foto/video produk + deskripsi, hitung estimasi komisi otomatis, cek kata terlarang BPOM/kompetitor, dan siapkan 7 ide hook harian!',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Panduan Cepat, Alur Workcase & Pusat Solusi',
     guideSubtitle: 'Biar langsung lancar tanpa bingung! Cek kesiapan studio otomatis, ikuti alur per jenis konten, ulangi tur menu kapan saja, atau atasi error 1-klik.',

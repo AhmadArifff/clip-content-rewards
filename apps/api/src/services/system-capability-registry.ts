@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.11.0-M26B';
+export const CURRENT_SYSTEM_VERSION = 'v2.12.0-M26C';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -213,6 +213,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M26B Interactive Google-Calendar Drag & Drop Timeline',
     fact: 'Menyediakan grid Mingguan 7 Hari (Pagi/Siang/Malam) & Bulanan bergaya Google Calendar dengan Dock Siap Upload, Drag & Drop beranimasi FLIP/Spring, Toast Undo 5 detik, Garis & Guard Deadline Campaign, Auto-Schedule Before Deadline, deteksi bentrok jam < 2 jam, pin evaluasi H+1/H+3/H+7, Quick-Move mobile 390px, ekspor .ics, serta laporan Excel 3-sheet.'
+  },
+  {
+    key: 'affiliate_product_and_ugc_vault',
+    label: 'Brankas Produk Affiliate (TikTok Shop/Shopee/Tokopedia), Parser Anti-Overclaim & Brankas Talent UGC',
+    category: 'workflow',
+    status: 'supported',
+    moduleRef: 'M26C Affiliate Product Vault & UGC Talent Vault',
+    fact: 'Menyediakan penyimpanan produk + lampiran foto/video (FFprobe), kalkulator komisi transparan, parser informasi produk $0 + opt-in AI BYOK, Anti-Overclaim & Anti-Cross-Marketplace Guard, serta Brankas Talent UGC (foto wajah/tubuh, klip reaksi Tier 1, sampel suara) dengan Hard-Guard persetujuan kepemilikan lokal.'
   },
   {
     key: 'export_4k_60fps_preset',
