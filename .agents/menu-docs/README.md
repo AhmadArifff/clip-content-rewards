@@ -11,12 +11,12 @@
 | **01** | **01-pengaturan** | Autentikasi Lokal (Remember Me 30 Hari) & Brankas BYOK API Keys | `/settings/api-keys` | `M4-M25B (V3)` | `Done` | [`01-pengaturan/byok-api-keys.md`](./01-pengaturan/byok-api-keys.md) |
 | **02** | **01-pengaturan** | Master Presets Dinamis (41 Presets) & System Doctor | `/settings/presets` | `M4-M25A (V3)` | `Done` | [`01-pengaturan/master-presets-doctor.md`](./01-pengaturan/master-presets-doctor.md) |
 | **03** | **02-campaign** | Manajemen Campaign & Parser Brief (`.doc/.docx/.pdf`) + Editable Rulebook | `/campaigns` | `M5-M24A (V3)` | `Done` | [`02-campaign/campaign-dan-brief.md`](./02-campaign/campaign-dan-brief.md) |
-| **04** | **02-campaign** | Raw Video Ingestion, Transkrip & Silence Map | `/campaigns/:id/studio` | `M5` | `Done` | [`02-campaign/raw-media-ingestion.md`](./02-campaign/raw-media-ingestion.md) |
-| **05** | **03-studio** | Target Audience Matrix & Multi-Variant Auto-Editor | `/campaigns/:id/batches/:batchId` | `M6` | `Done` | [`03-studio/ai-video-generator.md`](./03-studio/ai-video-generator.md) |
+| **04** | **02-campaign** | Raw Video Ingestion, Transkrip, Subtitle Detector & Retake Cutter | `/campaigns/:id/studio` | `M5-M25B (V3)` | `Done` | [`02-campaign/raw-media-ingestion.md`](./02-campaign/raw-media-ingestion.md) |
+| **05** | **03-studio** | Target Audience Matrix, Multi-Variant Auto-Editor & Smart SFX Engine | `/campaigns/:id/batches/:batchId` | `M6-M25A (V3)` | `Done` | [`03-studio/ai-video-generator.md`](./03-studio/ai-video-generator.md) |
 | **06** | **03-studio** | Viral Score, Projected Impact, Critique & Upload Playbook | `/clips/:clipId` | `M7` | `Done` | [`03-studio/viral-score-dan-playbook.md`](./03-studio/viral-score-dan-playbook.md) |
 | **07** | **03-studio** | Iterative Prompt Re-Editor, Inline Subtitle & Versioning | `/clips/:clipId` | `M8` | `Done` | [`03-studio/prompt-reeditor-versioning.md`](./03-studio/prompt-reeditor-versioning.md) |
 | **08** | **04-export** | Single Download & Bulk Streaming ZIP Bundle + Storage Hygiene | `/campaigns/:id/batches/:batchId` | `M9` | `Done` | [`04-export/download-dan-bundle.md`](./04-export/download-dan-bundle.md) |
-| **09** | **03-studio** | Reference Video Pacing Cloner (Style-Only Rhythm & Tempo) | `/pacing` | `M11 (V2)` | `Done` | [`03-studio/reference-pacing-cloner.md`](./03-studio/reference-pacing-cloner.md) |
+| **09** | **03-studio** | Reference Video Pacing Cloner (Style-Only Rhythm & Tempo) | `/pacing` | `M11 (V3)` | `Done` | [`03-studio/reference-pacing-cloner.md`](./03-studio/reference-pacing-cloner.md) |
 | **10** | **03-studio** | Visual Multi-Track Timeline Editor Interaktif | `/clips/:clipId` | `M12 (V2)` | `Done` | [`03-studio/visual-timeline-editor.md`](./03-studio/visual-timeline-editor.md) |
 | **11** | **03-studio** | Smart Face-Tracking Auto-Crop 9:16 & Cover Frame Selector | `/clips/:clipId` | `M13 (V2)` | `Done` | [`03-studio/smart-autocrop-dan-cover.md`](./03-studio/smart-autocrop-dan-cover.md) |
 | **12** | **04-export** | Campaign Content Calendar & Export Laporan Excel (`.xlsx` 3-Sheet) | `/calendar` | `M14 (V2)` | `Done` | [`04-export/kalender-dan-excel.md`](./04-export/kalender-dan-excel.md) |
@@ -24,7 +24,7 @@
 | **14** | **04-export** | Storage Maintenance, Lifecycle Retention & Content Hygiene Center | `/maintenance` | `M18 (V2)` | `Done` | [`04-export/maintenance-dan-retensi.md`](./04-export/maintenance-dan-retensi.md) |
 | **15** | **03-studio** | Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Memory | `/clips/:clipId` | `M22 (V2)` | `Done` | [`03-studio/autopsi-performa-dan-originalitas.md`](./03-studio/autopsi-performa-dan-originalitas.md) |
 | **16** | **01-pengaturan** | Brief Capability Guard & Radar Kapabilitas Fitur Self-Evolving | `/capabilities` | `M23A-M25C (V3)` | `Done` | [`01-pengaturan/radar-kapabilitas-fitur.md`](./01-pengaturan/radar-kapabilitas-fitur.md) |
-| **17** | **03-studio** | Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer & AI Visual/TTS Bridge | `/music-studio` | `M24A-C (V2)` | `Done` | [`03-studio/semantic-music-studio.md`](./03-studio/semantic-music-studio.md) |
+| **17** | **03-studio** | Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer, AI/TTS Bridge & SFX | `/music-studio` | `M24A-M25B (V3)` | `Done` | [`03-studio/semantic-music-studio.md`](./03-studio/semantic-music-studio.md) |
 | **18** | **01-pengaturan** | Panduan Interaktif Dalam Aplikasi (`/guide`), Tur Per-Menu & Contextual Troubleshooter | `/guide` | `M25C (V3)` | `Done` | [`01-pengaturan/panduan-interaktif-dan-troubleshooter.md`](./01-pengaturan/panduan-interaktif-dan-troubleshooter.md) |
 
 ---
