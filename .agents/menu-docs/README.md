@@ -4,7 +4,7 @@
 
 ---
 
-## Peta Modul Terencana (M4 - M24C)
+## Peta Modul Terencana (M4 - M25C)
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -25,6 +25,7 @@
 | **15** | **03-studio** | Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Memory | `/clips/:clipId` | `M22 (V2)` | `Done` | [`03-studio/autopsi-performa-dan-originalitas.md`](./03-studio/autopsi-performa-dan-originalitas.md) |
 | **16** | **01-pengaturan** | Brief Capability Guard & Radar Kapabilitas Fitur Self-Evolving | `/capabilities` | `M23A (V2)` | `Done` | [`01-pengaturan/radar-kapabilitas-fitur.md`](./01-pengaturan/radar-kapabilitas-fitur.md) |
 | **17** | **03-studio** | Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer & AI Visual/TTS Bridge | `/music-studio` | `M24A-C (V2)` | `Done` | [`03-studio/semantic-music-studio.md`](./03-studio/semantic-music-studio.md) |
+| **18** | **01-pengaturan** | Panduan Interaktif Dalam Aplikasi (`/guide`), Tur Per-Menu & Contextual Troubleshooter | `/guide` | `M25C (V3)` | `Done` | [`01-pengaturan/panduan-interaktif-dan-troubleshooter.md`](./01-pengaturan/panduan-interaktif-dan-troubleshooter.md) |
 
 ---
 

@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_M25_ALL_PILLARS",
-  "current_sprint": "M25 (Pilar A & B) Smart Transition SFX Engine ($0), Talking-Head Retake Cutter (Review-Gated), BS.1770 Audio Mix QA & Remember Me 30 Hari - Approved & Released",
-  "active_goal": "Seluruh Milestone 25 (Pilar A & B) dan fitur Remember Me 30 Hari telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Siap menerima arahan fitur berikutnya atau Review Task M26.",
+  "status": "COMPLETED_M25C",
+  "current_sprint": "M25C (Opsi A) In-App Interactive Guide (/guide), Per-Menu Guided Tour + Skip/Replay & Contextual Troubleshooter - Approved & Released",
+  "active_goal": "M25C telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Mempersiapkan Review Task terpisah untuk sinkronisasi & upgrade Standar Universal V3 pada portal documentasi-projects.",
   "last_updated": "2026-12-06",
   "completed_milestones": [
     {
@@ -217,14 +217,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Menambahkan fitur Ingat Saya (Remember Me 30 hari HttpOnly JWT cookie + auto-isi email terakhir localStorage + toggle lihat sandi) pada AuthLoginInputSchema, auth.service/controller, stores/auth.ts, & login.vue; membangun retake-detector.service.ts (deteksi stutter/false_start/retake dwibahasa dengan daftar pengecualian penekanan retoris + splitSegmentsExcludingCuts anti fragmen <0.45s + bypass Live Audio) dan audio-qa-meter.service.ts (FFmpeg ebur128=peak=true BS.1770 LUFS/dBTP/LRA + verdict mute_verified/optimal/clipping_risk); menambahkan endpoint /api/media/:id/scan-retakes & /retake-cuts, integrasi ke edl-director, edl-renderer, music-video-renderer, render-queue.worker, clip.service, music-studio.service, Registry v2.8.0-M25B, UI Review-Gated Retake di studio.vue, Kartu Audio Mix QA di clips/[clipId].vue, serta verifikasi 16/16 Vitest PASS, typecheck, & build."
+    },
+    {
+      "id": "M25C_IN_APP_INTERACTIVE_GUIDE_AND_TROUBLESHOOTER",
+      "title": "V2 (M25C / Opsi A): In-App Interactive Guide (/guide), Per-Menu Guided Tour + Skip/Replay & Contextual Trouble Helper ($0 Lokal)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Membangun katalog panduan & 16 solusi error code-grounded (studio-guides.ts), Pinia store onboarding.ts terisolasi localStorage per user.id, hook silent-safe useApi.ts, Welcome Modal + tombol Skip setara & Spotlight Tur 13 rute dengan auto-fallback mobile 390px + re-measure tema (GuidedTourModal.vue), Laci Troubleshooting Kontekstual + floating pill non-intrusif (TroubleHelperDrawer.vue), menu /guide 4 tab (Live Checklist, 4 Workcase Playbooks, Direktori 13 Menu, Pusat Solusi), tombol persisten Panduan (?) di 3 tema StudioShell.vue, anchor data-tour pada 5 halaman inti, Registry v2.9.0-M25C, Menu Doc #18 berstandar V3, serta uji otomatis m25c.guide-catalog-and-registry.test.ts."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Push M25A (be71bdc) ke main & dev",
-    "Implementasi penuh M25B (Pilar B): Talking-Head Retake/Mistake Cutter Review-Gated ($0 lokal + pengecualian penekanan + bypass Live Audio) & BS.1770 Audio Mix QA Meter (LUFS / True Peak dBTP / LRA) di Clip Inspector & Music Studio",
-    "Tambahan permintaan user: Fitur Ingat Saya (Remember Me 30 hari HttpOnly JWT cookie + auto-isi email terakhir + toggle lihat sandi) pada /login",
-    "Verifikasi 16/16 Vitest PASS (real FFmpeg m25b + regresi m25a/m24c/m23b/m23a), npm run typecheck PASS, npm run build PASS, & update dokumentasi V2 + sync-docs.js"
+    "Implementasi penuh M25C (Opsi A): Halaman /guide 4 tab (Live Quick-Start Checklist, 4 Workcase Playbooks, Direktori 13 Menu + peluncur tur, Pusat Troubleshooting 16 kode error backend)",
+    "Welcome Modal user baru dengan tombol Lewati (Skip) setara & persisten per user.id di localStorage + tombol persisten Panduan (?) di header ketiga tema StudioShell.vue",
+    "Spotlight GuidedTourModal (auto-fallback mobile 390px + keyboard + re-measure saat ganti tema) & TroubleHelperDrawer terhubung ke useApi.ts ({ silent?: boolean })",
+    "Self-audit 4 celah diperbaiki (silent API option untuk badge/checklist, mobile dropdown inset-x-4, same-route workcase launch, zero as any) + Menu Doc #18 siap format Universal V3 (belum menyentuh documentasi-projects sebelum izin terpisah)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -239,6 +246,6 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu arahan user: pakai studio langsung atau lanjut Review Task 8 Pilar untuk M26 (Direct Cloud Link Importer Google Drive/Dropbox + YouTube/Loom Reference clipy + Preset Ekspor 60 FPS)"
+    "Menyajikan Review Task terpisah untuk sinkronisasi & upgrade Standar Universal V3 pada repositori documentasi-projects sesuai aturan .agents di sana"
   ]
 }

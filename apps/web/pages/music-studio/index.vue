@@ -619,22 +619,24 @@ async function handleDeleteProject(projectId: string) {
       </div>
 
       <!-- PANEL 1: Device Readiness Profiler & AI Feasibility Advisor -->
-      <DeviceFeasibilityPanel
-        :report="feasibilityReport"
-        :loading="loadingDevice"
-        :ai-loading="loadingAiAdvice"
-        :selected-tier="editSelectedTier"
-        @refresh="loadDeviceReadiness(true)"
-        @request-ai="handleRequestAiFeasibility"
-        @select-tier="handleSelectEngineTier"
-      />
+      <div data-tour="music-feasibility">
+        <DeviceFeasibilityPanel
+          :report="feasibilityReport"
+          :loading="loadingDevice"
+          :ai-loading="loadingAiAdvice"
+          :selected-tier="editSelectedTier"
+          @refresh="loadDeviceReadiness(true)"
+          @request-ai="handleRequestAiFeasibility"
+          @select-tier="handleSelectEngineTier"
+        />
+      </div>
 
       <!-- PANEL 2 (Kiri) & PANEL 3 (Kanan): Proyek Lagu + Beat Grid | Storyboard & Hook Kit -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <!-- PANEL 2: Manajemen Proyek, Input Audio / Official Sound & Beat Grid -->
         <div class="xl:col-span-5 space-y-4">
           <!-- Buat Proyek Baru -->
-          <div class="studio-card p-4 space-y-3">
+          <div data-tour="music-project-card" class="studio-card p-4 space-y-3">
             <h2 class="studio-heading text-sm font-bold flex items-center gap-2">
               <Music2 class="w-4 h-4 shrink-0" style="color: var(--accent-bg);" />
               <span>Proyek Studio Musik</span>
@@ -698,7 +700,7 @@ async function handleDeleteProject(projectId: string) {
           </div>
 
           <!-- Konfigurasi Audio, Lirik & Beat Grid Proyek Aktif -->
-          <div v-if="activeProject" class="studio-card p-4 space-y-3.5">
+          <div v-if="activeProject" data-tour="music-audio-card" class="studio-card p-4 space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="studio-heading text-sm font-bold flex items-center gap-1.5">
                 <AudioWaveform class="w-4 h-4" style="color: var(--accent-bg);" />

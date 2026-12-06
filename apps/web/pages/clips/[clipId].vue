@@ -757,7 +757,7 @@ onMounted(async () => {
       <div v-else-if="clip && selectedVersion" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- KOLOM KIRI: Video Player + Safe-Zone Overlay + Riwayat Versi -->
         <aside class="lg:col-span-5 space-y-4 min-w-0">
-          <section class="studio-card overflow-hidden">
+          <section data-tour="clip-player-stage" class="studio-card overflow-hidden">
             <!-- Bar Kontrol Safe-Zone -->
             <div
               class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
@@ -1242,6 +1242,7 @@ onMounted(async () => {
           <!-- Bar Tab (5 Tab: Skor | Playbook | Edit Prompt | Timeline Visual | Autopsi) -->
           <div
             class="studio-card p-1.5 grid grid-cols-5 gap-1"
+            data-tour="clip-inspector-tabs"
             role="tablist"
             aria-label="Navigasi inspeksi klip"
           >

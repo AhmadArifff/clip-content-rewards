@@ -139,7 +139,12 @@ onMounted(async () => {
           <h1 class="studio-heading text-2xl md:text-3xl font-bold">{{ copy.campaignsTitle }}</h1>
           <p class="studio-muted text-sm md:text-base">{{ copy.campaignsSubtitle }}</p>
         </div>
-        <button type="button" class="studio-btn-primary" @click="showCreateForm = !showCreateForm">
+        <button
+          type="button"
+          data-tour="campaigns-create-btn"
+          class="studio-btn-primary"
+          @click="showCreateForm = !showCreateForm"
+        >
           <Plus class="w-4 h-4" />
           <span>{{ showCreateForm ? 'Tutup Form' : 'Buat Campaign Baru' }}</span>
         </button>
@@ -275,6 +280,7 @@ onMounted(async () => {
 
       <div
         v-else
+        data-tour="campaigns-list"
         :class="
           themeStore.current === 'daylight-editorial'
             ? 'divide-y border-t'

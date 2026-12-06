@@ -15,6 +15,10 @@ export interface ThemeCopyDeck {
   navMaintenance: string;
   navApiKeys: string;
   navPresets: string;
+  navGuide: string;
+  helpButtonLabel: string;
+  guideTitle: string;
+  guideSubtitle: string;
   capabilitiesTitle: string;
   capabilitiesSubtitle: string;
   musicStudioTitle: string;
@@ -58,6 +62,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navMaintenance: 'Maintenance Disk',
     navApiKeys: 'Brankas API & Mesin',
     navPresets: 'Preset Parameter',
+    navGuide: 'Panduan & Playbook',
+    helpButtonLabel: 'Panduan',
+    guideTitle: 'Panduan Operasional, Alur Workcase & Pusat Solusi',
+    guideSubtitle: 'Cek kesiapan studio secara live, ikuti alur produksi end-to-end sesuai jenis brief, jalankan tur per menu, atau cari solusi kendala secara instan.',
     capabilitiesTitle: 'Radar Kapabilitas Sistem & Backlog Insight Fitur',
     capabilitiesSubtitle: 'Pantau kesesuaian dokumentasi fitur lokal terhadap brief campaign baru, kelola prioritas celah fitur lintas campaign, dan ekspor blueprint upgrade versi berikutnya.',
     musicStudioTitle: 'Semantic Music Video Studio & Hardware Advisor',
@@ -99,6 +107,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navMaintenance: 'Arsip & Retensi',
     navApiKeys: 'Koneksi AI & Studio',
     navPresets: 'Pustaka Preset',
+    navGuide: 'Panduan Studio',
+    helpButtonLabel: 'Panduan',
+    guideTitle: 'Buku Panduan Redaksi, Alur Kerja & Pemecahan Masalah',
+    guideSubtitle: 'Pelajari urutan produksi untuk setiap jenis brief, tinjau checklist kesiapan akun Anda, dan temukan langkah perbaikan saat menemui hambatan.',
     capabilitiesTitle: 'Radar Kapabilitas & Peta Evolusi Fitur Studio',
     capabilitiesSubtitle: 'Tinjau persyaratan brief yang sudah terakomodir maupun yang masih perlu pengembangan fitur baru agar studio selalu selaras dengan tuntutan campaign terbaru.',
     musicStudioTitle: 'Studio Klip Musik Semantik & Kelayakan Perangkat',
@@ -140,6 +152,10 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navMaintenance: 'Bersih-Bersih Disk',
     navApiKeys: 'Otak AI & Mesin',
     navPresets: 'Chip Preset Cepat',
+    navGuide: 'Panduan & Solusi',
+    helpButtonLabel: 'Panduan',
+    guideTitle: 'Panduan Cepat, Alur Workcase & Pusat Solusi',
+    guideSubtitle: 'Biar langsung lancar tanpa bingung! Cek kesiapan studio otomatis, ikuti alur per jenis konten, ulangi tur menu kapan saja, atau atasi error 1-klik.',
     capabilitiesTitle: 'Radar Kapabilitas & Wishlist Upgrade Fitur',
     capabilitiesSubtitle: 'Setiap celah fitur yang terdeteksi saat upload brief otomatis masuk ke sini. Cek mana yang paling banyak diminta campaign lalu ekspor jadi blueprint versi berikutnya!',
     musicStudioTitle: 'Studio Video Musik Semantik (Brief Sound-Only)',

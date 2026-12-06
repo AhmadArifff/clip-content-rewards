@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.8.0-M25B';
+export const CURRENT_SYSTEM_VERSION = 'v2.9.0-M25C';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -189,6 +189,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M25B Retake Cutter & Audio Mix QA Meter',
     fact: 'Memindai salah ucap, gagap, dan retake dari transkrip kata secara review-gated ($0, dengan pengecualian penekanan retoris & bypass Live Audio) serta mengukur Integrated LUFS, True Peak (dBTP), dan LRA pasca-render via FFmpeg ebur128.'
+  },
+  {
+    key: 'in_app_interactive_guide',
+    label: 'Panduan Interaktif Dalam Aplikasi (/guide), Tur Per-Menu + Skip & Contextual Troubleshooter',
+    category: 'workflow',
+    status: 'supported',
+    moduleRef: 'M25C In-App Interactive Guide & Contextual Troubleshooter',
+    fact: 'Menyediakan menu /guide (Live Quick-Start Checklist, 4 Alur Workcase, direktori tur 13 rute, dan pencarian troubleshooting), Welcome Modal user baru dengan tombol Lewati/Skip persisten per akun, tombol Panduan (?) di seluruh 3 tema, serta Laci Solusi kontekstual yang terhubung ke kode error aktual backend ($0 lokal).'
   },
   {
     key: 'export_4k_60fps_preset',

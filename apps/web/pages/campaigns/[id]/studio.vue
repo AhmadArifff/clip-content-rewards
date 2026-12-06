@@ -469,7 +469,7 @@ onMounted(fetchDetail);
         <!-- ===============================================================
              KOLOM KIRI: TAHAP 1 - DOKUMEN BRIEF & EDITABLE RULEBOOK
              =============================================================== -->
-        <section class="lg:col-span-6 studio-card p-5 space-y-4">
+        <section data-tour="studio-brief-section" class="lg:col-span-6 studio-card p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="studio-heading text-lg font-bold">1. Dokumen Brief Campaign</h2>
@@ -648,6 +648,7 @@ onMounted(fetchDetail);
              KOLOM KANAN: TAHAP 2 - VIDEO MENTAH, AUDIO DIAGNOSTIC & ASSETS
              =============================================================== -->
         <section
+          data-tour="studio-media-section"
           class="lg:col-span-6 space-y-4"
           :class="themeStore.current === 'daylight-editorial' ? 'studio-card-editorial pt-5' : 'studio-card p-5'"
         >
@@ -971,20 +972,21 @@ onMounted(fetchDetail);
       </div>
 
       <!-- TAHAP 3: TARGET AUDIENCE MATRIX & MULTI-VARIANT GENERATOR -->
-      <TargetGeneratorPanel
-        v-if="detail"
-        :campaign-id="detail.id"
-        :has-raw-video="rawVideos.length > 0"
-        :raw-video-count="rawVideos.length"
-        :watermarks="watermarkAssets"
-        :brief-rulebook="detail.brief?.rulebook ?? null"
-      />
+      <div v-if="detail" data-tour="studio-target-generator">
+        <TargetGeneratorPanel
+          :campaign-id="detail.id"
+          :has-raw-video="rawVideos.length > 0"
+          :raw-video-count="rawVideos.length"
+          :watermarks="watermarkAssets"
+          :brief-rulebook="detail.brief?.rulebook ?? null"
+        />
+      </div>
 
       <!-- MEMORI CAMPAIGN 70/30 & BULK IMPORT CSV YOUTUBE STUDIO (M22) -->
       <CampaignMemoryPanel v-if="detail" :campaign-id="detail.id" />
 
       <!-- RIWAYAT BATCH GENERATE -->
-      <section v-if="detail && detail.batches.length > 0" class="studio-card p-5 space-y-3">
+      <section v-if="detail && detail.batches.length > 0" data-tour="studio-batch-history" class="studio-card p-5 space-y-3">
         <h2 class="studio-heading text-base font-bold">Riwayat Batch Generate ({{ detail.batches.length }})</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <NuxtLink

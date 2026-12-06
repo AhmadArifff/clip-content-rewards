@@ -219,11 +219,13 @@ onMounted(() => {
         {{ toastMessage.text }}
       </div>
 
-      <DoctorPanel :report="doctorReport" :loading="doctorLoading" @refresh="fetchDoctor" />
+      <div data-tour="apikeys-doctor">
+        <DoctorPanel :report="doctorReport" :loading="doctorLoading" @refresh="fetchDoctor" />
+      </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Form Tambah Kunci BYOK -->
-        <form class="lg:col-span-5 studio-card p-5 space-y-4" @submit.prevent="handleCreateKey">
+        <form data-tour="apikeys-form" class="lg:col-span-5 studio-card p-5 space-y-4" @submit.prevent="handleCreateKey">
           <div class="flex items-center gap-2">
             <Plus class="w-4 h-4" style="color: var(--accent-bg);" />
             <h2 class="studio-heading text-lg font-bold">Tambah Kunci API (BYOK)</h2>
@@ -308,6 +310,7 @@ onMounted(() => {
 
         <!-- Daftar Kunci Tersimpan -->
         <section
+          data-tour="apikeys-list"
           class="lg:col-span-7 space-y-3"
           :class="themeStore.current === 'daylight-editorial' ? 'studio-card-editorial pt-5' : 'studio-card p-5'"
         >
