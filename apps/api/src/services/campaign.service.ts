@@ -1,7 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BriefCapabilityAudit, BriefRulebook, CreateCampaignInput, PlatformTarget, ServiceResult } from '@clip/shared';
+import {
+  normalizeDeadlineDateIso,
+  type BriefCapabilityAudit,
+  type BriefRulebook,
+  type CreateCampaignInput,
+  type PlatformTarget,
+  type ServiceResult
+} from '@clip/shared';
 import { resolveSafeStoragePath } from '../config/storage.js';
 import { campaignRepository } from '../repositories/campaign.repository.js';
 import { auditBriefCapabilities } from './ai/brief-capability-guard.service.js';
@@ -15,6 +22,11 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function toNormalizedDeadlineDate(raw: string | null | undefined): Date | null {
+  const normalized = normalizeDeadlineDateIso(raw);
+  return normalized ? new Date(normalized) : null;
 }
 
 function serializeCampaignSummary(row: {
@@ -120,7 +132,7 @@ export const campaignService = {
       brandOwner: input.brandOwner || null,
       platformTargetsJson: JSON.stringify(input.platformTargets),
       rewardNotes: input.rewardNotes || null,
-      deadlineAt: input.deadlineAt ? new Date(input.deadlineAt) : null
+      deadlineAt: toNormalizedDeadlineDate(input.deadlineAt)
     });
 
     return { ok: true, data: serializeCampaignSummary(created) };
@@ -156,7 +168,7 @@ export const campaignService = {
         : {}),
       ...(input.rewardNotes !== undefined ? { rewardNotes: input.rewardNotes || null } : {}),
       ...(input.deadlineAt !== undefined
-        ? { deadlineAt: input.deadlineAt ? new Date(input.deadlineAt) : null }
+        ? { deadlineAt: toNormalizedDeadlineDate(input.deadlineAt) }
         : {}),
       ...(input.status !== undefined ? { status: input.status } : {})
     });

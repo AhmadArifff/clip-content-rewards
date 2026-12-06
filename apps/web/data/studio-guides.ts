@@ -692,6 +692,34 @@ export const ROUTE_TUTORIALS: RouteTutorial[] = [
       }
     ],
     relatedTroubleIds: ['TS-API-KEY', 'TS-LOCAL-OFFLINE']
+  },
+  {
+    routePattern: '/affiliate',
+    menuTitle: 'Affiliate Commerce Studio (Hub Workspace)',
+    shortLabel: 'Affiliate Hub',
+    category: 'mulai',
+    summary: 'Ruang kerja terpisah khusus produksi video afiliasi TikTok Shop, Shopee Video, dan Tokopedia dengan jembatan 1-klik ke Clipper Rewards.',
+    openRoute: '/affiliate',
+    quickFlow: [
+      'Gunakan Workspace Switcher di header untuk berpindah antara Clipper Rewards dan Affiliate Studio dalam 1 klik',
+      'Pastikan Brankas API BYOK dan FFmpeg lokal sudah hijau agar siap saat modul M26B-M26E aktif',
+      'Gunakan Kalender Publikasi bersama dan Panduan Studio dari sidebar Affiliate tanpa tercampur antrean clipper'
+    ],
+    steps: [
+      {
+        id: 'aff-1',
+        title: 'Jembatan Pindah Workspace 1-Klik',
+        description: 'Gunakan pemilih Clipper / Affiliate di bilah atas kapan pun Anda ingin berpindah konteks sistem tanpa logout ulang.',
+        targetSelector: '[data-tour="workspace-switcher"]'
+      },
+      {
+        id: 'aff-2',
+        title: 'Perangkat Bersama Siap Pakai',
+        description: 'Brankas API BYOK, Kalender Publikasi, Maintenance Disk, dan Panduan otomatis dipakai bersama oleh kedua workspace.',
+        targetSelector: '[data-tour="nav-api-keys"]'
+      }
+    ],
+    relatedTroubleIds: ['TS-API-KEY', 'TS-LOCAL-OFFLINE']
   }
 ];
 

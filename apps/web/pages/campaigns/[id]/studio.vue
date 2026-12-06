@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import type {
-  AudioDiagnostic,
-  BriefCapabilityAudit,
-  BriefRulebook,
-  MediaAssetType,
-  PlatformTarget,
-  SilenceInterval,
-  TranscriptPayload
+import {
+  normalizeDeadlineDateIso,
+  type AudioDiagnostic,
+  type BriefCapabilityAudit,
+  type BriefRulebook,
+  type MediaAssetType,
+  type PlatformTarget,
+  type SilenceInterval,
+  type TranscriptPayload
 } from '@clip/shared';
 import {
   ArrowLeft,
+  CalendarDays,
   Upload,
   CheckCircle2,
   AlertTriangle,
@@ -31,6 +33,7 @@ import BriefCapabilityGuardCard from '~/components/studio/BriefCapabilityGuardCa
 import { apiRequest } from '~/composables/useApi';
 import { useChunkedUploader } from '~/composables/useChunkedUploader';
 import { useThemeStore } from '~/stores/theme';
+import { extractDeadlineDateInput, getDeadlineCountdown } from '~/utils/campaign-deadline';
 
 interface MediaAssetItem {
   id: string;
@@ -56,6 +59,7 @@ interface CampaignDetail {
   brandOwner: string;
   platformTargets: PlatformTarget[];
   rewardNotes: string;
+  deadlineAt: string | null;
   status: string;
   brief: {
     id: string;
@@ -84,6 +88,9 @@ const campaignId = computed(() => String(route.params.id));
 const detail = ref<CampaignDetail | null>(null);
 const loading = ref(false);
 const notice = ref<{ type: 'ok' | 'err' | 'warn'; text: string } | null>(null);
+const deadlineDateInput = ref('');
+const savingDeadline = ref(false);
+const deadlineCountdown = computed(() => getDeadlineCountdown(detail.value?.deadlineAt));
 
 // Brief Upload & Editable Rulebook State
 const pastedBriefText = ref('');
@@ -148,6 +155,7 @@ async function fetchDetail() {
   try {
     const res = await apiRequest<CampaignDetail>(`/api/campaigns/${campaignId.value}`);
     detail.value = res.data;
+    deadlineDateInput.value = extractDeadlineDateInput(res.data?.deadlineAt);
     if (res.data?.brief) {
       pastedBriefText.value = res.data.brief.rawText;
       syncEditableRulebook(res.data.brief.rulebook);
@@ -156,6 +164,39 @@ async function fetchDetail() {
     notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal memuat detail campaign.' };
   } finally {
     loading.value = false;
+  }
+}
+
+async function handleSaveDeadline(clear = false) {
+  savingDeadline.value = true;
+  notice.value = null;
+  try {
+    const nextValue = clear
+      ? null
+      : deadlineDateInput.value
+        ? normalizeDeadlineDateIso(deadlineDateInput.value)
+        : null;
+    await apiRequest(`/api/campaigns/${campaignId.value}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ deadlineAt: nextValue })
+    });
+    if (clear) {
+      deadlineDateInput.value = '';
+    }
+    notice.value = {
+      type: 'ok',
+      text: nextValue
+        ? 'Tenggat waktu campaign berhasil disimpan dan siap menjadi acuan jadwal upload.'
+        : 'Tenggat waktu campaign dikosongkan.'
+    };
+    await fetchDetail();
+  } catch (err) {
+    notice.value = {
+      type: 'err',
+      text: err instanceof Error ? err.message : 'Gagal memperbarui tenggat waktu campaign.'
+    };
+  } finally {
+    savingDeadline.value = false;
   }
 }
 
@@ -447,6 +488,49 @@ onMounted(fetchDetail);
           <span>{{ isReadyForM6 ? 'Bahan Lengkap (Siap Generator M6)' : 'Lengkapi Brief & Video Mentah' }}</span>
         </span>
       </div>
+
+      <!-- Baris Tenggat Waktu Campaign (Anti-WIB Shift) -->
+      <section class="studio-card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <CalendarDays class="w-4 h-4 shrink-0" style="color: var(--accent-bg);" />
+          <span class="font-bold">Tenggat Waktu Campaign:</span>
+          <span
+            v-if="deadlineCountdown"
+            class="px-2 py-0.5 rounded font-semibold whitespace-nowrap"
+            :class="deadlineCountdown.badgeClass"
+          >
+            {{ deadlineCountdown.dateLabel }} ({{ deadlineCountdown.countdownLabel }})
+          </span>
+          <span v-else class="studio-muted">Belum diatur (opsional, berguna untuk pengingat batas upload di Kalender)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="studio-campaign-deadline" class="sr-only">Tanggal tenggat waktu campaign</label>
+          <input
+            id="studio-campaign-deadline"
+            v-model="deadlineDateInput"
+            type="date"
+            class="studio-input !w-auto !min-h-[38px] text-xs"
+          />
+          <button
+            type="button"
+            class="studio-btn-secondary text-xs !min-h-[38px]"
+            :disabled="savingDeadline"
+            @click="handleSaveDeadline(false)"
+          >
+            {{ savingDeadline ? 'Menyimpan...' : 'Simpan Tenggat' }}
+          </button>
+          <button
+            v-if="detail?.deadlineAt"
+            type="button"
+            class="studio-btn-secondary text-xs !min-h-[38px] studio-muted"
+            :disabled="savingDeadline"
+            @click="handleSaveDeadline(true)"
+          >
+            Hapus
+          </button>
+        </div>
+      </section>
 
       <div
         v-if="notice"

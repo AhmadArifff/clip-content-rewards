@@ -119,14 +119,14 @@ describe('M25C - In-App Interactive Guide Catalog, Troubleshooter Grounding & Re
     }
   });
 
-  it('mendaftarkan versi v2.9.0-M25C dan kapabilitas in_app_interactive_guide pada System Capability Registry', () => {
-    expect(CURRENT_SYSTEM_VERSION).toBe('v2.9.0-M25C');
+  it('mendaftarkan versi >= v2.9.0-M25C dan kapabilitas in_app_interactive_guide pada System Capability Registry', () => {
+    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.\d+\.\d+-M2\d/);
     const spec = getEngineSpecByKey('in_app_interactive_guide');
     expect(spec).toBeDefined();
     expect(spec?.status).toBe('supported');
 
     const snapshot = loadSystemCapabilitySnapshot(true);
-    expect(snapshot.systemVersion).toBe('v2.9.0-M25C');
+    expect(snapshot.systemVersion).toBe(CURRENT_SYSTEM_VERSION);
     expect(snapshot.docsRootAvailable).toBe(true);
     expect(snapshot.docsIndexedCount).toBeGreaterThanOrEqual(17);
   });

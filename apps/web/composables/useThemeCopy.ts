@@ -16,6 +16,9 @@ export interface ThemeCopyDeck {
   navApiKeys: string;
   navPresets: string;
   navGuide: string;
+  navAffiliateHub: string;
+  affiliateTitle: string;
+  affiliateSubtitle: string;
   helpButtonLabel: string;
   guideTitle: string;
   guideSubtitle: string;
@@ -63,6 +66,9 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Brankas API & Mesin',
     navPresets: 'Preset Parameter',
     navGuide: 'Panduan & Playbook',
+    navAffiliateHub: 'Affiliate Hub',
+    affiliateTitle: 'Konsol Affiliate Commerce Studio (Tahap M26)',
+    affiliateSubtitle: 'Workspace khusus konten afiliasi TikTok Shop, Shopee Video, dan Tokopedia yang terpisah bersih dari antrean Clipper Rewards.',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Panduan Operasional, Alur Workcase & Pusat Solusi',
     guideSubtitle: 'Cek kesiapan studio secara live, ikuti alur produksi end-to-end sesuai jenis brief, jalankan tur per menu, atau cari solusi kendala secara instan.',
@@ -108,6 +114,9 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Koneksi AI & Studio',
     navPresets: 'Pustaka Preset',
     navGuide: 'Panduan Studio',
+    navAffiliateHub: 'Meja Affiliate',
+    affiliateTitle: 'Meja Produksi Affiliate Commerce Studio (Tahap M26)',
+    affiliateSubtitle: 'Ruang kerja terpisah untuk katalog produk, profil UGC berizin, jadwal sprint 7 hari, dan evaluasi konversi marketplace.',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Buku Panduan Redaksi, Alur Kerja & Pemecahan Masalah',
     guideSubtitle: 'Pelajari urutan produksi untuk setiap jenis brief, tinjau checklist kesiapan akun Anda, dan temukan langkah perbaikan saat menemui hambatan.',
@@ -153,6 +162,9 @@ const COPY_MAP: Record<ThemeId, ThemeCopyDeck> = {
     navApiKeys: 'Otak AI & Mesin',
     navPresets: 'Chip Preset Cepat',
     navGuide: 'Panduan & Solusi',
+    navAffiliateHub: 'Affiliate Hub',
+    affiliateTitle: 'Workbench Affiliate Commerce Studio (Tahap M26)',
+    affiliateSubtitle: 'Ruang khusus bikin video afiliasi TikTok Shop, Shopee & Tokopedia tanpa tercampur antrean clipper. Modul produksi hadir bertahap di M26B-M26E!',
     helpButtonLabel: 'Panduan',
     guideTitle: 'Panduan Cepat, Alur Workcase & Pusat Solusi',
     guideSubtitle: 'Biar langsung lancar tanpa bingung! Cek kesiapan studio otomatis, ikuti alur per jenis konten, ulangi tur menu kapan saja, atau atasi error 1-klik.',

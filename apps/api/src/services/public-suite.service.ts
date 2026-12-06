@@ -1,0 +1,174 @@
+import {
+  PublicSuiteOverviewSchema,
+  type PublicSuiteOverview,
+  type ServiceResult
+} from '@clip/shared';
+import {
+  CURRENT_SYSTEM_VERSION,
+  ENGINE_CAPABILITY_MANIFEST,
+  loadSystemCapabilitySnapshot
+} from './system-capability-registry.js';
+
+// Endpoint publik Company Profile wajib 100% zero-PII dan tidak boleh membaca tabel user/campaign/API key.
+export const publicSuiteService = {
+  getPublicOverview(): ServiceResult<PublicSuiteOverview> {
+    const snapshot = loadSystemCapabilitySnapshot();
+    const liveCapabilitiesCount = ENGINE_CAPABILITY_MANIFEST.filter(
+      (spec) => spec.status === 'supported'
+    ).length;
+
+    const payload: PublicSuiteOverview = PublicSuiteOverviewSchema.parse({
+      suiteName: 'Clip & Commerce AI Studio',
+      suiteTagline:
+        'Dua workspace produksi video lokal ($0 biaya render) yang terpisah rapi namun terhubung 1-klik: Clip Content Rewards untuk campaign CPM dan Affiliate Commerce Studio untuk video produk & UGC marketplace.',
+      systemVersion: CURRENT_SYSTEM_VERSION,
+      localExecutionGuarantee:
+        '100% Lokal di Perangkat Anda (FFmpeg + SQLite WAL + Brankas BYOK AES-256-GCM)',
+      hardwareProfileNote:
+        'CPU-First ramah laptop 8 GB RAM; fitur AI Visual/Avatar opsional selalu melalui gerbang persetujuan biaya & hardware.',
+      stats: {
+        liveCapabilitiesCount,
+        docsIndexedCount: snapshot.docsIndexedCount,
+        activeWorkspacesCount: 1,
+        inDevWorkspacesCount: 1,
+        supportedPlatformsCount: 6
+      },
+      workspaces: [
+        {
+          id: 'clipper',
+          name: 'Clip Content Rewards',
+          shortLabel: 'Clipper Rewards',
+          badge: 'LIVE & SIAP PRODUKSI',
+          status: 'live',
+          tagline:
+            'Ubah brief campaign PDF/DOCX dan rekaman mentah (atau lagu sound-only) menjadi batch klip vertikal 9:16 patuh brief, skor viral terukur, serta siap cair payout.',
+          moneyPath:
+            'Brief Compliance + Hook 3 Detik + Audio QA -> Retensi & Views Tinggi -> Syarat Payout Campaign CPM Cair',
+          targetPlatforms: ['TikTok 9:16', 'Instagram Reels', 'YouTube Shorts', 'YouTube 16:9'],
+          readyFeatures: [
+            'Parser Brief PDF/DOCX + Payout Guard & Kunci Audio Live Asli 100%',
+            'AI Auto-Editor Batch 3-10 Variasi (EDL JSON + Safe-Zone + Smart SFX $0)',
+            'Semantic Music Video Studio (/music-studio) untuk brief sound-only visual bebas',
+            'Retake/Mistake Cutter (Review-Gated) & Audio Mix Loudness QA Meter (BS.1770)',
+            'Autopsi Algoritma 4 Pilar, Originality Shield, Brand Kit & Panduan Interaktif (/guide)',
+            'Input & Pengingat Tenggat Waktu Campaign (anti-geser timezone WIB)'
+          ],
+          upcomingFeatures: [
+            'M26B: Kalender Drag & Drop gaya Google Calendar lengkap garis batas deadline campaign',
+            'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran (Keputusan Scale / Iterate / Kill)'
+          ],
+          loginRoute: '/login?workspace=clipper',
+          homeRoute: '/campaigns'
+        },
+        {
+          id: 'affiliate',
+          name: 'Affiliate Commerce Studio',
+          shortLabel: 'Affiliate Studio',
+          badge: 'DALAM PENGEMBANGAN (M26)',
+          status: 'in_development',
+          tagline:
+            'Workspace terpisah khusus konten afiliasi TikTok Shop, Shopee Video, dan Tokopedia dengan Brankas Produk, UGC wajah/tubuh pemilik, dan rencana posting 7 hari ke depan.',
+          moneyPath:
+            'Info Produk Akurat + Safe-Zone Keranjang Kuning + UGC Konsisten -> Klik Keranjang & Order -> Komisi Afiliasi Cair',
+          targetPlatforms: ['TikTok Shop', 'Shopee Video', 'Tokopedia Video'],
+          readyFeatures: [
+            'M26A: Hub Workspace Affiliate terpisah, Login Kontekstual & Jembatan Switcher 1-Klik',
+            'Brankas API BYOK bersama (AES-256-GCM) & System Doctor lokal siap pakai',
+            'Akses langsung Kalender Publikasi bersama & Pusat Panduan (/guide)'
+          ],
+          upcomingFeatures: [
+            'M26B: Kalender Drag & Drop 7-Day Sprint dengan penanda jadwal evaluasi H+1, H+3, H+7',
+            'M26C: Brankas Produk, Info Parser Anti-Overclaim & Brankas Talent UGC (foto/klip/suara dengan persetujuan)',
+            'M26D: Generator Video Afiliasi 3-Tier (CPU $0, 2.5D UGC, hingga Avatar GPU/Cloud dengan Cost Gate) + Safe-Zone Keranjang',
+            'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran lintas 7 hari ke depan (Analis, Kreatif, Konversi, Kepatuhan)'
+          ],
+          loginRoute: '/login?workspace=affiliate',
+          homeRoute: '/affiliate'
+        }
+      ],
+      sharedPillars: [
+        {
+          id: 'single-local-vault',
+          title: 'Satu Akun Lokal & Brankas BYOK Bersama',
+          status: 'live',
+          description:
+            'Login sekali untuk dua sistem. Kunci API Gemini, OpenAI, Claude, dan Groq tetap terenkripsi AES-256-GCM di mesin Anda tanpa input ulang.'
+        },
+        {
+          id: 'google-calendar-timeline',
+          title: 'Kalender Timeline Drag & Drop (Clipper & Affiliate)',
+          status: 'in_development',
+          description:
+            'Jadwal upload interaktif bergaya Google Calendar di M26B: lengkap pengingat deadline campaign Clipper, sprint 7 hari Affiliate, dan Undo cepat.'
+        },
+        {
+          id: 'virtual-team-audit',
+          title: 'Hub Audit & Evaluasi Tim Virtual 4 Peran',
+          status: 'planned',
+          description:
+            'Evaluasi terstruktur H+1, H+3, H+7 hingga minggu berikutnya dari 4 sudut pandang independen untuk menghasilkan aksi Scale, Iterate, atau Kill.'
+        },
+        {
+          id: 'guided-troubleshooter',
+          title: 'Panduan Interaktif & Laci Solusi (/guide)',
+          status: 'live',
+          description:
+            'Checklist kesiapan studio live, tur langkah demi langkah per menu, dan pencocokan solusi otomatis berbasis kode kendala aktual.'
+        }
+      ],
+      roadmap: [
+        {
+          code: 'M26A',
+          title: 'Company Profile, Login Kontekstual, Switcher 1-Klik & Tenggat Campaign',
+          status: 'live',
+          statusLabel: 'Aktif Sekarang',
+          workspaceScope: 'shared',
+          summary:
+            'Beranda Suite (/), endpoint overview publik zero-PII, pemilihan workspace sejak login, switcher 1-klik di 3 tema, hub Affiliate jujur, dan tenggat waktu campaign.'
+        },
+        {
+          code: 'M26B',
+          title: 'Kalender Timeline Interaktif Drag & Drop Gaya Google Calendar',
+          status: 'in_development',
+          statusLabel: 'Tahap Berikutnya',
+          workspaceScope: 'shared',
+          summary:
+            'Tampilan bulanan & mingguan drag-and-drop dengan animasi halus, penjaga deadline campaign Clipper, penanda evaluasi H+1/H+3/H+7, dan tombol pindah cepat mobile.'
+        },
+        {
+          code: 'M26C',
+          title: 'Brankas Produk Affiliate, Info Parser Anti-Overclaim & Talent UGC',
+          status: 'planned',
+          statusLabel: 'Terjadwal',
+          workspaceScope: 'affiliate',
+          summary:
+            'Unggah foto/video produk + deskripsi untuk TikTok Shop, Shopee, Tokopedia, serta profil foto/klip wajah & tubuh user berizin eksplisit.'
+        },
+        {
+          code: 'M26D',
+          title: 'Generator Video Afiliasi 3-Tier & Safe-Zone Keranjang Marketplace',
+          status: 'planned',
+          statusLabel: 'Terjadwal',
+          workspaceScope: 'affiliate',
+          summary:
+            'Render lokal $0 (Tier 1 & 2.5D Tier 2) dan opsi Avatar Tier 3 ber-Cost Gate, lengkap Safe-Zone Keranjang Kuning/Oranye/Hijau dan auto-isi sprint 7 hari.'
+        },
+        {
+          code: 'M26E',
+          title: 'Hub Audit & Evaluasi Tim Virtual 4 Peran (Clipper + Affiliate)',
+          status: 'planned',
+          statusLabel: 'Terjadwal',
+          workspaceScope: 'shared',
+          summary:
+            'Meja evaluasi kinerja 7 hari ke depan dengan 4 peran independen (Analis, Kreatif, Strategis/Konversi, Kepatuhan) yang langsung memasok rencana sprint berikutnya.'
+        }
+      ],
+      generatedAt: new Date().toISOString()
+    });
+
+    return {
+      ok: true,
+      data: payload
+    };
+  }
+};

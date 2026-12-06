@@ -25,11 +25,13 @@ export const useAuthStore = defineStore('auth', {
       if (this.initialized) return;
       this.loading = true;
       try {
-        const statusRes = await apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status');
+        const statusRes = await apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status', {
+          silent: true
+        });
         this.needsSetup = Boolean(statusRes.data?.needsSetup);
         if (!this.needsSetup) {
           try {
-            const meRes = await apiRequest<StudioUser>('/api/auth/me');
+            const meRes = await apiRequest<StudioUser>('/api/auth/me', { silent: true });
             this.user = meRes.data;
           } catch {
             this.user = null;

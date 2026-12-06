@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { doctorService } from '../services/doctor.service.js';
+import { publicSuiteService } from '../services/public-suite.service.js';
 import { sendServiceResult } from '../utils/http.js';
 
 export const systemRouter = Router();
@@ -20,6 +21,11 @@ systemRouter.get('/health', (_req, res) => {
     },
     error: null
   });
+});
+
+systemRouter.get('/system/public-overview', (_req, res) => {
+  const result = publicSuiteService.getPublicOverview();
+  sendServiceResult(res, result);
 });
 
 systemRouter.get('/system/doctor', requireAuth, async (req, res, next) => {

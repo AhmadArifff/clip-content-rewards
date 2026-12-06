@@ -441,6 +441,19 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [ ] **`M24B` (Pilar B - Renderer Opsi A 100% Gratis CPU + Mesin Kamera 2.5D Opsi B Lokal):** Opsi A merender *Code-Artistic / Kinetic Lyric* & *Semantic Stock / Local B-Roll* terkunci ketukan beat (mendukung audio lagu 100% maupun Mute 0% siap tempel Official Sound); Opsi B merender gambar diam (unggahan user atau cloud) menjadi film 2.5D (`zoompan` half-res anti-OOM + transisi `xfade`); hasil MP4 langsung masuk ke tabel `Clip` Campaign asal.
 - [ ] **`M24C` (Pilar C - Opsional AI Visual Generator Bridge & `audio8-tts`):** Jembatan BYOK Cloud Image (untuk Opsi B otomatis), ComfyUI Lokal `:8188` (terkunci keras jika perangkat non-CUDA / VRAM < 8 GB), dan Cloud BYOK AI Video (Seedance/Veo/fal.ai/`make-an-anime`) dengan **Mandatory Cost Estimate Gate** + guard keras `aiVisualPolicy: forbidden_no_ai`, plus opsi narasi `audio8-tts`.
 
+#### Story 8.8: Dual-Workspace Creator Suite Hub (`/`), Context-Aware Login, 1-Klik Switcher & Campaign Deadline (`M26A` - 100% Lokal `$0`)
+**As a** kreator yang menjalankan dua lini produksi berbeda (**Clip Content Rewards** untuk campaign CPM dan **Affiliate Commerce Studio** untuk TikTok Shop, Shopee, Tokopedia),
+**I want to** memiliki halaman Company Profile (`/`) yang menjelaskan kedua sistem beserta status fitur aktif vs pengembangan secara transparan, memilih sistem tujuan sejak login, berpindah workspace 1-klik di ketiga tema tanpa login ulang, serta mencatat tenggat waktu campaign anti-geser timezone WIB,
+**So that** tampilan kerja Clipper dan Affiliate tetap terpisah rapi, tidak membingungkan, dan siap menyambut Kalender Drag & Drop `M26B` serta produksi Affiliate `M26C`-`M26E`.
+
+**Priority:** `P0 (V2.10 Dual-Workspace Foundation)` | **Milestone:** `M26A (Done)` | **Blueprint:** [blueprint-suite-affiliate-and-audit-hub.md](./.agents/knowledge/blueprint-suite-affiliate-and-audit-hub.md)
+
+**Acceptance Criteria:**
+- [x] **Given** pengunjung atau user yang sudah login (Remember Me 30 hari) membuka `/`, **Then** tampil halaman Company Profile Suite yang memuat data dari `GET /api/system/public-overview` (100% zero-PII, zero query tabel user/campaign/API key) lengkap dengan 2 kartu peluncur workspace dan peta roadmap `M26A`-`M26E`.
+- [x] **Given** user memilih Clipper atau Affiliate dari `/` atau `/login?workspace=...`, **When** login berhasil, **Then** `useWorkspaceStore` mengarahkan langsung ke `/campaigns` atau `/affiliate` menggunakan 1 akun lokal & 1 Brankas API BYOK bersama.
+- [x] **Given** user berada di dalam studio pada salah satu dari 3 tema (`editing-room`, `daylight-editorial`, `creator-tactile`), **When** user menekan tombol switcher `Clipper` / `Affiliate` / `Suite`, **Then** navigasi sidebar/topbar berganti dinamis sesuai konteks workspace tanpa logout dan tanpa horizontal overflow pada viewport mobile `390px`.
+- [x] **Given** user mengisi atau memperbarui `Tenggat Waktu Campaign` (`YYYY-MM-DD`) di `/campaigns` atau `/campaigns/:id/studio`, **Then** tanggal dinormalisasi ke `YYYY-MM-DDT12:00:00.000Z` (UTC noon anti-geser WIB `UTC+7`) dan tampil dengan badge countdown harian akurat.
+
 ---
 
 ## 7. Core Data Contracts (Overview)

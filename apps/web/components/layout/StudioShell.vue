@@ -11,6 +11,7 @@ import {
   KeyRound,
   SlidersHorizontal,
   BookOpen,
+  ShoppingBag,
   HelpCircle,
   Compass,
   LifeBuoy,
@@ -22,10 +23,12 @@ import { apiRequest } from '~/composables/useApi';
 import { useAuthStore } from '~/stores/auth';
 import { useOnboardingStore } from '~/stores/onboarding';
 import { useThemeStore } from '~/stores/theme';
+import { useWorkspaceStore } from '~/stores/workspace';
 import { useThemeCopy } from '~/composables/useThemeCopy';
 import { getRouteTutorial } from '~/data/studio-guides';
 import BrandLogo from '~/components/shared/BrandLogo.vue';
 import ThemeSwitcher from '~/components/shared/ThemeSwitcher.vue';
+import WorkspaceSwitcher from '~/components/shared/WorkspaceSwitcher.vue';
 import GuidedTourModal from '~/components/shared/GuidedTourModal.vue';
 import TroubleHelperDrawer from '~/components/shared/TroubleHelperDrawer.vue';
 
@@ -34,11 +37,36 @@ const router = useRouter();
 const auth = useAuthStore();
 const onboarding = useOnboardingStore();
 const themeStore = useThemeStore();
+const workspaceStore = useWorkspaceStore();
 const copy = useThemeCopy();
 
 const helpMenuOpen = ref(false);
 
 const currentRouteTutorial = computed(() => getRouteTutorial(route.path));
+
+const activeWorkspaceBrand = computed(() =>
+  workspaceStore.current === 'affiliate'
+    ? {
+        titleEditing: 'Affiliate Studio',
+        titleEditorial: 'Affiliate Commerce Studio',
+        titleTactile: 'Affiliate Desk',
+        subtitle: 'Workspace Afiliasi Marketplace (M26)'
+      }
+    : {
+        titleEditing: 'ClipStudio Local',
+        titleEditorial: 'Clip Content Rewards',
+        titleTactile: 'ClipRewards Desk',
+        subtitle: copy.value.brandSubtitle
+      }
+);
+
+function isNavItemActive(to: string): boolean {
+  const basePath = to.split('?')[0];
+  if (basePath === '/affiliate') {
+    return route.path === '/affiliate' || route.path.startsWith('/affiliate/');
+  }
+  return route.path === basePath || route.path.startsWith(`${basePath}/`);
+}
 
 const maintenanceAlerts = ref<{ criticalCount: number; warningCount: number; totalAlerts: number }>({
   criticalCount: 0,
@@ -51,32 +79,52 @@ const capabilityAlerts = ref<{ criticalCount: number; openDiscoveredCount: numbe
   openDiscoveredCount: 0
 });
 
-const navItems = computed(() => [
-  { to: '/campaigns', label: copy.value.navCampaigns, icon: Clapperboard, badge: 0, badgeCritical: false, tourKey: 'nav-campaigns' },
-  { to: '/music-studio', label: copy.value.navMusicStudio, icon: Music2, badge: 0, badgeCritical: false, tourKey: 'nav-music-studio' },
-  { to: '/pacing', label: copy.value.navPacing, icon: Activity, badge: 0, badgeCritical: false, tourKey: '' },
-  { to: '/calendar', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
-  { to: '/brand-kits', label: copy.value.navBrandKits, icon: Palette, badge: 0, badgeCritical: false, tourKey: '' },
-  {
-    to: '/capabilities',
-    label: copy.value.navCapabilities,
-    icon: Radar,
-    badge: capabilityAlerts.value.openDiscoveredCount,
-    badgeCritical: capabilityAlerts.value.criticalCount > 0,
-    tourKey: ''
-  },
-  {
-    to: '/maintenance',
-    label: copy.value.navMaintenance,
-    icon: HardDrive,
-    badge: maintenanceAlerts.value.totalAlerts,
-    badgeCritical: maintenanceAlerts.value.criticalCount > 0,
-    tourKey: ''
-  },
-  { to: '/settings/api-keys', label: copy.value.navApiKeys, icon: KeyRound, badge: 0, badgeCritical: false, tourKey: 'nav-api-keys' },
-  { to: '/settings/presets', label: copy.value.navPresets, icon: SlidersHorizontal, badge: 0, badgeCritical: false, tourKey: '' },
-  { to: '/guide', label: copy.value.navGuide, icon: BookOpen, badge: 0, badgeCritical: false, tourKey: 'nav-guide' }
-]);
+const navItems = computed(() => {
+  if (workspaceStore.current === 'affiliate') {
+    return [
+      { to: '/affiliate', label: copy.value.navAffiliateHub, icon: ShoppingBag, badge: 0, badgeCritical: false, tourKey: 'nav-affiliate-hub' },
+      { to: '/calendar?workspace=affiliate', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
+      {
+        to: '/maintenance',
+        label: copy.value.navMaintenance,
+        icon: HardDrive,
+        badge: maintenanceAlerts.value.totalAlerts,
+        badgeCritical: maintenanceAlerts.value.criticalCount > 0,
+        tourKey: ''
+      },
+      { to: '/settings/api-keys', label: copy.value.navApiKeys, icon: KeyRound, badge: 0, badgeCritical: false, tourKey: 'nav-api-keys' },
+      { to: '/settings/presets', label: copy.value.navPresets, icon: SlidersHorizontal, badge: 0, badgeCritical: false, tourKey: '' },
+      { to: '/guide', label: copy.value.navGuide, icon: BookOpen, badge: 0, badgeCritical: false, tourKey: 'nav-guide' }
+    ];
+  }
+
+  return [
+    { to: '/campaigns', label: copy.value.navCampaigns, icon: Clapperboard, badge: 0, badgeCritical: false, tourKey: 'nav-campaigns' },
+    { to: '/music-studio', label: copy.value.navMusicStudio, icon: Music2, badge: 0, badgeCritical: false, tourKey: 'nav-music-studio' },
+    { to: '/pacing', label: copy.value.navPacing, icon: Activity, badge: 0, badgeCritical: false, tourKey: '' },
+    { to: '/calendar', label: copy.value.navCalendar, icon: CalendarDays, badge: 0, badgeCritical: false, tourKey: '' },
+    { to: '/brand-kits', label: copy.value.navBrandKits, icon: Palette, badge: 0, badgeCritical: false, tourKey: '' },
+    {
+      to: '/capabilities',
+      label: copy.value.navCapabilities,
+      icon: Radar,
+      badge: capabilityAlerts.value.openDiscoveredCount,
+      badgeCritical: capabilityAlerts.value.criticalCount > 0,
+      tourKey: ''
+    },
+    {
+      to: '/maintenance',
+      label: copy.value.navMaintenance,
+      icon: HardDrive,
+      badge: maintenanceAlerts.value.totalAlerts,
+      badgeCritical: maintenanceAlerts.value.criticalCount > 0,
+      tourKey: ''
+    },
+    { to: '/settings/api-keys', label: copy.value.navApiKeys, icon: KeyRound, badge: 0, badgeCritical: false, tourKey: 'nav-api-keys' },
+    { to: '/settings/presets', label: copy.value.navPresets, icon: SlidersHorizontal, badge: 0, badgeCritical: false, tourKey: '' },
+    { to: '/guide', label: copy.value.navGuide, icon: BookOpen, badge: 0, badgeCritical: false, tourKey: 'nav-guide' }
+  ];
+});
 
 async function refreshCapabilityAlerts() {
   if (!auth.user) return;
@@ -140,9 +188,10 @@ watch(
 );
 
 watch(
-  () => route.path,
-  async (newPath) => {
+  () => [route.path, route.query.workspace] as const,
+  async ([newPath, queryWs]) => {
     helpMenuOpen.value = false;
+    workspaceStore.syncFromRoute(newPath, queryWs);
     if (onboarding.pendingTourRoute) {
       await nextTick();
       if (pendingTourTimer) clearTimeout(pendingTourTimer);
@@ -154,6 +203,7 @@ watch(
 );
 
 onMounted(async () => {
+  workspaceStore.syncFromRoute(route.path, route.query.workspace);
   document.addEventListener('click', handleDocumentClick);
   window.addEventListener('keydown', handleGlobalKeydown);
 
@@ -200,9 +250,10 @@ onUnmounted(() => {
 
 async function handleLogout() {
   helpMenuOpen.value = false;
+  const currentWs = workspaceStore.current;
   onboarding.resetSessionOnly();
   await auth.logout();
-  await router.push('/login');
+  await router.push(`/login?workspace=${currentWs}`);
 }
 </script>
 
@@ -218,16 +269,16 @@ async function handleLogout() {
       >
         <div class="space-y-6">
           <div class="flex items-center justify-between md:block">
-            <div class="flex items-center gap-2.5">
+            <NuxtLink to="/" class="flex items-center gap-2.5 hover:opacity-90">
               <BrandLogo size="md" />
               <div class="min-w-0">
                 <span class="font-mono text-[10px] tracking-widest uppercase px-1.5 py-0.5 rounded studio-badge-ok">
                   {{ copy.shortTag }}
                 </span>
-                <p class="studio-heading text-sm font-bold mt-1 tracking-tight leading-tight">ClipStudio Local</p>
-                <p class="text-[11px] studio-muted truncate">{{ copy.brandSubtitle }}</p>
+                <p class="studio-heading text-sm font-bold mt-1 tracking-tight leading-tight">{{ activeWorkspaceBrand.titleEditing }}</p>
+                <p class="text-[11px] studio-muted truncate">{{ activeWorkspaceBrand.subtitle }}</p>
               </div>
-            </div>
+            </NuxtLink>
           </div>
 
           <nav data-tour="shell-nav" class="flex md:flex-col gap-1 overflow-x-auto" aria-label="Navigasi utama">
@@ -238,7 +289,7 @@ async function handleLogout() {
               :data-tour="item.tourKey || undefined"
               class="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded whitespace-nowrap min-h-[44px] transition-colors"
               :style="
-                route.path.startsWith(item.to)
+                isNavItemActive(item.to)
                   ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--accent-soft-fg)', borderLeft: '3px solid var(--accent-bg)' }
                   : { color: 'var(--text-muted)' }
               "
@@ -273,9 +324,12 @@ async function handleLogout() {
           class="px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
           style="background: var(--bg-surface); border-bottom: 1px solid var(--border-color);"
         >
-          <div class="flex items-center gap-2 font-mono text-xs studio-muted">
-            <Cpu class="w-4 h-4" style="color: var(--accent-bg);" />
-            <span>LOCAL ENGINE: FFMPEG + SQLITE WAL</span>
+          <div class="flex items-center gap-3 flex-wrap">
+            <WorkspaceSwitcher />
+            <div class="hidden xl:flex items-center gap-2 font-mono text-xs studio-muted">
+              <Cpu class="w-4 h-4" style="color: var(--accent-bg);" />
+              <span>LOCAL ENGINE: FFMPEG + SQLITE WAL</span>
+            </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <!-- Tombol Panduan (?) Persisten -->
@@ -361,12 +415,15 @@ async function handleLogout() {
       <header style="background: var(--bg-surface); border-bottom: 1px solid var(--border-color);">
         <div class="max-w-5xl mx-auto px-4 md:px-8 py-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <BrandLogo size="md" />
-              <div>
-                <p class="text-[11px] uppercase tracking-[0.2em] studio-muted font-semibold">{{ copy.shortTag }}</p>
-                <h1 class="studio-heading text-2xl font-semibold tracking-tight leading-tight">Clip Content Rewards</h1>
-              </div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <NuxtLink to="/" class="flex items-center gap-3 hover:opacity-90">
+                <BrandLogo size="md" />
+                <div>
+                  <p class="text-[11px] uppercase tracking-[0.2em] studio-muted font-semibold">{{ copy.shortTag }}</p>
+                  <h1 class="studio-heading text-2xl font-semibold tracking-tight leading-tight">{{ activeWorkspaceBrand.titleEditorial }}</h1>
+                </div>
+              </NuxtLink>
+              <WorkspaceSwitcher />
             </div>
             <div class="flex items-center gap-3 flex-wrap">
               <!-- Tombol Panduan (?) Persisten -->
@@ -448,7 +505,7 @@ async function handleLogout() {
               :data-tour="item.tourKey || undefined"
               class="inline-flex items-center gap-2 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors min-h-[40px]"
               :style="
-                route.path.startsWith(item.to)
+                isNavItemActive(item.to)
                   ? { color: 'var(--accent-bg)', borderBottom: '2px solid var(--accent-bg)' }
                   : { color: 'var(--text-muted)', borderBottom: '2px solid transparent' }
               "
@@ -479,12 +536,15 @@ async function handleLogout() {
     <div v-else class="min-h-screen flex flex-col">
       <div class="px-4 md:px-6 pt-4">
         <header class="max-w-6xl mx-auto studio-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <BrandLogo size="md" />
-            <div>
-              <p class="studio-heading text-base font-bold leading-tight">ClipRewards Desk</p>
-              <p class="text-xs studio-muted">{{ copy.brandSubtitle }}</p>
-            </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <NuxtLink to="/" class="flex items-center gap-3 hover:opacity-90">
+              <BrandLogo size="md" />
+              <div>
+                <p class="studio-heading text-base font-bold leading-tight">{{ activeWorkspaceBrand.titleTactile }}</p>
+                <p class="text-xs studio-muted">{{ activeWorkspaceBrand.subtitle }}</p>
+              </div>
+            </NuxtLink>
+            <WorkspaceSwitcher />
           </div>
 
           <nav data-tour="shell-nav" class="flex items-center gap-2 flex-wrap" aria-label="Navigasi workbench">
@@ -495,7 +555,7 @@ async function handleLogout() {
               :data-tour="item.tourKey || undefined"
               class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold transition-transform min-h-[40px]"
               :style="
-                route.path.startsWith(item.to)
+                isNavItemActive(item.to)
                   ? {
                       backgroundColor: 'var(--accent-bg)',
                       color: 'var(--accent-fg)',

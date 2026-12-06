@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.9.0-M25C';
+export const CURRENT_SYSTEM_VERSION = 'v2.10.0-M26A';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -197,6 +197,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M25C In-App Interactive Guide & Contextual Troubleshooter',
     fact: 'Menyediakan menu /guide (Live Quick-Start Checklist, 4 Alur Workcase, direktori tur 13 rute, dan pencarian troubleshooting), Welcome Modal user baru dengan tombol Lewati/Skip persisten per akun, tombol Panduan (?) di seluruh 3 tema, serta Laci Solusi kontekstual yang terhubung ke kode error aktual backend ($0 lokal).'
+  },
+  {
+    key: 'dual_workspace_suite_hub',
+    label: 'Company Profile Suite (/), Context-Aware Login, Workspace Switcher 1-Klik & Tenggat Campaign',
+    category: 'workflow',
+    status: 'supported',
+    moduleRef: 'M26A Dual-Workspace Suite Hub & Campaign Deadline',
+    fact: 'Menyediakan halaman Company Profile publik/autentikasi (/), endpoint publik zero-PII /api/system/public-overview, login kontekstual (?workspace=clipper|affiliate), jembatan pindah workspace 1-klik di seluruh 3 tema, hub Affiliate jujur (/affiliate), serta input tenggat waktu campaign anti-geser timezone WIB.'
   },
   {
     key: 'export_4k_60fps_preset',

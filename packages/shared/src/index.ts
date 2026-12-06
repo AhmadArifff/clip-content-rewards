@@ -866,12 +866,57 @@ export const CampaignStatusSchema = z.enum([
 ]);
 export type CampaignStatus = z.infer<typeof CampaignStatusSchema>;
 
+export function normalizeDeadlineDateIso(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const datePrefixMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+  if (!datePrefixMatch) return null;
+
+  const year = Number(datePrefixMatch[1]);
+  const month = Number(datePrefixMatch[2]);
+  const day = Number(datePrefixMatch[3]);
+  const check = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  if (
+    Number.isNaN(check.getTime()) ||
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  if (trimmed.length > 10 && Number.isNaN(Date.parse(trimmed))) {
+    return null;
+  }
+
+  return `${datePrefixMatch[1]}-${datePrefixMatch[2]}-${datePrefixMatch[3]}T12:00:00.000Z`;
+}
+
+export const CampaignDeadlineInputSchema = z
+  .union([z.string().trim(), z.null()])
+  .optional()
+  .transform((val, ctx) => {
+    if (val === undefined) return undefined;
+    if (val === null || val === '') return null;
+    const normalized = normalizeDeadlineDateIso(val);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Format tenggat waktu tidak valid. Gunakan format tanggal YYYY-MM-DD.'
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
 export const CreateCampaignInputSchema = z.object({
   title: z.string().trim().min(2).max(140),
   brandOwner: z.string().trim().max(100).optional().default(''),
   platformTargets: z.array(PlatformTargetSchema).min(1).default(['tiktok', 'youtube_shorts']),
   rewardNotes: z.string().trim().max(500).optional().default(''),
-  deadlineAt: z.string().datetime().nullable().optional()
+  deadlineAt: CampaignDeadlineInputSchema
 });
 export type CreateCampaignInput = z.infer<typeof CreateCampaignInputSchema>;
 
@@ -880,7 +925,7 @@ export const UpdateCampaignInputSchema = z.object({
   brandOwner: z.string().trim().max(100).optional(),
   platformTargets: z.array(PlatformTargetSchema).min(1).optional(),
   rewardNotes: z.string().trim().max(500).optional(),
-  deadlineAt: z.string().datetime().nullable().optional(),
+  deadlineAt: CampaignDeadlineInputSchema,
   status: CampaignStatusSchema.optional()
 });
 
@@ -1610,6 +1655,66 @@ export const ToggleMusicVoiceoverInputSchema = z.object({
   voiceoverScriptText: z.string().max(2500).optional()
 });
 export type ToggleMusicVoiceoverInput = z.infer<typeof ToggleMusicVoiceoverInputSchema>;
+
+export const StudioWorkspaceIdSchema = z.enum(['clipper', 'affiliate']);
+export type StudioWorkspaceId = z.infer<typeof StudioWorkspaceIdSchema>;
+
+export const PublicSuiteModuleStatusSchema = z.enum(['live', 'in_development', 'planned']);
+export type PublicSuiteModuleStatus = z.infer<typeof PublicSuiteModuleStatusSchema>;
+
+export const PublicWorkspaceCardSchema = z.object({
+  id: StudioWorkspaceIdSchema,
+  name: z.string().min(2).max(120),
+  shortLabel: z.string().min(2).max(40),
+  badge: z.string().min(2).max(60),
+  status: PublicSuiteModuleStatusSchema,
+  tagline: z.string().min(10).max(240),
+  moneyPath: z.string().min(10).max(220),
+  targetPlatforms: z.array(z.string().min(2).max(40)).min(1).max(8),
+  readyFeatures: z.array(z.string().min(4).max(180)).max(12),
+  upcomingFeatures: z.array(z.string().min(4).max(180)).max(12),
+  loginRoute: z.string().min(1).max(80),
+  homeRoute: z.string().min(1).max(80)
+});
+export type PublicWorkspaceCard = z.infer<typeof PublicWorkspaceCardSchema>;
+
+export const PublicRoadmapPillarSchema = z.object({
+  code: z.string().min(2).max(20),
+  title: z.string().min(4).max(120),
+  status: PublicSuiteModuleStatusSchema,
+  statusLabel: z.string().min(2).max(40),
+  workspaceScope: z.enum(['shared', 'clipper', 'affiliate']),
+  summary: z.string().min(10).max(240)
+});
+export type PublicRoadmapPillar = z.infer<typeof PublicRoadmapPillarSchema>;
+
+export const PublicSharedPillarSchema = z.object({
+  id: z.string().min(2).max(40),
+  title: z.string().min(4).max(100),
+  status: PublicSuiteModuleStatusSchema,
+  description: z.string().min(10).max(220)
+});
+export type PublicSharedPillar = z.infer<typeof PublicSharedPillarSchema>;
+
+export const PublicSuiteOverviewSchema = z.object({
+  suiteName: z.string().min(2).max(120),
+  suiteTagline: z.string().min(10).max(240),
+  systemVersion: z.string().min(3).max(40),
+  localExecutionGuarantee: z.string().min(10).max(200),
+  hardwareProfileNote: z.string().min(10).max(220),
+  stats: z.object({
+    liveCapabilitiesCount: z.number().int().min(0),
+    docsIndexedCount: z.number().int().min(0),
+    activeWorkspacesCount: z.number().int().min(0),
+    inDevWorkspacesCount: z.number().int().min(0),
+    supportedPlatformsCount: z.number().int().min(1)
+  }),
+  workspaces: z.array(PublicWorkspaceCardSchema).length(2),
+  sharedPillars: z.array(PublicSharedPillarSchema).min(3).max(8),
+  roadmap: z.array(PublicRoadmapPillarSchema).min(3).max(10),
+  generatedAt: z.string().min(8)
+});
+export type PublicSuiteOverview = z.infer<typeof PublicSuiteOverviewSchema>;
 
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import type { PlatformTarget } from '@clip/shared';
-import { Plus, ArrowRight, Trash2, FileText, Film, CheckCircle2, Clock, HardDrive, AlertTriangle } from 'lucide-vue-next';
+import { normalizeDeadlineDateIso, type PlatformTarget } from '@clip/shared';
+import { Plus, ArrowRight, Trash2, FileText, Film, CheckCircle2, Clock, HardDrive, AlertTriangle, CalendarDays } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import { apiRequest } from '~/composables/useApi';
 import { useThemeCopy } from '~/composables/useThemeCopy';
 import { useThemeStore } from '~/stores/theme';
+import { getDeadlineCountdown } from '~/utils/campaign-deadline';
 
 interface CampaignSummary {
   id: string;
@@ -41,6 +42,7 @@ const retentionAlert = ref<{
 const title = ref('');
 const brandOwner = ref('');
 const rewardNotes = ref('');
+const deadlineDate = ref('');
 const selectedPlatforms = ref<PlatformTarget[]>(['tiktok', 'youtube_shorts']);
 const submitting = ref(false);
 
@@ -83,12 +85,14 @@ async function handleCreateCampaign() {
         title: title.value,
         brandOwner: brandOwner.value,
         platformTargets: selectedPlatforms.value,
-        rewardNotes: rewardNotes.value
+        rewardNotes: rewardNotes.value,
+        deadlineAt: deadlineDate.value ? normalizeDeadlineDateIso(deadlineDate.value) : null
       })
     });
     title.value = '';
     brandOwner.value = '';
     rewardNotes.value = '';
+    deadlineDate.value = '';
     showCreateForm.value = false;
     if (res.data?.id) {
       await router.push(`/campaigns/${res.data.id}/studio`);
@@ -240,15 +244,29 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="space-y-1">
-          <label for="camp-reward" class="block text-xs font-semibold">Catatan Reward / CPM (Opsional)</label>
-          <input
-            id="camp-reward"
-            v-model="rewardNotes"
-            type="text"
-            placeholder="Contoh: $1.5 per 1k views, minimal 10k views payout"
-            class="studio-input"
-          />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label for="camp-reward" class="block text-xs font-semibold">Catatan Reward / CPM (Opsional)</label>
+            <input
+              id="camp-reward"
+              v-model="rewardNotes"
+              type="text"
+              placeholder="Contoh: $1.5 per 1k views, minimal 10k views payout"
+              class="studio-input"
+            />
+          </div>
+          <div class="space-y-1">
+            <label for="camp-deadline" class="block text-xs font-semibold">Tenggat Waktu Campaign (Opsional)</label>
+            <input
+              id="camp-deadline"
+              v-model="deadlineDate"
+              type="date"
+              class="studio-input"
+            />
+            <p class="text-[11px] studio-muted">
+              Dipakai sebagai pengingat batas akhir upload &amp; penjaga jadwal di Kalender.
+            </p>
+          </div>
         </div>
 
         <div class="flex flex-wrap gap-3 pt-1">
@@ -330,6 +348,16 @@ onMounted(async () => {
               <span class="inline-flex items-center gap-1 studio-muted">
                 <Film class="w-3.5 h-3.5" />
                 <span>{{ camp.counts.mediaAssets }} Media</span>
+              </span>
+              <span
+                v-if="getDeadlineCountdown(camp.deadlineAt)"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold text-[11px] whitespace-nowrap"
+                :class="getDeadlineCountdown(camp.deadlineAt)?.badgeClass"
+              >
+                <CalendarDays class="w-3 h-3" />
+                <span>
+                  Tenggat {{ getDeadlineCountdown(camp.deadlineAt)?.dateLabel }} ({{ getDeadlineCountdown(camp.deadlineAt)?.countdownLabel }})
+                </span>
               </span>
             </div>
           </div>

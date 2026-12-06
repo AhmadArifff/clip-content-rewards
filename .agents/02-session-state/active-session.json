@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "COMPLETED_M25C",
-  "current_sprint": "M25C (Opsi A) In-App Interactive Guide (/guide), Per-Menu Guided Tour + Skip/Replay & Contextual Troubleshooter - Approved & Released",
-  "active_goal": "M25C telah diverifikasi, diaudit, disetujui user, dan disinkronkan ke GitHub (main & dev). Mempersiapkan Review Task terpisah untuk sinkronisasi & upgrade Standar Universal V3 pada portal documentasi-projects.",
+  "status": "M26A_DONE_AWAITING_USER_APPROVAL",
+  "current_sprint": "M26A Dual-Workspace Creator Suite Foundation (Company Profile /, Context-Aware Login, 1-Klik Workspace Switcher, Hub Affiliate /affiliate, & Campaign Deadline Anti-WIB Shift) - Verified & Ready for User Review",
+  "active_goal": "M26A selesai diimplementasikan, diuji, dan diaudit secara mandiri. Menunggu review & persetujuan eksplisit user sebelum commit/push GitHub dan sebelum memulai Review Task 8 Pilar M26B (Google-Calendar Drag & Drop Timeline).",
   "last_updated": "2026-12-06",
   "completed_milestones": [
     {
@@ -224,14 +224,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Membangun katalog panduan & 16 solusi error code-grounded (studio-guides.ts), Pinia store onboarding.ts terisolasi localStorage per user.id, hook silent-safe useApi.ts, Welcome Modal + tombol Skip setara & Spotlight Tur 13 rute dengan auto-fallback mobile 390px + re-measure tema (GuidedTourModal.vue), Laci Troubleshooting Kontekstual + floating pill non-intrusif (TroubleHelperDrawer.vue), menu /guide 4 tab (Live Checklist, 4 Workcase Playbooks, Direktori 13 Menu, Pusat Solusi), tombol persisten Panduan (?) di 3 tema StudioShell.vue, anchor data-tour pada 5 halaman inti, Registry v2.9.0-M25C, Menu Doc #18 berstandar V3, serta uji otomatis m25c.guide-catalog-and-registry.test.ts."
+    },
+    {
+      "id": "M26A_DUAL_WORKSPACE_SUITE_HUB_AND_DEADLINE",
+      "title": "V2.10 (M26 Pilar A): Company Profile (/), Public Overview Zero-PII, Context-Aware Login, 1-Klik Workspace Switcher, Hub Affiliate & Campaign Deadline Anti-WIB",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-06",
+      "details": "Menambahkan kontrak Zod PublicSuiteOverviewSchema, StudioWorkspaceIdSchema, & normalizeDeadlineDateIso() (@clip/shared); membangun public-suite.service.ts + endpoint publik zero-PII GET /api/system/public-overview; menormalisasi Campaign.deadlineAt ke UTC noon (12:00:00.000Z) pada campaign.service.ts; memperbarui Registry ke v2.10.0-M26A; membangun useWorkspaceStore, auth.global.ts (publik / & /login, izinkan / saat login, silent hydrate), login.vue kontekstual, halaman Company Profile (/), WorkspaceSwitcher.vue 1-klik di 3 tema StudioShell.vue, Hub Affiliate jujur (/affiliate), util campaign-deadline.ts + input/badge deadline di /campaigns & /campaigns/:id/studio, Menu Doc #19 V3, dan 5/5 Vitest m26a."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "Implementasi penuh M25C (Opsi A): Halaman /guide 4 tab (Live Quick-Start Checklist, 4 Workcase Playbooks, Direktori 13 Menu + peluncur tur, Pusat Troubleshooting 16 kode error backend)",
-    "Welcome Modal user baru dengan tombol Lewati (Skip) setara & persisten per user.id di localStorage + tombol persisten Panduan (?) di header ketiga tema StudioShell.vue",
-    "Spotlight GuidedTourModal (auto-fallback mobile 390px + keyboard + re-measure saat ganti tema) & TroubleHelperDrawer terhubung ke useApi.ts ({ silent?: boolean })",
-    "Self-audit 4 celah diperbaiki (silent API option untuk badge/checklist, mobile dropdown inset-x-4, same-route workcase launch, zero as any) + Menu Doc #18 siap format Universal V3 (belum menyentuh documentasi-projects sebelum izin terpisah)"
+    "M26A: Company Profile & Dual-Workspace Suite Launcher (/) terhubung ke endpoint publik zero-PII GET /api/system/public-overview dengan fallback statis instan",
+    "M26A: Context-Aware Login (/login?workspace=clipper|affiliate) + 1 akun lokal & 1 Brankas BYOK bersama + penyatuan redirect auth.global.ts + silent auth hydrate (anti ghost error pill)",
+    "M26A: WorkspaceSwitcher.vue 1-klik di seluruh 3 tema StudioShell.vue + navigasi dinamis Clipper (10 menu) vs Affiliate (6 menu) + Hub Affiliate jujur (/affiliate) tanpa tombol palsu",
+    "M26A: Input & countdown badge Tenggat Waktu Campaign (Campaign.deadlineAt) di /campaigns dan /campaigns/:id/studio ternormalisasi UTC noon (anti-geser timezone WIB) + Menu Doc #19 V3"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -246,6 +253,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menyajikan Review Task terpisah untuk sinkronisasi & upgrade Standar Universal V3 pada repositori documentasi-projects sesuai aturan .agents di sana"
+    "Menunggu review & persetujuan user atas implementasi M26A (preview langsung di http://localhost:3000/) sebelum git commit/push ke main & dev",
+    "Setelah M26A disetujui & ter-push, susun Review Task 8 Pilar untuk M26B (Kalender Timeline Interaktif Drag & Drop gaya Google Calendar untuk Clipper & Affiliate)"
   ]
 }

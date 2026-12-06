@@ -253,3 +253,9 @@ body {
   background-color: var(--status-err-bg);
   color: var(--status-err-fg);
 }
+
+.studio-badge-muted {
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
