@@ -64,7 +64,7 @@ describe('M26A - Public Suite Overview (Zero-PII), Campaign Deadline Anti-WIB Sh
     expect(res.body.success).toBe(true);
 
     const parsed = PublicSuiteOverviewSchema.parse(res.body.data);
-    expect(parsed.systemVersion).toBe('v2.10.0-M26A');
+    expect(parsed.systemVersion).toBe(CURRENT_SYSTEM_VERSION);
     expect(parsed.workspaces.map((w) => w.id)).toEqual(['clipper', 'affiliate']);
     expect(parsed.workspaces[0].status).toBe('live');
     expect(parsed.workspaces[1].status).toBe('in_development');
@@ -169,14 +169,14 @@ describe('M26A - Public Suite Overview (Zero-PII), Campaign Deadline Anti-WIB Sh
     expect(clearRes.body.data.deadlineAt).toBeNull();
   });
 
-  it('mendaftarkan versi v2.10.0-M26A, kapabilitas dual_workspace_suite_hub, dan bebas em-dash (U+2014)', () => {
-    expect(CURRENT_SYSTEM_VERSION).toBe('v2.10.0-M26A');
+  it('mendaftarkan versi >= v2.10.0-M26A, kapabilitas dual_workspace_suite_hub, dan bebas em-dash (U+2014)', () => {
+    expect(CURRENT_SYSTEM_VERSION).toMatch(/^v2\.\d+\.\d+-M2\d/);
     const spec = getEngineSpecByKey('dual_workspace_suite_hub');
     expect(spec).toBeDefined();
     expect(spec?.status).toBe('supported');
 
     const snapshot = loadSystemCapabilitySnapshot(true);
-    expect(snapshot.systemVersion).toBe('v2.10.0-M26A');
+    expect(snapshot.systemVersion).toBe(CURRENT_SYSTEM_VERSION);
 
     const filesToCheck = [
       'apps/api/src/services/public-suite.service.ts',

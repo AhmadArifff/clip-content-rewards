@@ -33,7 +33,7 @@ export interface SystemCapabilitySnapshot {
   loadedAt: string;
 }
 
-export const CURRENT_SYSTEM_VERSION = 'v2.10.0-M26A';
+export const CURRENT_SYSTEM_VERSION = 'v2.11.0-M26B';
 
 // Katalog fakta kemampuan engine aktual saat ini (diperbarui setiap milestone baru dirilis)
 export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
@@ -205,6 +205,14 @@ export const ENGINE_CAPABILITY_MANIFEST: EngineCapabilitySpec[] = [
     status: 'supported',
     moduleRef: 'M26A Dual-Workspace Suite Hub & Campaign Deadline',
     fact: 'Menyediakan halaman Company Profile publik/autentikasi (/), endpoint publik zero-PII /api/system/public-overview, login kontekstual (?workspace=clipper|affiliate), jembatan pindah workspace 1-klik di seluruh 3 tema, hub Affiliate jujur (/affiliate), serta input tenggat waktu campaign anti-geser timezone WIB.'
+  },
+  {
+    key: 'interactive_drag_drop_calendar',
+    label: 'Kalender Timeline Interaktif Drag & Drop Gaya Google Calendar (/calendar), Guard Deadline & Anti-Bentrok',
+    category: 'workflow',
+    status: 'supported',
+    moduleRef: 'M26B Interactive Google-Calendar Drag & Drop Timeline',
+    fact: 'Menyediakan grid Mingguan 7 Hari (Pagi/Siang/Malam) & Bulanan bergaya Google Calendar dengan Dock Siap Upload, Drag & Drop beranimasi FLIP/Spring, Toast Undo 5 detik, Garis & Guard Deadline Campaign, Auto-Schedule Before Deadline, deteksi bentrok jam < 2 jam, pin evaluasi H+1/H+3/H+7, Quick-Move mobile 390px, ekspor .ics, serta laporan Excel 3-sheet.'
   },
   {
     key: 'export_4k_60fps_preset',

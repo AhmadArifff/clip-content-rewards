@@ -51,10 +51,10 @@ export const publicSuiteService = {
             'Semantic Music Video Studio (/music-studio) untuk brief sound-only visual bebas',
             'Retake/Mistake Cutter (Review-Gated) & Audio Mix Loudness QA Meter (BS.1770)',
             'Autopsi Algoritma 4 Pilar, Originality Shield, Brand Kit & Panduan Interaktif (/guide)',
-            'Input & Pengingat Tenggat Waktu Campaign (anti-geser timezone WIB)'
+            'Input & Pengingat Tenggat Waktu Campaign (anti-geser timezone WIB)',
+            'M26B: Kalender Drag & Drop gaya Google Calendar (Mingguan/Bulanan, Guard Deadline, Anti-Bentrok < 2 jam, Undo 5 detik & Ekspor .ics)'
           ],
           upcomingFeatures: [
-            'M26B: Kalender Drag & Drop gaya Google Calendar lengkap garis batas deadline campaign',
             'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran (Keputusan Scale / Iterate / Kill)'
           ],
           loginRoute: '/login?workspace=clipper',
@@ -73,11 +73,10 @@ export const publicSuiteService = {
           targetPlatforms: ['TikTok Shop', 'Shopee Video', 'Tokopedia Video'],
           readyFeatures: [
             'M26A: Hub Workspace Affiliate terpisah, Login Kontekstual & Jembatan Switcher 1-Klik',
-            'Brankas API BYOK bersama (AES-256-GCM) & System Doctor lokal siap pakai',
-            'Akses langsung Kalender Publikasi bersama & Pusat Panduan (/guide)'
+            'M26B: Mesin Kalender Drag & Drop gaya Google Calendar + Pin Evaluasi H+1/H+3/H+7 + Ekspor .ics',
+            'Brankas API BYOK bersama (AES-256-GCM) & System Doctor lokal siap pakai'
           ],
           upcomingFeatures: [
-            'M26B: Kalender Drag & Drop 7-Day Sprint dengan penanda jadwal evaluasi H+1, H+3, H+7',
             'M26C: Brankas Produk, Info Parser Anti-Overclaim & Brankas Talent UGC (foto/klip/suara dengan persetujuan)',
             'M26D: Generator Video Afiliasi 3-Tier (CPU $0, 2.5D UGC, hingga Avatar GPU/Cloud dengan Cost Gate) + Safe-Zone Keranjang',
             'M26E: Hub Audit & Evaluasi Tim Virtual 4 Peran lintas 7 hari ke depan (Analis, Kreatif, Konversi, Kepatuhan)'
@@ -97,9 +96,9 @@ export const publicSuiteService = {
         {
           id: 'google-calendar-timeline',
           title: 'Kalender Timeline Drag & Drop (Clipper & Affiliate)',
-          status: 'in_development',
+          status: 'live',
           description:
-            'Jadwal upload interaktif bergaya Google Calendar di M26B: lengkap pengingat deadline campaign Clipper, sprint 7 hari Affiliate, dan Undo cepat.'
+            'Jadwal upload interaktif bergaya Google Calendar (Mingguan & Bulanan) lengkap guard deadline campaign, anti-bentrok < 2 jam, Undo 5 detik, & ekspor .ics.'
         },
         {
           id: 'virtual-team-audit',
@@ -129,17 +128,17 @@ export const publicSuiteService = {
         {
           code: 'M26B',
           title: 'Kalender Timeline Interaktif Drag & Drop Gaya Google Calendar',
-          status: 'in_development',
-          statusLabel: 'Tahap Berikutnya',
+          status: 'live',
+          statusLabel: 'Aktif Sekarang',
           workspaceScope: 'shared',
           summary:
-            'Tampilan bulanan & mingguan drag-and-drop dengan animasi halus, penjaga deadline campaign Clipper, penanda evaluasi H+1/H+3/H+7, dan tombol pindah cepat mobile.'
+            'Tampilan bulanan & mingguan drag-and-drop dengan animasi halus, penjaga deadline campaign Clipper, deteksi bentrok < 2 jam, penanda evaluasi H+1/H+3/H+7, ekspor .ics, dan tombol pindah cepat mobile.'
         },
         {
           code: 'M26C',
           title: 'Brankas Produk Affiliate, Info Parser Anti-Overclaim & Talent UGC',
-          status: 'planned',
-          statusLabel: 'Terjadwal',
+          status: 'in_development',
+          statusLabel: 'Tahap Berikutnya',
           workspaceScope: 'affiliate',
           summary:
             'Unggah foto/video produk + deskripsi untuk TikTok Shop, Shopee, Tokopedia, serta profil foto/klip wajah & tubuh user berizin eksplisit.'

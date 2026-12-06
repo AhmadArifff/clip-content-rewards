@@ -259,3 +259,88 @@ body {
   color: var(--text-muted);
   border: 1px solid var(--border-color);
 }
+
+/* ==========================================================================
+   M26B: Interactive Google Calendar FLIP / Spring Motion Utilities (GPU-Only)
+   ========================================================================== */
+.cal-card-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, box-shadow 180ms ease, border-color 160ms ease;
+  will-change: transform;
+}
+
+.cal-card-lift:hover {
+  transform: translateY(-2px);
+}
+
+.cal-card-dragging {
+  opacity: 0.55;
+  transform: scale(0.97) rotate(0.6deg);
+}
+
+.cal-dropzone {
+  transition: background-color 150ms ease, border-color 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-dropzone-active {
+  background-color: var(--accent-soft-bg) !important;
+  border-color: var(--accent-bg) !important;
+  box-shadow: inset 0 0 0 1.5px var(--accent-bg);
+}
+
+.cal-dropzone-danger {
+  background-color: var(--status-err-bg) !important;
+  border-color: var(--status-err-fg) !important;
+  box-shadow: inset 0 0 0 1.5px var(--status-err-fg);
+}
+
+@keyframes calSettlePop {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+  60% {
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.cal-settle-pop {
+  animation: calSettlePop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-flip-move {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-flip-enter-active {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.cal-flip-leave-active {
+  transition: transform 160ms ease-in, opacity 140ms ease;
+}
+
+.cal-flip-enter-from,
+.cal-flip-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-card-lift,
+  .cal-card-lift:hover,
+  .cal-card-dragging,
+  .cal-dropzone,
+  .cal-settle-pop,
+  .cal-flip-move,
+  .cal-flip-enter-active,
+  .cal-flip-leave-active {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

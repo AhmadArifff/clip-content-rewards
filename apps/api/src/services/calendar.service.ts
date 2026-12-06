@@ -1,12 +1,14 @@
-import type {
-  AutoScheduleInput,
-  EdlDocument,
-  PublishStatus,
-  ServiceResult,
-  TargetConfig,
-  UpdateClipScheduleInput,
-  UploadPlaybook,
-  ViralScoreCritique
+import {
+  formatStudioPlatformLabel,
+  type AutoScheduleInput,
+  type CalendarEvaluationCheckpoint,
+  type EdlDocument,
+  type PublishStatus,
+  type ServiceResult,
+  type TargetConfig,
+  type UpdateClipScheduleInput,
+  type UploadPlaybook,
+  type ViralScoreCritique
 } from '@clip/shared';
 import { prisma } from '../config/prisma.js';
 import type { XlsxSheetDef } from './export/xlsx-report.builder.js';
@@ -25,6 +27,7 @@ export interface CalendarClipRow {
   batchId: string;
   campaignId: string;
   campaignTitle: string;
+  campaignDeadlineDate: string | null;
   brandOwner: string | null;
   sequenceIndex: number;
   angleTitle: string;
@@ -36,6 +39,9 @@ export interface CalendarClipRow {
   publishStatus: PublishStatus;
   scheduledDate: string | null;
   scheduledSlot: string | null;
+  isAfterDeadline: boolean;
+  hasTimeCollision: boolean;
+  collisionNote: string | null;
   publishedUrl: string | null;
   calendarNote: string | null;
   activeVersionId: string | null;
@@ -98,10 +104,82 @@ function formatAudioSummary(edl: EdlDocument | null): string {
 }
 
 function formatPlatformLabel(platform: string): string {
-  if (platform === 'tiktok') return 'TikTok (9:16)';
-  if (platform === 'youtube_shorts') return 'YouTube Shorts (9:16)';
-  if (platform === 'youtube_long') return 'YouTube Standard (16:9)';
-  return platform;
+  return formatStudioPlatformLabel(platform);
+}
+
+// Parsing jam mulai slot (misal "19:00-21:00 WIB" atau "19.30") ke menit sejak 00:00 untuk deteksi bentrok < 2 jam
+export function parseSlotStartMinutes(slot: string | null | undefined): number | null {
+  if (!slot) return null;
+  const match = slot.match(/(\d{1,2})[:.](\d{2})/);
+  if (!match) return null;
+  const hh = Number(match[1]);
+  const mm = Number(match[2]);
+  if (Number.isNaN(hh) || Number.isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return null;
+  }
+  return hh * 60 + mm;
+}
+
+function annotateSlotCollisions(rows: CalendarClipRow[]): void {
+  const byDayPlatform = new Map<string, CalendarClipRow[]>();
+  for (const row of rows) {
+    row.hasTimeCollision = false;
+    row.collisionNote = null;
+    if (!row.scheduledDate || row.publishStatus === 'unscheduled') continue;
+    const key = `${row.scheduledDate}|${row.platform}`;
+    const list = byDayPlatform.get(key) ?? [];
+    list.push(row);
+    byDayPlatform.set(key, list);
+  }
+
+  for (const group of byDayPlatform.values()) {
+    if (group.length < 2) continue;
+    for (let i = 0; i < group.length; i++) {
+      const a = group[i];
+      const minA = parseSlotStartMinutes(a.scheduledSlot);
+      if (minA === null) continue;
+      for (let j = i + 1; j < group.length; j++) {
+        const b = group[j];
+        const minB = parseSlotStartMinutes(b.scheduledSlot);
+        if (minB === null) continue;
+        const diff = Math.abs(minA - minB);
+        if (diff < 120) {
+          const note = `Bentrok < 2 jam (${diff} mnt) di ${formatPlatformLabel(a.platform)}`;
+          a.hasTimeCollision = true;
+          b.hasTimeCollision = true;
+          if (!a.collisionNote) a.collisionNote = note;
+          if (!b.collisionNote) b.collisionNote = note;
+        }
+      }
+    }
+  }
+}
+
+function buildEvaluationCheckpoints(rows: CalendarClipRow[]): CalendarEvaluationCheckpoint[] {
+  const checkpoints: CalendarEvaluationCheckpoint[] = [];
+  const offsets: Array<{ offsetDays: 1 | 3 | 7; label: 'H+1' | 'H+3' | 'H+7' }> = [
+    { offsetDays: 1, label: 'H+1' },
+    { offsetDays: 3, label: 'H+3' },
+    { offsetDays: 7, label: 'H+7' }
+  ];
+
+  for (const row of rows) {
+    if (row.publishStatus !== 'published' || !row.scheduledDate) continue;
+    for (const off of offsets) {
+      checkpoints.push({
+        offsetDays: off.offsetDays,
+        label: off.label,
+        targetDate: addDaysToDateKey(row.scheduledDate, off.offsetDays),
+        clipId: row.clipId,
+        angleTitle: row.angleTitle,
+        campaignTitle: row.campaignTitle,
+        platform: row.platform
+      });
+    }
+  }
+
+  checkpoints.sort((a, b) => a.targetDate.localeCompare(b.targetDate) || a.offsetDays - b.offsetDays);
+  return checkpoints;
 }
 
 function formatPublishStatusId(status: string): string {
@@ -126,7 +204,7 @@ export const calendarService = {
     filters: CalendarFilterInput
   ): Promise<
     ServiceResult<{
-      campaigns: Array<{ id: string; title: string; brandOwner: string | null }>;
+      campaigns: Array<{ id: string; title: string; brandOwner: string | null; deadlineDate: string | null }>;
       summary: {
         totalReadyClips: number;
         scheduledCount: number;
@@ -135,15 +213,25 @@ export const calendarService = {
         approvedCount: number;
         briefPassCount: number;
         avgViralScore: number;
+        afterDeadlineCount: number;
+        collisionCount: number;
+        evaluationCheckpointsCount: number;
       };
+      evaluationCheckpoints: CalendarEvaluationCheckpoint[];
       items: CalendarClipRow[];
     }>
   > {
-    const campaigns = await prisma.campaign.findMany({
+    const rawCampaigns = await prisma.campaign.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, brandOwner: true }
+      select: { id: true, title: true, brandOwner: true, deadlineAt: true }
     });
+    const campaigns = rawCampaigns.map((c) => ({
+      id: c.id,
+      title: c.title,
+      brandOwner: c.brandOwner,
+      deadlineDate: toDateKeyUtc(c.deadlineAt)
+    }));
 
     const rawClips = await prisma.clip.findMany({
       where: {
@@ -160,7 +248,7 @@ export const calendarService = {
         batch: {
           include: {
             campaign: {
-              select: { id: true, title: true, brandOwner: true }
+              select: { id: true, title: true, brandOwner: true, deadlineAt: true }
             }
           }
         },
@@ -196,11 +284,18 @@ export const calendarService = {
       const playbook = safeJson<UploadPlaybook | null>(activeVer.uploadPlaybookJson, null);
       const dims = safeJson<ViralScoreCritique['dimensions'] | null>(activeVer.scoreBreakdownJson, null);
 
+      const scheduledDate = toDateKeyUtc(clip.scheduledAt);
+      const campaignDeadlineDate = toDateKeyUtc(clip.batch.campaign.deadlineAt);
+      const isAfterDeadline = Boolean(
+        scheduledDate && campaignDeadlineDate && scheduledDate > campaignDeadlineDate
+      );
+
       mapped.push({
         clipId: clip.id,
         batchId: clip.batchId,
         campaignId: clip.batch.campaign.id,
         campaignTitle: clip.batch.campaign.title,
+        campaignDeadlineDate,
         brandOwner: clip.batch.campaign.brandOwner,
         sequenceIndex: clip.sequenceIndex,
         angleTitle: clip.angleTitle,
@@ -210,8 +305,11 @@ export const calendarService = {
         ageGroup: targetConfig?.ageGroup ?? '18-24',
         isApproved: clip.isApproved,
         publishStatus: pubStatus,
-        scheduledDate: toDateKeyUtc(clip.scheduledAt),
+        scheduledDate,
         scheduledSlot: clip.scheduledSlot ?? playbook?.optimalSchedule.bestTimeSlots[0] ?? null,
+        isAfterDeadline,
+        hasTimeCollision: false,
+        collisionNote: null,
         publishedUrl: clip.publishedUrl,
         calendarNote: clip.calendarNote,
         activeVersionId: activeVer.id,
@@ -243,6 +341,9 @@ export const calendarService = {
       return (b.viralScoreTotal ?? 0) - (a.viralScoreTotal ?? 0);
     });
 
+    annotateSlotCollisions(mapped);
+    const evaluationCheckpoints = buildEvaluationCheckpoints(mapped);
+
     const scored = mapped.filter((m) => typeof m.viralScoreTotal === 'number');
     const avgViralScore =
       scored.length > 0
@@ -260,8 +361,12 @@ export const calendarService = {
           unscheduledCount: mapped.filter((m) => m.publishStatus === 'unscheduled').length,
           approvedCount: mapped.filter((m) => m.isApproved).length,
           briefPassCount: mapped.filter((m) => m.briefCompliance === 'pass').length,
-          avgViralScore
+          avgViralScore,
+          afterDeadlineCount: mapped.filter((m) => m.isAfterDeadline).length,
+          collisionCount: mapped.filter((m) => m.hasTimeCollision).length,
+          evaluationCheckpointsCount: evaluationCheckpoints.length
         },
+        evaluationCheckpoints,
         items: mapped
       }
     };
@@ -331,7 +436,14 @@ export const calendarService = {
   async autoScheduleClips(
     userId: string,
     input: AutoScheduleInput
-  ): Promise<ServiceResult<{ scheduledCount: number; startDate: string }>> {
+  ): Promise<
+    ServiceResult<{
+      scheduledCount: number;
+      startDate: string;
+      skippedPastDeadlineCount: number;
+      deadlineWarning: string | null;
+    }>
+  > {
     const allRes = await this.getCalendarOverview(userId, {
       campaignId: input.campaignId,
       batchId: input.batchId
@@ -349,27 +461,40 @@ export const calendarService = {
 
     const targets = allItems
       .filter((item) => item.publishStatus === 'unscheduled' && (!input.onlyApproved || item.isApproved))
-      .sort((a, b) => (b.viralScoreTotal ?? 0) - (a.viralScoreTotal ?? 0));
+      .sort((a, b) => {
+        if (a.isApproved !== b.isApproved) return a.isApproved ? -1 : 1;
+        return (b.viralScoreTotal ?? 0) - (a.viralScoreTotal ?? 0);
+      });
 
     const baseDate = input.startDate ?? todayDateKey();
     const maxPerDay = input.maxPerPlatformPerDay ?? 2;
+    const respectDeadline = input.respectDeadline !== false;
 
     if (targets.length === 0) {
       return {
         ok: true,
-        data: { scheduledCount: 0, startDate: baseDate }
+        data: {
+          scheduledCount: 0,
+          startDate: baseDate,
+          skippedPastDeadlineCount: 0,
+          deadlineWarning: null
+        }
       };
     }
 
     const updates: Array<{ id: string; scheduledAt: Date; scheduledSlot: string; publishStatus: string }> = [];
+    let skippedPastDeadlineCount = 0;
 
     for (const item of targets) {
       let dayOffset = 0;
-      let chosenDate = baseDate;
+      let chosenDate: string | null = null;
       let slotIdx = 0;
 
       while (dayOffset < 120) {
         const candidateDate = addDaysToDateKey(baseDate, dayOffset);
+        if (respectDeadline && item.campaignDeadlineDate && candidateDate > item.campaignDeadlineDate) {
+          break;
+        }
         const key = `${candidateDate}|${item.platform}`;
         const used = occupancy.get(key) ?? 0;
         if (used < maxPerDay) {
@@ -381,8 +506,14 @@ export const calendarService = {
         dayOffset += 1;
       }
 
-      const slots = item.recommendedSlots.length > 0 ? item.recommendedSlots : ['19:00-21:00 WIB', '12:00-13:30 WIB'];
-      const chosenSlot = slots[slotIdx % slots.length] ?? '19:00-21:00 WIB';
+      if (!chosenDate) {
+        skippedPastDeadlineCount += 1;
+        continue;
+      }
+
+      const defaultSlots = ['19:00-21:00 WIB', '12:30-14:30 WIB', '08:30-10:30 WIB'];
+      const slots = item.recommendedSlots.length > 0 ? item.recommendedSlots : defaultSlots;
+      const chosenSlot = slots[slotIdx % slots.length] ?? defaultSlots[slotIdx % defaultSlots.length];
 
       updates.push({
         id: item.clipId,
@@ -392,24 +523,33 @@ export const calendarService = {
       });
     }
 
-    await prisma.$transaction(
-      updates.map((u) =>
-        prisma.clip.update({
-          where: { id: u.id },
-          data: {
-            scheduledAt: u.scheduledAt,
-            scheduledSlot: u.scheduledSlot,
-            publishStatus: u.publishStatus
-          }
-        })
-      )
-    );
+    if (updates.length > 0) {
+      await prisma.$transaction(
+        updates.map((u) =>
+          prisma.clip.update({
+            where: { id: u.id },
+            data: {
+              scheduledAt: u.scheduledAt,
+              scheduledSlot: u.scheduledSlot,
+              publishStatus: u.publishStatus
+            }
+          })
+        )
+      );
+    }
+
+    const deadlineWarning =
+      skippedPastDeadlineCount > 0
+        ? `${skippedPastDeadlineCount} klip belum muat sebelum tenggat campaign. Naikkan batas harian atau geser manual di kalender.`
+        : null;
 
     return {
       ok: true,
       data: {
         scheduledCount: updates.length,
-        startDate: baseDate
+        startDate: baseDate,
+        skippedPastDeadlineCount,
+        deadlineWarning
       }
     };
   },
@@ -534,6 +674,7 @@ export const calendarService = {
         { key: 'scheduledDate', label: 'Tanggal Tayang', width: 15, align: 'center', type: 'text' },
         { key: 'dayName', label: 'Hari', width: 11, align: 'center', type: 'text' },
         { key: 'scheduledSlot', label: 'Slot Jam Optimal', width: 18, align: 'center', type: 'text' },
+        { key: 'campaignDeadline', label: 'Tenggat Campaign', width: 16, align: 'center', type: 'text' },
         { key: 'timezone', label: 'Zona Waktu', width: 18, align: 'center', type: 'text' },
         { key: 'campaignTitle', label: 'Campaign', width: 26, align: 'left', type: 'text' },
         { key: 'platform', label: 'Platform', width: 18, align: 'center', type: 'text' },
@@ -550,6 +691,7 @@ export const calendarService = {
         scheduledDate: item.scheduledDate ?? 'Belum Dijadwalkan',
         dayName: formatDayNameId(item.scheduledDate),
         scheduledSlot: item.scheduledSlot ?? '-',
+        campaignDeadline: item.campaignDeadlineDate ?? '-',
         timezone: item.recommendedTimezone,
         campaignTitle: item.campaignTitle,
         platform: formatPlatformLabel(item.platform),

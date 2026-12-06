@@ -4,7 +4,7 @@
 
 ---
 
-## Peta Modul Terencana (M4 - M26A)
+## Peta Modul Terencana (M4 - M26B)
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -19,7 +19,7 @@
 | **09** | **03-studio** | Reference Video Pacing Cloner (Style-Only Rhythm & Tempo) | `/pacing` | `M11 (V3)` | `Done` | [`03-studio/reference-pacing-cloner.md`](./03-studio/reference-pacing-cloner.md) |
 | **10** | **03-studio** | Visual Multi-Track Timeline Editor Interaktif | `/clips/:clipId` | `M12 (V2)` | `Done` | [`03-studio/visual-timeline-editor.md`](./03-studio/visual-timeline-editor.md) |
 | **11** | **03-studio** | Smart Face-Tracking Auto-Crop 9:16 & Cover Frame Selector | `/clips/:clipId` | `M13 (V2)` | `Done` | [`03-studio/smart-autocrop-dan-cover.md`](./03-studio/smart-autocrop-dan-cover.md) |
-| **12** | **04-export** | Campaign Content Calendar & Export Laporan Excel (`.xlsx` 3-Sheet) | `/calendar` | `M14 (V2)` | `Done` | [`04-export/kalender-dan-excel.md`](./04-export/kalender-dan-excel.md) |
+| **12** | **04-export** | Kalender Timeline Drag & Drop (Google Calendar), Guard Deadline, `.ics` & Export Excel 3-Sheet | `/calendar` | `M14-M26B (V3)` | `Done` | [`04-export/kalender-dan-excel.md`](./04-export/kalender-dan-excel.md) |
 | **13** | **03-studio** | Frame-by-Frame Visual Annotation & Brand Asset Kit Reusable | `/brand-kits` | `M15 (V2)` | `Done` | [`03-studio/anotasi-frame-dan-brand-kit.md`](./03-studio/anotasi-frame-dan-brand-kit.md) |
 | **14** | **04-export** | Storage Maintenance, Lifecycle Retention & Content Hygiene Center | `/maintenance` | `M18 (V2)` | `Done` | [`04-export/maintenance-dan-retensi.md`](./04-export/maintenance-dan-retensi.md) |
 | **15** | **03-studio** | Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Memory | `/clips/:clipId` | `M22 (V2)` | `Done` | [`03-studio/autopsi-performa-dan-originalitas.md`](./03-studio/autopsi-performa-dan-originalitas.md) |

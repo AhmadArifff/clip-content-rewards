@@ -454,6 +454,18 @@ Download Satuan (.mp4 + playbook + .srt + cover)  ATAU  Download Keseluruhan (St
 - [x] **Given** user berada di dalam studio pada salah satu dari 3 tema (`editing-room`, `daylight-editorial`, `creator-tactile`), **When** user menekan tombol switcher `Clipper` / `Affiliate` / `Suite`, **Then** navigasi sidebar/topbar berganti dinamis sesuai konteks workspace tanpa logout dan tanpa horizontal overflow pada viewport mobile `390px`.
 - [x] **Given** user mengisi atau memperbarui `Tenggat Waktu Campaign` (`YYYY-MM-DD`) di `/campaigns` atau `/campaigns/:id/studio`, **Then** tanggal dinormalisasi ke `YYYY-MM-DDT12:00:00.000Z` (UTC noon anti-geser WIB `UTC+7`) dan tampil dengan badge countdown harian akurat.
 
+#### Story 8.9: Kalender Timeline Interaktif Drag & Drop Gaya Google Calendar, Guard Deadline, Anti-Bentrok & Ekspor `.ics` (`M26B` - 100% Lokal `$0`)
+**As a** kreator Clipper Content Rewards maupun Affiliate Commerce,
+**I want to** mengatur jadwal tayang klip secara visual lewat papan kalender Mingguan (7 Hari x Pagi/Siang/Malam) dan Bulanan ala Google Calendar dengan Drag & Drop beranimasi halus, melihat pita merah tenggat campaign beserta peringatan saat melewati deadline, mendeteksi bentrok jam `< 2 jam`, memakai tombol Pindah Cepat di HP, melihat pin evaluasi `H+1/H+3/H+7`, serta mengunduh `.ics` dan Excel 3-sheet,
+**So that** tidak ada klip yang gagal cair karena lewat tenggat campaign maupun saling kanibal jam tayang.
+
+**Priority:** `P0 (V2.11 Interactive Calendar Engine)` | **Milestone:** `M26B (Done)`
+
+**Acceptance Criteria:**
+- [x] **Given** user membuka `/calendar`, **Then** tersedia Dock Siap Upload (`Semua Siap` / `Final`), Grid Mingguan 7 Hari x 3 Pita Jam, Grid Bulanan, dan Tabel Matriks lengkap animasi FLIP/Spring (`prefers-reduced-motion`), Optimistic UI + Toast Undo 5 detik + Auto-Rollback, serta modal Quick-Move untuk layar mobile `390px`.
+- [x] **Given** campaign memiliki `deadlineAt`, **Then** grid menampilkan pita merah `BATAS CAMPAIGN`, drop melewati tenggat memunculkan modal konfirmasi Guard Deadline, dan `POST /api/calendar/auto-schedule` (`respectDeadline: true`) hanya menjadwalkan `<= deadlineAt` sembari melaporkan klip yang tidak muat.
+- [x] **Given** 2 klip pada tanggal & platform sama berjarak `< 2 jam` atau klip berstatus `published`, **Then** sistem menandai `hasTimeCollision` (badge `Bentrok < 2 jam`), mendukung label `Instagram Reels` & marketplace di UI + `.xlsx`, menghasilkan pin evaluasi `H+1/H+3/H+7`, dan menyediakan unduhan `.ics` lokal.
+
 ---
 
 ## 7. Core Data Contracts (Overview)

@@ -1074,12 +1074,41 @@ export const UpdateClipScheduleInputSchema = z.object({
 });
 export type UpdateClipScheduleInput = z.infer<typeof UpdateClipScheduleInputSchema>;
 
+export const STUDIO_PLATFORM_LABELS: Record<string, string> = {
+  tiktok: 'TikTok (9:16)',
+  instagram_reels: 'Instagram Reels (9:16)',
+  youtube_shorts: 'YouTube Shorts (9:16)',
+  youtube_long: 'YouTube Standard (16:9)',
+  tiktok_shop: 'TikTok Shop Affiliate',
+  shopee_video: 'Shopee Video Affiliate',
+  tokopedia: 'Tokopedia Video Affiliate'
+};
+
+export function formatStudioPlatformLabel(platform: string): string {
+  return STUDIO_PLATFORM_LABELS[platform] ?? platform;
+}
+
+export const CalendarTimeBandIdSchema = z.enum(['morning', 'afternoon', 'evening']);
+export type CalendarTimeBandId = z.infer<typeof CalendarTimeBandIdSchema>;
+
+export const CalendarEvaluationCheckpointSchema = z.object({
+  offsetDays: z.union([z.literal(1), z.literal(3), z.literal(7)]),
+  label: z.enum(['H+1', 'H+3', 'H+7']),
+  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  clipId: z.string().min(1),
+  angleTitle: z.string().min(1),
+  campaignTitle: z.string().min(1),
+  platform: z.string().min(1)
+});
+export type CalendarEvaluationCheckpoint = z.infer<typeof CalendarEvaluationCheckpointSchema>;
+
 export const AutoScheduleInputSchema = z.object({
   campaignId: z.string().min(1).optional(),
   batchId: z.string().min(1).optional(),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   maxPerPlatformPerDay: z.number().int().min(1).max(5).default(2),
-  onlyApproved: z.boolean().default(false)
+  onlyApproved: z.boolean().default(false),
+  respectDeadline: z.boolean().optional().default(true)
 });
 export type AutoScheduleInput = z.infer<typeof AutoScheduleInputSchema>;
 

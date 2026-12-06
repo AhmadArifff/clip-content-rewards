@@ -41,15 +41,15 @@ const upcomingPillars = [
   {
     code: 'M26B',
     title: 'Kalender Drag & Drop Gaya Google Calendar (7-Day Sprint)',
-    statusLabel: 'Tahap Berikutnya',
+    statusLabel: 'Aktif Sekarang',
     icon: CalendarDays,
     description:
-      'Geser kartu jadwal video antar tanggal & jam tayang dengan animasi halus, penanda evaluasi H+1 / H+3 / H+7 otomatis, serta mode tombol pindah cepat di layar HP.'
+      'Sudah aktif di menu Kalender! Geser kartu jadwal video antar tanggal & jam tayang dengan animasi halus, penanda evaluasi H+1 / H+3 / H+7 otomatis, ekspor .ics, serta mode pindah cepat mobile.'
   },
   {
     code: 'M26C',
     title: 'Brankas Produk, Info Parser Anti-Overclaim & Brankas Talent UGC',
-    statusLabel: 'Terjadwal',
+    statusLabel: 'Tahap Berikutnya',
     icon: Package,
     description:
       'Simpan foto/video produk & deskripsi untuk TikTok Shop, Shopee, Tokopedia (lengkap penjaga klaim terlarang BPOM/medis), ditambah profil foto/klip wajah & tubuh Anda dengan persetujuan eksplisit.'
@@ -182,11 +182,11 @@ onMounted(async () => {
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <CalendarDays class="w-5 h-5" style="color: var(--accent-bg);" />
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold studio-badge-ok">Aktif (Upgrade M26B)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold studio-badge-ok">Aktif (M26B Drag &amp; Drop)</span>
               </div>
-              <h3 class="font-bold text-sm">Kalender Publikasi &amp; Timeline</h3>
+              <h3 class="font-bold text-sm">Kalender Timeline Drag &amp; Drop</h3>
               <p class="text-xs studio-muted leading-relaxed">
-                Kelola jadwal tayang lintas kanal sekarang. Pada M26B halaman ini akan diperkaya Drag &amp; Drop gaya Google Calendar + sprint 7 hari.
+                Tampilan Mingguan &amp; Bulanan bergaya Google Calendar dengan Drag &amp; Drop, Guard Deadline, Anti-Bentrok, Undo 5 detik, &amp; ekspor .ics.
               </p>
             </div>
             <NuxtLink to="/calendar?workspace=affiliate" class="studio-btn-secondary text-xs w-full justify-between">
@@ -242,7 +242,7 @@ onMounted(async () => {
               </div>
               <span
                 class="px-2 py-0.5 rounded text-[10px] font-bold"
-                :class="item.code === 'M26B' ? 'studio-badge-warn' : 'studio-badge-muted'"
+                :class="item.code === 'M26B' ? 'studio-badge-ok' : item.code === 'M26C' ? 'studio-badge-warn' : 'studio-badge-muted'"
               >
                 {{ item.statusLabel }}
               </span>
