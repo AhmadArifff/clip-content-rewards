@@ -8,9 +8,9 @@
 
 | No | Kategori | Nama Menu / Modul | Route | Milestone | Status | Berkas Dokumen |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
-| **01** | **01-pengaturan** | Autentikasi Lokal & Brankas BYOK API Keys | `/settings/api-keys` | `M4` | `Done` | [`01-pengaturan/byok-api-keys.md`](./01-pengaturan/byok-api-keys.md) |
-| **02** | **01-pengaturan** | Master Presets Dinamis & System Doctor | `/settings/presets` | `M4` | `Done` | [`01-pengaturan/master-presets-doctor.md`](./01-pengaturan/master-presets-doctor.md) |
-| **03** | **02-campaign** | Manajemen Campaign & Parser Brief (`.doc/.docx/.pdf`) | `/campaigns` | `M5` | `Done` | [`02-campaign/campaign-dan-brief.md`](./02-campaign/campaign-dan-brief.md) |
+| **01** | **01-pengaturan** | Autentikasi Lokal (Remember Me 30 Hari) & Brankas BYOK API Keys | `/settings/api-keys` | `M4-M25B (V3)` | `Done` | [`01-pengaturan/byok-api-keys.md`](./01-pengaturan/byok-api-keys.md) |
+| **02** | **01-pengaturan** | Master Presets Dinamis (41 Presets) & System Doctor | `/settings/presets` | `M4-M25A (V3)` | `Done` | [`01-pengaturan/master-presets-doctor.md`](./01-pengaturan/master-presets-doctor.md) |
+| **03** | **02-campaign** | Manajemen Campaign & Parser Brief (`.doc/.docx/.pdf`) + Editable Rulebook | `/campaigns` | `M5-M24A (V3)` | `Done` | [`02-campaign/campaign-dan-brief.md`](./02-campaign/campaign-dan-brief.md) |
 | **04** | **02-campaign** | Raw Video Ingestion, Transkrip & Silence Map | `/campaigns/:id/studio` | `M5` | `Done` | [`02-campaign/raw-media-ingestion.md`](./02-campaign/raw-media-ingestion.md) |
 | **05** | **03-studio** | Target Audience Matrix & Multi-Variant Auto-Editor | `/campaigns/:id/batches/:batchId` | `M6` | `Done` | [`03-studio/ai-video-generator.md`](./03-studio/ai-video-generator.md) |
 | **06** | **03-studio** | Viral Score, Projected Impact, Critique & Upload Playbook | `/clips/:clipId` | `M7` | `Done` | [`03-studio/viral-score-dan-playbook.md`](./03-studio/viral-score-dan-playbook.md) |
@@ -23,7 +23,7 @@
 | **13** | **03-studio** | Frame-by-Frame Visual Annotation & Brand Asset Kit Reusable | `/brand-kits` | `M15 (V2)` | `Done` | [`03-studio/anotasi-frame-dan-brand-kit.md`](./03-studio/anotasi-frame-dan-brand-kit.md) |
 | **14** | **04-export** | Storage Maintenance, Lifecycle Retention & Content Hygiene Center | `/maintenance` | `M18 (V2)` | `Done` | [`04-export/maintenance-dan-retensi.md`](./04-export/maintenance-dan-retensi.md) |
 | **15** | **03-studio** | Post-Upload Algorithm Autopsy, Originality Shield & 70/30 Memory | `/clips/:clipId` | `M22 (V2)` | `Done` | [`03-studio/autopsi-performa-dan-originalitas.md`](./03-studio/autopsi-performa-dan-originalitas.md) |
-| **16** | **01-pengaturan** | Brief Capability Guard & Radar Kapabilitas Fitur Self-Evolving | `/capabilities` | `M23A (V2)` | `Done` | [`01-pengaturan/radar-kapabilitas-fitur.md`](./01-pengaturan/radar-kapabilitas-fitur.md) |
+| **16** | **01-pengaturan** | Brief Capability Guard & Radar Kapabilitas Fitur Self-Evolving | `/capabilities` | `M23A-M25C (V3)` | `Done` | [`01-pengaturan/radar-kapabilitas-fitur.md`](./01-pengaturan/radar-kapabilitas-fitur.md) |
 | **17** | **03-studio** | Semantic Music Video Studio, Device Feasibility Advisor, Local Renderer & AI Visual/TTS Bridge | `/music-studio` | `M24A-C (V2)` | `Done` | [`03-studio/semantic-music-studio.md`](./03-studio/semantic-music-studio.md) |
 | **18** | **01-pengaturan** | Panduan Interaktif Dalam Aplikasi (`/guide`), Tur Per-Menu & Contextual Troubleshooter | `/guide` | `M25C (V3)` | `Done` | [`01-pengaturan/panduan-interaktif-dan-troubleshooter.md`](./01-pengaturan/panduan-interaktif-dan-troubleshooter.md) |
 
