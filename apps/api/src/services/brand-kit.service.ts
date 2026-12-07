@@ -1,12 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type {
-  CreateBrandKitInput,
-  ServiceResult,
-  UpdateBrandKitInput
+import {
+  BrandLayoutThemeSchema,
+  type BrandLayoutTheme,
+  type CreateBrandKitInput,
+  type ServiceResult,
+  type UpdateBrandKitInput
 } from '@clip/shared';
 import { prisma } from '../config/prisma.js';
 import { resolveSafeStoragePath } from '../config/storage.js';
+
+function parseLayoutThemeSafe(raw: string | null | undefined): BrandLayoutTheme | null {
+  if (!raw) return null;
+  try {
+    const parsed = BrandLayoutThemeSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 const ALLOWED_LOGO_MIME: Record<string, string> = {
   'image/png': '.png',
@@ -27,6 +39,7 @@ function formatKitDto(row: {
   logoFilePath: string | null;
   logoOriginalName: string | null;
   defaultCtaTemplate: string | null;
+  layoutThemeJson?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -44,6 +57,7 @@ function formatKitDto(row: {
     logoOriginalName: row.logoOriginalName,
     logoUrl: row.logoFilePath ? `/api/brand-kits/${row.id}/logo?v=${row.updatedAt.getTime()}` : null,
     defaultCtaTemplate: row.defaultCtaTemplate ?? '',
+    layoutTheme: parseLayoutThemeSafe(row.layoutThemeJson),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   };
@@ -76,7 +90,8 @@ export const brandKitService = {
         defaultCaptionStyle: input.defaultCaptionStyle,
         defaultWatermarkPos: input.defaultWatermarkPos,
         defaultWatermarkOpacity: input.defaultWatermarkOpacity,
-        defaultCtaTemplate: input.defaultCtaTemplate || null
+        defaultCtaTemplate: input.defaultCtaTemplate || null,
+        layoutThemeJson: input.layoutTheme ? JSON.stringify(input.layoutTheme) : null
       }
     });
     return { ok: true, data: formatKitDto(created) };
@@ -104,7 +119,10 @@ export const brandKitService = {
         ...(input.defaultCaptionStyle !== undefined ? { defaultCaptionStyle: input.defaultCaptionStyle } : {}),
         ...(input.defaultWatermarkPos !== undefined ? { defaultWatermarkPos: input.defaultWatermarkPos } : {}),
         ...(input.defaultWatermarkOpacity !== undefined ? { defaultWatermarkOpacity: input.defaultWatermarkOpacity } : {}),
-        ...(input.defaultCtaTemplate !== undefined ? { defaultCtaTemplate: input.defaultCtaTemplate || null } : {})
+        ...(input.defaultCtaTemplate !== undefined ? { defaultCtaTemplate: input.defaultCtaTemplate || null } : {}),
+        ...(input.layoutTheme !== undefined
+          ? { layoutThemeJson: input.layoutTheme ? JSON.stringify(input.layoutTheme) : null }
+          : {})
       }
     });
 

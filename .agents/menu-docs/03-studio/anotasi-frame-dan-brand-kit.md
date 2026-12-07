@@ -9,8 +9,8 @@ status: "Done"
 doc_standard: "V3"
 lock_status: "OPEN"
 last_commit: "HEAD"
-last_updated: "2026-12-06"
-last_verified_against_code: "2026-12-06"
+last_updated: "2026-12-07"
+last_verified_against_code: "2026-12-07"
 archify_diagram: "/diagrams/clip-content-rewards/core-architecture.html"
 tags: ["frame-annotation", "pin-notes", "brand-asset-kit", "ass-colors", "watermark", "motlab", "M15"]
 database_tables:
@@ -112,8 +112,8 @@ flowchart TD
 | Lapisan | Berkas Utama | Tanggung Jawab |
 | :--- | :--- | :--- |
 | **Database & Shared** | `apps/api/prisma/schema.prisma` (`ClipAnnotation`, `BrandAssetKit`), `packages/shared/src/index.ts` | Model Prisma & skema Zod `HexColorSchema`, `CreateClipAnnotationInputSchema`, `CreateBrandKitInputSchema` |
-| **Backend Services & Routes** | `apps/api/src/services/brand-kit.service.ts`, `annotation.service.ts`, `apps/api/src/routes/m15.routes.ts`, `apps/api/src/services/media/ass-subtitle.builder.ts` | CRUD Brand Kit + upload logo, CRUD Pin Frame, konversi warna `hexToAssColor()`, & pembersihan folder logo saat hapus |
-| **Frontend UI** | `apps/web/pages/brand-kits.vue`, `apps/web/components/studio/FrameAnnotationOverlay.vue`, `apps/web/pages/clips/[clipId].vue`, `apps/web/components/studio/TargetGeneratorPanel.vue` | Halaman `/brand-kits` 3 tema + pratinjau live 9:16, overlay crosshair pin frame, & dropdown Brand Kit di Studio |
+| **Backend Services & Routes** | `apps/api/src/services/brand-kit.service.ts`, `apps/api/src/services/brand-layout-presets.ts`, `annotation.service.ts`, `apps/api/src/routes/m15.routes.ts`, `apps/api/src/services/media/ass-subtitle.builder.ts` | CRUD Brand Layout Kit (kolom aditif `layout_theme_json`) + upload logo, Katalog 10 Tema Visual 9:16 + Generator Niche (`$0` Lokal & AI BYOK null-safe + cek kontras WCAG AA), CRUD Pin Frame, konversi warna `hexToAssColor()` |
+| **Frontend UI** | `apps/web/pages/brand-kits.vue`, `apps/web/utils/brand-layout-canvas.ts`, `apps/web/components/studio/FrameAnnotationOverlay.vue`, `apps/web/pages/clips/[clipId].vue`, `apps/web/components/studio/TargetGeneratorPanel.vue` | Brand Layout Kit Studio V2 (10 preset tema, Generator Niche, Preview Canvas 4 Scene + toggle Safe-Zone 25%/36%, Export PNG transparan `1080x1920`), overlay pin frame, & dropdown Brand Kit |
 
 ---
 
@@ -121,7 +121,9 @@ flowchart TD
 
 | Endpoint | Auth | Payload / Multipart | Response / Status |
 | :--- | :---: | :--- | :--- |
-| `GET / POST /api/brand-kits` | Wajib Cookie | `CreateBrandKitInput` | `200 OK` / `201 Created` |
+| `GET /api/brand-kits/presets` | Wajib Cookie | - | `200 OK` 10 koleksi tema visual + daftar 12 font Windows-native |
+| `POST /api/brand-kits/generate-draft` | Wajib Cookie | `{ brandName, nichePrompt, safeZonePreset?, useAi? }` | `200 OK` draft Brand Layout Kit + rasio kontras WCAG AA (`0` tulis DB) |
+| `GET / POST /api/brand-kits` | Wajib Cookie | `CreateBrandKitInput` (termasuk `layoutTheme?`) | `200 OK` / `201 Created` |
 | `PATCH / DELETE /api/brand-kits/:id` | Wajib Cookie | `UpdateBrandKitInput` | `200 OK` (delete ikut menghapus `storage/brand-kits/<id>/`) |
 | `POST / GET /api/brand-kits/:id/logo` | Wajib Cookie | `multipart/form-data` (`logo`, <= 5 MB) | `200 OK` / `400 INVALID_LOGO_FORMAT` |
 | `GET / POST /api/clips/:clipId/annotations` | Wajib Cookie | `CreateClipAnnotationInput` (`timestampSec`, `xPct`, `yPct`, `noteText`) | `200 OK` / `201 Created` |
@@ -205,6 +207,7 @@ LIMIT 20;
 ## 11. Observabilitas & Uji Otomatis
 
 - **Suite Integrasi `M15`**: `apps/api/src/__tests__/m15.annotation-brandkit.test.ts` memverifikasi konversi warna `hexToAssColor()`, upload/validasi logo PNG, injeksi Brand Kit ke render FFmpeg nyata, CRUD pin frame, & pembersihan folder logo saat hapus.
+- **Suite Integrasi `M28A` (Brand Layout Kit Studio V2)**: `apps/api/src/__tests__/m28a.brand-layout-kit.test.ts` (3 blok uji: auth 401 & 10 tema Windows-font lulus kontras WCAG AA `>= 4.5:1`, generator draft niche `$0` lokal + deteksi Affiliate Safe-Zone 36% + null-safe AI schema, serta CRUD `layoutThemeJson` backward-compatible dengan kit M15).
 
 ---
 
@@ -214,3 +217,4 @@ LIMIT 20;
 | :--- | :---: | :--- |
 | `2026-11-28` | `v1.1.0-M15` | Rilis `ClipAnnotation` & `BrandAssetKit`, konversi warna ASS `hexToAssColor`, integrasi watermark/font/CTA di worker & renderer, overlay pin frame `-1f/+1f`, & halaman `/brand-kits`. |
 | `2026-12-06` | `v2.14.0-V3` | Upgrade dokumentasi ke Standar V3 Gold (Ringkasan Awam, `uimap`, `usecase`, `runbook` SQL read-only, `.env` Key-Only, & skenario `FN`/`EXC`). |
+| `2026-12-07` | `v2.16.0-M28A` | Upgrade `/brand-kits` menjadi **Brand Layout Kit Studio V2 (Pilar `M28A`)**: kolom aditif `layout_theme_json`, katalog **10 Tema Visual 9:16** (4 warna HEX lolos WCAG AA + dual-font Windows-native), Generator Draft Niche (`$0` Lokal & AI BYOK null-safe), 2 preset Safe-Zone (Creator 25% vs Affiliate 36%), 3 level intensitas overlay, preview Canvas interaktif 4 Scene (*Intro*, *Main Full/Split*, *Highlight/Quote*, *Outro CTA*), & Export PNG transparan `1080x1920`. |

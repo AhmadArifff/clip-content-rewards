@@ -273,14 +273,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-07",
       "details": "Menambahkan StrategyRecommendationInput/ResultSchema & BatchStoredTargetConfigSchema (@clip/shared); membangun target-strategy-recommender.service.ts yang menganalisis 4 sumber data nyata (Brief, fisik FFprobe/transkrip video mentah 9:16 vs 16:9 & dialog vs B-roll, riwayat ClipPerformanceLog drop 0:01 & CampaignLearningPlaybook, serta Brand Kit/Pacing) menjadi N kartu strategi berperingkat skor 0-100 ($0 lokal + opt-in AI BYOK null-safe dengan Hard-Guard strict_keep_original & Mute 0%); menambahkan POST /api/campaigns/:id/batches/recommend-strategies & dukungan aditif variantTargetConfigs[] pada batch.service.ts, edl-director.service.ts, & render-queue.worker.ts; membangun Panel Rekomendasi Strategi Viral (1-Klik Terapkan ke Form + Mode Multi-Strategi) di TargetGeneratorPanel.vue; memperbarui Menu Doc #05 V3 ai-video-generator.md; & terverifikasi 14/14 Vitest + dry-run 2 campaign real (Kitsch x Nic Vans & Samsung Galaxy Z Fold8) + typecheck + build PASS."
+    },
+    {
+      "id": "M28A_BRAND_LAYOUT_KIT_STUDIO_10_THEMES",
+      "title": "V2.16 (M28 Pilar A): Brand Layout Kit Studio V2 (10 Tema 9:16, Generator Niche $0/AI, Preview 4 Scene Safe-Zone & Export PNG 1080x1920)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-07",
+      "details": "Menambahkan kolom aditif nullable layout_theme_json pada BrandAssetKit (0 data terhapus) + kontrak Zod M28A (@clip/shared); membangun brand-layout-presets.ts berisi 10 tema visual 9:16 lengkap (Dark Tech, Clean Minimalist, Cinematic Doc, Bold Kinetic, Glassmorphism, Retro Newspaper, Pop Comic, Warm Cozy, Neo-Brutalism, Dark Luxury) dengan 4 warna HEX teruji WCAG AA >= 4.5:1 & 12 font asli Windows + generator niche ($0 lokal & AI BYOK null-safe); menambahkan GET /api/brand-kits/presets & POST /api/brand-kits/generate-draft; membangun brand-layout-canvas.ts (renderer Canvas 1080x1920 4 scene + export PNG transparan + panduan Safe-Zone 25% Creator / 36% Affiliate) & upgrade total /brand-kits; memperbarui Menu Doc #11 V3; & lulus 7/7 Vitest + typecheck + build."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M26F.2: Perbaikan presisi Smart Paste Affiliate pada HTML DevTools Tokopedia nyata (168.253 -> 1.613 kar, hemat 99%), null-tolerant AI BYOK, dedupe foto HD, & tombol preset cepat Komisi (5%-15%)",
-    "M27: Mesin Rekomendasi Strategi Settingan Viral (target-strategy-recommender.service.ts) memindai Brief + rasio/dialog video mentah + riwayat drop 0:01 -> N strategi berskor 4-komponen ($0 Lokal & AI BYOK null-safe)",
-    "M27: UI Panel Rekomendasi di Section 3 TargetGeneratorPanel.vue dengan tombol 1-Klik Terapkan ke Form & Mode Multi-Strategi (variantTargetConfigs[] berbeda per klip dalam 1 batch)",
-    "Verifikasi: 14/14 Vitest (m27 + m26f + m26e), dry-run 2 campaign real (Kitsch x Nic Vans & Samsung Galaxy Z Fold8), npm run typecheck, & npm run build PASS"
+    "M27: Pushed commit 96e035c (main & dev) + portal docs c4d588a (AI & Local Strategy Recommender + Multi-Strategi Batch)",
+    "M28A: Kolom aditif layout_theme_json pada brand_asset_kits + katalog 10 tema visual 9:16 Windows-font lolos WCAG AA >= 4.5:1",
+    "M28A: Generator Brand Layout Kit Otomatis ($0 Lokal + AI BYOK null-safe), 2 preset Safe-Zone (25% Creator / 36% Affiliate), 3 intensitas overlay, preview Canvas interaktif 4 Scene, & Export PNG transparan 1080x1920 di /brand-kits",
+    "Verifikasi M28A: 7/7 Vitest (m28a + m27), npm run typecheck, & npm run build PASS + siap lanjut Pilar M28B (Integrasi Render MP4 FFmpeg)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",

@@ -1,10 +1,43 @@
 import fs from 'node:fs';
 import type { NextFunction, Request, Response } from 'express';
-import { CreateBrandKitInputSchema, UpdateBrandKitInputSchema } from '@clip/shared';
+import {
+  CreateBrandKitInputSchema,
+  GenerateBrandKitDraftInputSchema,
+  UpdateBrandKitInputSchema
+} from '@clip/shared';
 import { brandKitService } from '../services/brand-kit.service.js';
+import {
+  BRAND_LAYOUT_THEME_PRESETS,
+  WINDOWS_SAFE_FONTS,
+  generateBrandKitDraft
+} from '../services/brand-layout-presets.js';
 import { sendServiceResult } from '../utils/http.js';
 
 export const brandKitController = {
+  async listPresets(_req: Request, res: Response, next: NextFunction) {
+    try {
+      sendServiceResult(res, {
+        ok: true,
+        data: {
+          presets: BRAND_LAYOUT_THEME_PRESETS,
+          windowsFonts: WINDOWS_SAFE_FONTS
+        }
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async generateDraft(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = GenerateBrandKitDraftInputSchema.parse(req.body ?? {});
+      const result = await generateBrandKitDraft(req.user!.sub, parsed);
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async list(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await brandKitService.list(req.user!.sub);

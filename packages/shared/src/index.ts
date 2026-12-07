@@ -1135,6 +1135,83 @@ export const UpdateClipAnnotationInputSchema = z.object({
 });
 export type UpdateClipAnnotationInput = z.infer<typeof UpdateClipAnnotationInputSchema>;
 
+export const BrandLayoutThemeIdSchema = z.enum([
+  'dark_tech_neon',
+  'clean_minimalist_apple',
+  'cinematic_documentary',
+  'bold_kinetic_type',
+  'glassmorphism_modern',
+  'retro_vintage_newspaper',
+  'high_energy_pop_comic',
+  'warm_aesthetic_cozy',
+  'neo_brutalism_swiss',
+  'dark_luxury_editorial'
+]);
+export type BrandLayoutThemeId = z.infer<typeof BrandLayoutThemeIdSchema>;
+
+export const BrandSafeZonePresetSchema = z.enum(['creator_standard', 'affiliate_commerce']);
+export type BrandSafeZonePreset = z.infer<typeof BrandSafeZonePresetSchema>;
+
+export const BrandOverlayIntensitySchema = z.enum(['subtle_native', 'balanced_card', 'full_framed']);
+export type BrandOverlayIntensity = z.infer<typeof BrandOverlayIntensitySchema>;
+
+export const BrandMainFrameModeSchema = z.enum(['full_screen', 'split_screen_vertical']);
+export type BrandMainFrameMode = z.infer<typeof BrandMainFrameModeSchema>;
+
+export const BrandLayoutSceneIdSchema = z.enum([
+  'intro_hook',
+  'main_frame',
+  'highlight_quote',
+  'outro_cta'
+]);
+export type BrandLayoutSceneId = z.infer<typeof BrandLayoutSceneIdSchema>;
+
+export const BrandLayoutSceneSamplesSchema = z.object({
+  introHookHeadline: z.string().trim().max(90).default('3 Hal yang Jarang Dibahas!'),
+  introHookBadge: z.string().trim().max(32).default('WAJIB TAHU'),
+  mainCaptionSample: z.string().trim().max(90).default('Fokus pada inti cerita di 3 detik pertama'),
+  highlightMetric: z.string().trim().max(28).default('98% FYP'),
+  highlightQuoteText: z
+    .string()
+    .trim()
+    .max(120)
+    .default('Konsistensi visual bikin audiens langsung mengenali kontenmu dalam 1 detik.'),
+  outroHeadline: z.string().trim().max(64).default('Simpan & Follow untuk Part 2!'),
+  outroHandle: z.string().trim().max(40).default('@namachannel')
+});
+export type BrandLayoutSceneSamples = z.infer<typeof BrandLayoutSceneSamplesSchema>;
+
+export const BrandLayoutThemeSchema = z.object({
+  themeId: BrandLayoutThemeIdSchema.default('dark_tech_neon'),
+  neutralBgHex: HexColorSchema.default('#0B1020'),
+  neutralTextHex: HexColorSchema.default('#F8FAFC'),
+  hookFontFamily: z.string().trim().min(2).max(60).default('Bahnschrift'),
+  subtitleFontFamily: z.string().trim().min(2).max(60).default('Segoe UI'),
+  safeZonePreset: BrandSafeZonePresetSchema.default('creator_standard'),
+  overlayIntensity: BrandOverlayIntensitySchema.default('balanced_card'),
+  mainFrameMode: BrandMainFrameModeSchema.default('full_screen'),
+  recommendedColorGrade: CinemaColorGradeSchema.default('viral_high_contrast'),
+  frameBorderRadiusPx: z.number().int().min(0).max(40).default(16),
+  sceneSamples: BrandLayoutSceneSamplesSchema.default({})
+});
+export type BrandLayoutTheme = z.infer<typeof BrandLayoutThemeSchema>;
+
+export const BrandLayoutThemePresetSchema = z.object({
+  id: BrandLayoutThemeIdSchema,
+  order: z.number().int().min(1).max(10),
+  name: z.string().min(2).max(80),
+  shortLabel: z.string().min(2).max(32),
+  visualStyle: z.string().min(4).max(160),
+  bestForNiches: z.string().min(4).max(160),
+  primaryColorHex: HexColorSchema,
+  accentColorHex: HexColorSchema,
+  defaultCaptionStyle: z.enum(['hormozi_bold', 'clean_minimal', 'bilingual', 'off']),
+  defaultWatermarkOpacity: z.number().min(0.1).max(1),
+  defaultCtaTemplate: z.string().max(120),
+  layoutTheme: BrandLayoutThemeSchema
+});
+export type BrandLayoutThemePreset = z.infer<typeof BrandLayoutThemePresetSchema>;
+
 export const CreateBrandKitInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
   brandTagline: z.string().trim().max(140).optional().default(''),
@@ -1143,13 +1220,37 @@ export const CreateBrandKitInputSchema = z.object({
   captionFontFamily: z.string().trim().min(2).max(60).default('Segoe UI'),
   defaultCaptionStyle: z.enum(['hormozi_bold', 'clean_minimal', 'bilingual', 'off']).default('hormozi_bold'),
   defaultWatermarkPos: z.enum(['top_left_safe', 'top_right_safe', 'bottom_left_safe']).default('top_left_safe'),
-  defaultWatermarkOpacity: z.number().min(0.1).max(1).default(0.85),
-  defaultCtaTemplate: z.string().trim().max(120).optional().default('')
+  defaultWatermarkOpacity: z.number().min(0.1).max(1).default(0.65),
+  defaultCtaTemplate: z.string().trim().max(120).optional().default(''),
+  layoutTheme: BrandLayoutThemeSchema.nullable().optional()
 });
 export type CreateBrandKitInput = z.infer<typeof CreateBrandKitInputSchema>;
 
 export const UpdateBrandKitInputSchema = CreateBrandKitInputSchema.partial();
 export type UpdateBrandKitInput = z.infer<typeof UpdateBrandKitInputSchema>;
+
+export const GenerateBrandKitDraftInputSchema = z.object({
+  brandName: z.string().trim().min(2, 'Isi nama channel atau brand minimal 2 karakter.').max(80),
+  nichePrompt: z.string().trim().min(3, 'Jelaskan niche atau jenis konten Anda (minimal 3 karakter).').max(300),
+  preferredThemeId: BrandLayoutThemeIdSchema.optional(),
+  safeZonePreset: BrandSafeZonePresetSchema.optional().default('creator_standard'),
+  useAi: z.boolean().optional().default(false)
+});
+export type GenerateBrandKitDraftInput = z.infer<typeof GenerateBrandKitDraftInputSchema>;
+
+export const GenerateBrandKitDraftResultSchema = z.object({
+  generationMode: z.enum(['local_deterministic', 'ai_byok']),
+  aiFallbackNote: z.string().nullable(),
+  matchedThemeId: BrandLayoutThemeIdSchema,
+  matchedThemeName: z.string(),
+  matchReason: z.string().max(260),
+  contrastRatio: z.number().min(1).max(21),
+  contrastPassAa: z.boolean(),
+  draft: CreateBrandKitInputSchema.extend({
+    layoutTheme: BrandLayoutThemeSchema
+  })
+});
+export type GenerateBrandKitDraftResult = z.infer<typeof GenerateBrandKitDraftResultSchema>;
 
 export const RetentionPolicyConfigSchema = z.object({
   staleDaysThreshold: z.number().int().min(3).max(365).default(30),

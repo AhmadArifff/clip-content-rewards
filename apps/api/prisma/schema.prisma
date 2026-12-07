@@ -320,6 +320,7 @@ model BrandAssetKit {
   logoFilePath            String?  @map("logo_file_path")
   logoOriginalName        String?  @map("logo_original_name")
   defaultCtaTemplate      String?  @map("default_cta_template")
+  layoutThemeJson         String?  @map("layout_theme_json")
   createdAt               DateTime @default(now()) @map("created_at")
   updatedAt               DateTime @updatedAt @map("updated_at")
 

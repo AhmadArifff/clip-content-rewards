@@ -19,7 +19,9 @@ m15Router.post('/clips/:clipId/annotations', annotationController.create);
 m15Router.patch('/annotations/:annotationId', annotationController.update);
 m15Router.delete('/annotations/:annotationId', annotationController.remove);
 
-// Reusable Brand Asset Kits
+// Reusable Brand Asset Kits & M28A 10-Theme Layout Presets
+m15Router.get('/brand-kits/presets', brandKitController.listPresets);
+m15Router.post('/brand-kits/generate-draft', brandKitController.generateDraft);
 m15Router.get('/brand-kits', brandKitController.list);
 m15Router.post('/brand-kits', brandKitController.create);
 m15Router.patch('/brand-kits/:kitId', brandKitController.update);
