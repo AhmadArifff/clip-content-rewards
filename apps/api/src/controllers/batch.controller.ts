@@ -1,17 +1,33 @@
 import fs from 'node:fs';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { TargetConfigSchema } from '@clip/shared';
+import { StrategyRecommendationInputSchema, TargetConfigSchema } from '@clip/shared';
 import { batchService } from '../services/batch.service.js';
+import { targetStrategyRecommenderService } from '../services/ai/target-strategy-recommender.service.js';
 import { sendServiceResult } from '../utils/http.js';
 import { renderQueueWorker, type BatchProgressEvent } from '../workers/render-queue.worker.js';
 
 const StartBatchBodySchema = z.object({
   targetConfig: TargetConfigSchema,
-  targetProfileId: z.string().nullable().optional()
+  targetProfileId: z.string().nullable().optional(),
+  variantTargetConfigs: z.array(TargetConfigSchema).min(1).max(10).optional()
 });
 
 export const batchController = {
+  async recommendStrategies(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = StrategyRecommendationInputSchema.parse(req.body ?? {});
+      const result = await targetStrategyRecommenderService.recommendStrategiesForCampaign(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async estimate(req: Request, res: Response, next: NextFunction) {
     try {
       const parsed = TargetConfigSchema.parse(req.body?.targetConfig ?? req.body);
@@ -29,7 +45,8 @@ export const batchController = {
         req.user!.sub,
         String(req.params.id),
         parsed.targetConfig,
-        parsed.targetProfileId
+        parsed.targetProfileId,
+        parsed.variantTargetConfigs
       );
       sendServiceResult(res, result, 201);
     } catch (err) {

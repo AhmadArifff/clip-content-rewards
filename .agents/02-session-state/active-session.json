@@ -6,7 +6,7 @@
   "status": "M26_SUITE_COMPLETED_V2_14",
   "current_sprint": "Dual-Workspace Creator Suite (M26A-M26E) Completed & Shipped",
   "active_goal": "Seluruh 5 pilar M26A-M26E (v2.14.0-M26E) telah selesai diverifikasi, di-push ke main & dev, serta 22 dokumentasi menu V3 + 6 fondasi siap disinkronkan ke portal documentasi-projects.",
-  "last_updated": "2026-12-06",
+  "last_updated": "2026-12-07",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -266,14 +266,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-06",
       "details": "Menambahkan AutofillAffiliateProductInput/ResultSchema (@clip/shared), affiliate-autofill-sanitizer.service.ts (penyelamat JSON-LD/OG + Semantic DOM Anchor Extractor Tokopedia/Shopee/TikTok/<h1>, depth-balanced stripper widget keranjang/ongkir/QR/laporkan/ulasan, blacklist URL kategori /p/ & /etalase/, deduplikasi foto HD bebas thumbnail ulasan, null-tolerant AiAutofillExtractionSchema + maxOutputTokens 1400, ringkasan social proof terjual/rating, filter harga jebakan & rentang varian, konversi komisi Rp -> %), endpoint POST /api/affiliate/products/autofill-extract (0 tulis DB), UI Smart Paste + Preset Cepat Komisi (5%-15%) + pemisahan insight wajib vs opsional di /affiliate, Menu Doc #20 V3, & 13/13 Vitest PASS (termasuk dry-run HTML Tokopedia nyata 168 KB -> 1,6 KB)."
+    },
+    {
+      "id": "M27_AI_STRATEGY_RECOMMENDER_MULTI_VARIANT_CONFIG",
+      "title": "V2.15 (M27): AI & Local Strategy Recommender (N Opsi Berskor 4-Komponen) + 1-Klik Auto-Config & Multi-Strategi per Klip di Matriks Target Audiens",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-07",
+      "details": "Menambahkan StrategyRecommendationInput/ResultSchema & BatchStoredTargetConfigSchema (@clip/shared); membangun target-strategy-recommender.service.ts yang menganalisis 4 sumber data nyata (Brief, fisik FFprobe/transkrip video mentah 9:16 vs 16:9 & dialog vs B-roll, riwayat ClipPerformanceLog drop 0:01 & CampaignLearningPlaybook, serta Brand Kit/Pacing) menjadi N kartu strategi berperingkat skor 0-100 ($0 lokal + opt-in AI BYOK null-safe dengan Hard-Guard strict_keep_original & Mute 0%); menambahkan POST /api/campaigns/:id/batches/recommend-strategies & dukungan aditif variantTargetConfigs[] pada batch.service.ts, edl-director.service.ts, & render-queue.worker.ts; membangun Panel Rekomendasi Strategi Viral (1-Klik Terapkan ke Form + Mode Multi-Strategi) di TargetGeneratorPanel.vue; memperbarui Menu Doc #05 V3 ai-video-generator.md; & terverifikasi 14/14 Vitest + dry-run 2 campaign real (Kitsch x Nic Vans & Samsung Galaxy Z Fold8) + typecheck + build PASS."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M26F.2: Perbaikan presisi Smart Paste pada HTML DevTools Tokopedia nyata (168.253 -> 1.613 kar, hemat 99% / ~41.660 token) lewat Semantic DOM Anchor Extractor + depth-balanced widget stripper",
-    "M26F.2: Perbaikan bug kritis AiAutofillExtractionSchema (null-tolerant + maxOutputTokens 1400) agar mode AI BYOK tidak fallback ke lokal saat LLM mengembalikan null",
-    "M26F.2: Blacklist URL non-produk (/p/, /etalase/, /search), deduplikasi foto HD (menangkan :1600 atas :200, buang ulasan :100), tombol preset cepat Komisi (5%-15%), & pemisahan insight wajib vs opsional di /affiliate",
-    "Verifikasi: 13/13 Vitest (m26f + m26e + m26c), npm run typecheck, & npm run build PASS + dry-run real 168 KB Tokopedia HTML akurat 7/9 kolom"
+    "M26F.2: Perbaikan presisi Smart Paste Affiliate pada HTML DevTools Tokopedia nyata (168.253 -> 1.613 kar, hemat 99%), null-tolerant AI BYOK, dedupe foto HD, & tombol preset cepat Komisi (5%-15%)",
+    "M27: Mesin Rekomendasi Strategi Settingan Viral (target-strategy-recommender.service.ts) memindai Brief + rasio/dialog video mentah + riwayat drop 0:01 -> N strategi berskor 4-komponen ($0 Lokal & AI BYOK null-safe)",
+    "M27: UI Panel Rekomendasi di Section 3 TargetGeneratorPanel.vue dengan tombol 1-Klik Terapkan ke Form & Mode Multi-Strategi (variantTargetConfigs[] berbeda per klip dalam 1 batch)",
+    "Verifikasi: 14/14 Vitest (m27 + m26f + m26e), dry-run 2 campaign real (Kitsch x Nic Vans & Samsung Galaxy Z Fold8), npm run typecheck, & npm run build PASS"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",

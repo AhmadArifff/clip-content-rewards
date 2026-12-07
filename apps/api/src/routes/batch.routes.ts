@@ -5,6 +5,7 @@ import { requireAuth } from '../middlewares/auth.middleware.js';
 export const batchRouter = Router();
 
 batchRouter.use(requireAuth);
+batchRouter.post('/campaigns/:id/batches/recommend-strategies', batchController.recommendStrategies);
 batchRouter.post('/campaigns/:id/batches/estimate', batchController.estimate);
 batchRouter.post('/campaigns/:id/batches', batchController.start);
 batchRouter.get('/batches/:batchId', batchController.detail);

@@ -1,7 +1,26 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
-import type { BriefRulebook, SfxPresetId, TargetConfig } from '@clip/shared';
-import { Sparkles, Calculator, BookmarkPlus, Play, Globe2, Film, Volume2 } from 'lucide-vue-next';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
+import type {
+  BriefRulebook,
+  SfxPresetId,
+  StrategyRecommendationItem,
+  StrategyRecommendationResult,
+  TargetConfig
+} from '@clip/shared';
+import {
+  Sparkles,
+  Calculator,
+  BookmarkPlus,
+  Play,
+  Globe2,
+  Film,
+  Volume2,
+  Cpu,
+  CheckCircle2,
+  AlertTriangle,
+  Wand2,
+  Layers
+} from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
 
 interface MasterPresetRow {
@@ -70,6 +89,14 @@ const estimate = ref<EstimateResult | null>(null);
 const startingBatch = ref(false);
 const errorMsg = ref('');
 const infoMsg = ref('');
+
+// M27: AI & Local Viral Strategy Recommender State
+const recBusy = ref<'idle' | 'local' | 'ai'>('idle');
+const recResult = ref<StrategyRecommendationResult | null>(null);
+const recError = ref('');
+const appliedStrategyId = ref<string | null>(null);
+const selectedMultiStrategyIds = ref<string[]>([]);
+let suppressCountryWatcher = false;
 
 const config = ref<TargetConfig>({
   platform: 'tiktok',
@@ -168,6 +195,7 @@ watch(
 watch(
   () => config.value.countryCode,
   (nextCode) => {
+    if (suppressCountryWatcher) return;
     const upper = (nextCode || 'ID').toUpperCase();
     config.value.languageStyle = COUNTRY_DEFAULT_LANGUAGE_MAP[upper] ?? 'English (International)';
     if (upper !== 'ID' && config.value.personaNiche === 'Kreator & Pekerja Muda') {
@@ -177,6 +205,121 @@ watch(
     }
   }
 );
+
+const AUDIO_MODE_SHORT: Record<TargetConfig['initialAudioMode'], string> = {
+  original_normalized: 'Audio 100% (-14 LUFS)',
+  ducking_20: 'Ducking 20%',
+  mute_for_platform_sound: 'Mute 0% (Sound Viral)'
+};
+
+const FRAMING_SHORT: Record<TargetConfig['framingMode'], string> = {
+  center_crop: 'Center Crop 9:16',
+  auto_face_track: 'Auto-Track Wajah',
+  fit_blur_bg: 'Fit + Blur',
+  split_screen: 'Split-Screen'
+};
+
+const SFX_SHORT: Record<string, string> = {
+  off: 'SFX Mati',
+  minimal_pro: 'SFX Minimal Pro',
+  energetic_shorts: 'SFX Shorts Energik',
+  cinematic_build: 'SFX Sinematik'
+};
+
+const HOOK_TYPE_SHORT: Record<string, string> = {
+  curiosity_gap: 'Curiosity Gap',
+  bold_claim: 'Pernyataan Tegas',
+  pattern_interrupt: 'Pattern Interrupt',
+  pain_point: 'Sentuh Masalah',
+  myth_busting: 'Bongkar Mitos',
+  listicle_countdown: '3 Poin Cepat'
+};
+
+const KPI_SHORT: Record<TargetConfig['primaryKpi'], string> = {
+  watch_time: 'Tonton Penuh / Loop',
+  comments: 'Pancing Komentar',
+  shares: 'Share & Save',
+  clicks: 'Klik / Konversi'
+};
+
+const selectedMultiStrategies = computed<StrategyRecommendationItem[]>(() => {
+  if (!recResult.value || selectedMultiStrategyIds.value.length === 0) return [];
+  const chosen = new Set(selectedMultiStrategyIds.value);
+  return recResult.value.recommendations.filter((r) => chosen.has(r.id));
+});
+
+const isMultiStrategyActive = computed(() => selectedMultiStrategies.value.length >= 2);
+
+async function handleRecommendStrategies(useAi: boolean) {
+  if (!props.hasRawVideo) {
+    recError.value = 'Unggah minimal 1 video mentah terlebih dahulu untuk menganalisis settingan optimal.';
+    return;
+  }
+  recBusy.value = useAi ? 'ai' : 'local';
+  recError.value = '';
+  try {
+    const count = Math.max(1, Math.min(10, Number(config.value.batchCount) || 4));
+    const res = await apiRequest<StrategyRecommendationResult>(
+      `/api/campaigns/${props.campaignId}/batches/recommend-strategies`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          requestedCount: count,
+          useAi,
+          currentPlatform: config.value.platform
+        })
+      }
+    );
+    if (res.data) {
+      recResult.value = res.data;
+      appliedStrategyId.value = null;
+      selectedMultiStrategyIds.value = [];
+    }
+  } catch (err) {
+    recError.value = err instanceof Error ? err.message : 'Gagal menganalisis rekomendasi strategi settingan.';
+  } finally {
+    recBusy.value = 'idle';
+  }
+}
+
+async function applyRecommendedStrategy(item: StrategyRecommendationItem) {
+  suppressCountryWatcher = true;
+  config.value = {
+    ...item.targetConfig,
+    batchCount: config.value.batchCount,
+    supportingAssets: {
+      watermarkAssetId: item.targetConfig.supportingAssets?.watermarkAssetId ?? config.value.supportingAssets?.watermarkAssetId ?? null,
+      outroAssetId: config.value.supportingAssets?.outroAssetId ?? null
+    }
+  };
+  appliedStrategyId.value = item.id;
+  infoMsg.value = `Strategi #${item.rank} "${item.strategyLabel}" (Skor ${item.scoreTotal}/100) otomatis diterapkan ke formulir! Silakan review atau ubah seperlunya sebelum Generate.`;
+  await nextTick();
+  suppressCountryWatcher = false;
+}
+
+function toggleMultiStrategySelection(id: string) {
+  if (selectedMultiStrategyIds.value.includes(id)) {
+    selectedMultiStrategyIds.value = selectedMultiStrategyIds.value.filter((x) => x !== id);
+  } else {
+    selectedMultiStrategyIds.value = [...selectedMultiStrategyIds.value, id];
+  }
+}
+
+function selectAllRecommendedStrategies() {
+  if (!recResult.value) return;
+  selectedMultiStrategyIds.value = recResult.value.recommendations.map((r) => r.id);
+}
+
+function clearMultiStrategySelection() {
+  selectedMultiStrategyIds.value = [];
+}
+
+function scorePillClass(score: number): string {
+  if (score >= 85) return 'studio-badge-ok';
+  if (score >= 70) return 'studio-badge-warn';
+  return 'studio-badge-err';
+}
 
 const byCat = (cat: string) => computed(() => presets.value.filter((p) => p.category === cat));
 const countries = byCat('country');
@@ -276,9 +419,12 @@ async function handleEstimate() {
   estimating.value = true;
   errorMsg.value = '';
   try {
+    const cfgForEstimate = isMultiStrategyActive.value
+      ? { ...selectedMultiStrategies.value[0].targetConfig, batchCount: selectedMultiStrategies.value.length }
+      : config.value;
     const res = await apiRequest<EstimateResult>(`/api/campaigns/${props.campaignId}/batches/estimate`, {
       method: 'POST',
-      body: JSON.stringify({ targetConfig: config.value })
+      body: JSON.stringify({ targetConfig: cfgForEstimate })
     });
     estimate.value = res.data;
   } catch (err) {
@@ -292,11 +438,19 @@ async function handleStartGenerate() {
   startingBatch.value = true;
   errorMsg.value = '';
   try {
+    const multiConfigs = isMultiStrategyActive.value
+      ? selectedMultiStrategies.value.map((item) => ({
+          ...item.targetConfig,
+          batchCount: selectedMultiStrategies.value.length
+        }))
+      : undefined;
+    const primaryCfg = multiConfigs ? { ...multiConfigs[0], batchCount: multiConfigs.length } : config.value;
     const res = await apiRequest<{ id: string }>(`/api/campaigns/${props.campaignId}/batches`, {
       method: 'POST',
       body: JSON.stringify({
-        targetConfig: config.value,
-        targetProfileId: selectedProfileId.value || null
+        targetConfig: primaryCfg,
+        targetProfileId: selectedProfileId.value || null,
+        variantTargetConfigs: multiConfigs
       })
     });
     if (res.data?.id) {
@@ -360,6 +514,221 @@ onMounted(loadPresetsAndProfiles);
 
     <div v-if="errorMsg" class="p-3 rounded text-xs font-semibold studio-badge-err">{{ errorMsg }}</div>
     <div v-if="infoMsg" class="p-3 rounded text-xs font-semibold studio-badge-ok">{{ infoMsg }}</div>
+
+    <!-- M27: Panel Analisis & Rekomendasi Strategi Settingan Viral (Berbasis Brief, Video Mentah & Riwayat Performa) -->
+    <div
+      class="p-4 rounded space-y-3.5 text-xs"
+      style="background: var(--bg-elevated); border: 1px dashed var(--accent-bg);"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 max-w-2xl">
+          <p class="font-bold inline-flex items-center gap-1.5 text-sm">
+            <Wand2 class="w-4 h-4 shrink-0" style="color: var(--accent-bg);" />
+            <span>Analisis &amp; Rekomendasi Settingan Viral Otomatis ({{ config.batchCount }} Opsi Berskor)</span>
+          </p>
+          <p class="studio-muted leading-relaxed">
+            Sistem memindai <strong>Brief</strong>, <strong>rasio &amp; transkrip video mentah</strong>, serta <strong>riwayat autopsi performa</strong> untuk menyusun {{ config.batchCount }} strategi settingan terbaik berurutan dari skor prediksi viral tertinggi. Klik 1 kartu untuk auto-isi formulir, atau centang beberapa kartu untuk <strong>Generate Multi-Strategi</strong> sekaligus!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            class="studio-btn-secondary !min-h-[38px] text-xs"
+            :disabled="!hasRawVideo || recBusy !== 'idle'"
+            @click="handleRecommendStrategies(false)"
+          >
+            <Cpu class="w-3.5 h-3.5" style="color: var(--accent-bg);" />
+            <span>{{ recBusy === 'local' ? 'Menganalisis...' : `Analisis Cepat ($0 Lokal)` }}</span>
+          </button>
+          <button
+            type="button"
+            class="studio-btn-primary !min-h-[38px] text-xs"
+            :disabled="!hasRawVideo || recBusy !== 'idle'"
+            @click="handleRecommendStrategies(true)"
+          >
+            <Sparkles class="w-3.5 h-3.5" />
+            <span>{{ recBusy === 'ai' ? 'Menyusun Strategi AI...' : `Analisis Settingan via AI BYOK` }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="recError" class="p-2.5 rounded studio-badge-err font-semibold" role="alert">
+        {{ recError }}
+      </div>
+
+      <!-- Hasil Analisis & Daftar Kartu Rekomendasi -->
+      <div v-if="recResult" class="space-y-3 pt-2.5" style="border-top: 1px solid var(--border-color);">
+        <!-- Ringkasan Sinyal Data -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+            <span class="px-2 py-0.5 rounded font-bold studio-badge-ok">
+              {{ recResult.analysisMode === 'ai_byok' ? 'Mode: AI BYOK + Guardrail Lokal' : 'Mode: Analisis Lokal ($0)' }}
+            </span>
+            <span class="px-2 py-0.5 rounded font-semibold" style="background: var(--bg-surface); border: 1px solid var(--border-color);">
+              Target: {{ recResult.dataSignals.detectedCountry }} ({{ recResult.dataSignals.detectedLanguage.toUpperCase() }})
+            </span>
+            <span class="px-2 py-0.5 rounded font-semibold" style="background: var(--bg-surface); border: 1px solid var(--border-color);">
+              Video: {{ recResult.dataSignals.rawVideoCount }} file ({{ recResult.dataSignals.dialogueVideoCount }} dialog / {{ recResult.dataSignals.visualOnlyVideoCount }} B-roll)
+            </span>
+            <span class="px-2 py-0.5 rounded font-semibold" style="background: var(--bg-surface); border: 1px solid var(--border-color);">
+              Rasio: {{ recResult.dataSignals.dominantAspect === 'vertical_9_16' ? '9:16 Vertikal' : recResult.dataSignals.dominantAspect === 'horizontal_16_9' ? '16:9 Horizontal' : 'Campuran' }}
+            </span>
+            <span v-if="recResult.dataSignals.hasEarlyDropSignal" class="px-2 py-0.5 rounded font-bold studio-badge-warn">
+              Sinyal Drop Awal Terdeteksi (Mode Anti-Drop Aktif)
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-if="recResult.recommendations.length >= 2 && selectedMultiStrategyIds.length < recResult.recommendations.length"
+              type="button"
+              class="px-2 py-1 rounded text-[11px] font-semibold studio-btn-secondary !min-h-[28px]"
+              @click="selectAllRecommendedStrategies"
+            >
+              <Layers class="w-3 h-3" />
+              <span>Pilih Semua ({{ recResult.recommendations.length }}) untuk Multi-Strategi</span>
+            </button>
+            <button
+              v-if="selectedMultiStrategyIds.length > 0"
+              type="button"
+              class="px-2 py-1 rounded text-[11px] font-semibold studio-btn-secondary !min-h-[28px]"
+              @click="clearMultiStrategySelection"
+            >
+              <span>Reset Multi-Strategi ({{ selectedMultiStrategyIds.length }})</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="leading-relaxed" style="color: var(--fg-primary);">{{ recResult.diagnosticSummary }}</p>
+
+        <div v-if="recResult.aiFallbackNote" class="p-2 rounded studio-badge-warn text-[11px] font-medium">
+          {{ recResult.aiFallbackNote }}
+        </div>
+
+        <div v-if="recResult.globalWarnings.length > 0" class="p-2.5 rounded studio-badge-warn space-y-1 text-[11px]">
+          <p class="font-bold inline-flex items-center gap-1">
+            <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+            <span>Catatan Penting Analisis:</span>
+          </p>
+          <ul class="list-disc pl-4 space-y-0.5">
+            <li v-for="(gw, idx) in recResult.globalWarnings" :key="idx">{{ gw }}</li>
+          </ul>
+        </div>
+
+        <!-- Grid Kartu Strategi -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <article
+            v-for="item in recResult.recommendations"
+            :key="item.id"
+            class="p-3.5 rounded space-y-2.5 transition-all"
+            :style="{
+              background: 'var(--bg-surface)',
+              border:
+                appliedStrategyId === item.id || selectedMultiStrategyIds.includes(item.id)
+                  ? '2px solid var(--accent-bg)'
+                  : '1px solid var(--border-color)'
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft-bg); color: var(--accent-soft-fg);">
+                    #{{ item.rank }}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                    {{ item.badgeTag }}
+                  </span>
+                  <span v-if="appliedStrategyId === item.id" class="px-1.5 py-0.5 rounded text-[10px] font-bold studio-badge-ok">
+                    Aktif di Form
+                  </span>
+                </div>
+                <h3 class="font-bold text-xs md:text-sm leading-snug">{{ item.strategyLabel }}</h3>
+              </div>
+
+              <div class="text-right shrink-0">
+                <span class="inline-block px-2 py-1 rounded font-mono font-bold text-xs" :class="scorePillClass(item.scoreTotal)">
+                  {{ item.scoreTotal }}/100
+                </span>
+              </div>
+            </div>
+
+            <!-- Breakdown 4 Komponen Skor -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
+              <div class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                Brief: <strong>{{ item.scoreBreakdown.briefFit }}/30</strong>
+              </div>
+              <div class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                Video: <strong>{{ item.scoreBreakdown.mediaFit }}/30</strong>
+              </div>
+              <div class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                Retensi: <strong>{{ item.scoreBreakdown.retentionAudioFit }}/25</strong>
+              </div>
+              <div class="px-2 py-1 rounded" style="background: var(--bg-elevated);">
+                Memori: <strong>{{ item.scoreBreakdown.performanceMemoryFit }}/15</strong>
+              </div>
+            </div>
+
+            <!-- Parameter Kunci Settingan -->
+            <div class="flex flex-wrap gap-1 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                {{ item.targetConfig.countryCode }} | {{ item.targetConfig.ageGroup }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                Hook: {{ HOOK_TYPE_SHORT[item.targetConfig.hookType] ?? item.targetConfig.hookType }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                {{ AUDIO_MODE_SHORT[item.targetConfig.initialAudioMode] }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                {{ FRAMING_SHORT[item.targetConfig.framingMode] }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                {{ SFX_SHORT[item.targetConfig.sfxPack ?? 'off'] }}
+              </span>
+              <span class="px-1.5 py-0.5 rounded font-medium" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                KPI: {{ KPI_SHORT[item.targetConfig.primaryKpi] }}
+              </span>
+            </div>
+
+            <p class="studio-muted text-[11px] leading-relaxed">{{ item.reasoning }}</p>
+
+            <div class="p-2 rounded text-[11px]" style="background: var(--bg-elevated); border-left: 3px solid var(--accent-bg);">
+              <span class="font-bold">Ide Hook 0-3 Detik:</span> {{ item.hookIdea }}
+            </div>
+
+            <div v-if="item.warnings.length > 0" class="text-[11px] p-2 rounded studio-badge-warn">
+              <span v-for="(w, wi) in item.warnings" :key="wi" class="block">{{ w }}</span>
+            </div>
+
+            <!-- Tombol Aksi: 1-Klik Terapkan & Centang Multi-Strategi -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                class="studio-btn-primary !min-h-[34px] !px-3 text-[11px]"
+                @click="applyRecommendedStrategy(item)"
+              >
+                <CheckCircle2 class="w-3.5 h-3.5" />
+                <span>{{ appliedStrategyId === item.id ? 'Terpasang di Form' : 'Pakai ke Form (1-Klik)' }}</span>
+              </button>
+
+              <label
+                v-if="recResult.recommendations.length >= 2"
+                class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium"
+              >
+                <input
+                  type="checkbox"
+                  :checked="selectedMultiStrategyIds.includes(item.id)"
+                  class="accent-emerald-600 w-3.5 h-3.5"
+                  @change="toggleMultiStrategySelection(item.id)"
+                />
+                <span>Ikutkan Multi-Strategi</span>
+              </label>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
 
     <!-- Indikator Pintar Multi-Video, Kunci Audio Live Musik & Kunci Bahasa Internasional -->
     <div v-if="isInternationalTarget || (rawVideoCount ?? 0) >= 2 || isStrictLiveAudioBrief" class="flex flex-wrap gap-2">
@@ -631,6 +1000,10 @@ onMounted(loadPresetsAndProfiles);
       style="background: var(--bg-elevated); border: var(--border-width) solid var(--border-color);"
     >
       <div class="text-xs space-y-1">
+        <p v-if="isMultiStrategyActive" class="font-semibold inline-flex items-center gap-1.5 px-2.5 py-1 rounded studio-badge-ok">
+          <Layers class="w-3.5 h-3.5 shrink-0" />
+          <span>Mode Multi-Strategi Aktif: {{ selectedMultiStrategies.length }} variasi akan dirender memakai settingan strategi berbeda sesuai kartu terpilih!</span>
+        </p>
         <p v-if="estimate" class="font-mono font-semibold">
           Estimasi Token: ~{{ estimate.estimatedTotalTokens.toLocaleString('id-ID') }} token |
           Estimasi Render Lokal: ~{{ estimate.estimatedRenderSeconds }} detik
@@ -639,7 +1012,7 @@ onMounted(loadPresetsAndProfiles);
           {{ estimate.hasActiveBrainKey ? `Otak AI Aktif: ${estimate.activeBrainProvider}` : 'Mode Perencana Lokal Aktif (gratis tanpa token, pasang kunci AI untuk rencana mendalam).' }}
         </p>
         <p v-else class="studio-muted">
-          Klik Cek Estimasi untuk melihat perkiraan pemakaian token & waktu render lokal sebelum memulai.
+          Klik Cek Estimasi untuk melihat perkiraan pemakaian token &amp; waktu render lokal sebelum memulai.
         </p>
       </div>
 
@@ -661,7 +1034,15 @@ onMounted(loadPresetsAndProfiles);
           @click="handleStartGenerate"
         >
           <Play class="w-4 h-4" />
-          <span>{{ startingBatch ? 'Memulai Antrean...' : `Generate ${config.batchCount} Variasi` }}</span>
+          <span>
+            {{
+              startingBatch
+                ? 'Memulai Antrean...'
+                : isMultiStrategyActive
+                  ? `Generate ${selectedMultiStrategies.length} Variasi (Multi-Strategi)`
+                  : `Generate ${config.batchCount} Variasi`
+            }}
+          </span>
         </button>
       </div>
     </div>

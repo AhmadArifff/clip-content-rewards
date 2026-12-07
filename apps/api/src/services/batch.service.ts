@@ -68,7 +68,8 @@ export const batchService = {
     userId: string,
     campaignId: string,
     targetConfig: TargetConfig,
-    targetProfileId?: string | null
+    targetProfileId?: string | null,
+    variantTargetConfigs?: TargetConfig[]
   ): Promise<ServiceResult<unknown>> {
     const campaign = await campaignRepository.findDetailForUser(campaignId, userId);
     if (!campaign) {
@@ -90,7 +91,20 @@ export const batchService = {
       };
     }
 
-    const estRes = await this.estimate(userId, campaignId, targetConfig);
+    const effectiveCount =
+      variantTargetConfigs && variantTargetConfigs.length > 0
+        ? variantTargetConfigs.length
+        : targetConfig.batchCount;
+    const normalizedPrimaryConfig: TargetConfig = {
+      ...targetConfig,
+      batchCount: effectiveCount
+    };
+    const storedConfig =
+      variantTargetConfigs && variantTargetConfigs.length > 0
+        ? { ...normalizedPrimaryConfig, variantTargetConfigs }
+        : normalizedPrimaryConfig;
+
+    const estRes = await this.estimate(userId, campaignId, normalizedPrimaryConfig);
     const estimatedTokens =
       estRes.ok && typeof (estRes.data as { estimatedTotalTokens?: number }).estimatedTotalTokens === 'number'
         ? (estRes.data as { estimatedTotalTokens: number }).estimatedTotalTokens
@@ -99,9 +113,9 @@ export const batchService = {
     const batch = await batchRepository.createBatch({
       campaignId,
       targetProfileId: targetProfileId ?? null,
-      targetConfigJson: JSON.stringify(targetConfig),
-      batchDiversityMode: targetConfig.batchDiversityMode,
-      requestedCount: targetConfig.batchCount,
+      targetConfigJson: JSON.stringify(storedConfig),
+      batchDiversityMode: normalizedPrimaryConfig.batchDiversityMode,
+      requestedCount: effectiveCount,
       estimatedTokens
     });
 

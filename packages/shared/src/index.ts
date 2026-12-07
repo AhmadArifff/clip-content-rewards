@@ -2180,6 +2180,67 @@ export const AutofillAffiliateProductResultSchema = z.object({
 });
 export type AutofillAffiliateProductResult = z.infer<typeof AutofillAffiliateProductResultSchema>;
 
+// ==========================================
+// M27: AI Strategy Recommender & Multi-Variant Auto-Config (Matriks Target Audiens)
+// ==========================================
+
+export const StrategyRecommendationInputSchema = z.object({
+  requestedCount: z.number().int().min(1).max(10).optional().default(4),
+  useAi: z.boolean().optional().default(false),
+  currentPlatform: PlatformTargetSchema.optional()
+});
+export type StrategyRecommendationInput = z.infer<typeof StrategyRecommendationInputSchema>;
+
+export const StrategyScoreBreakdownSchema = z.object({
+  briefFit: z.number().int().min(0).max(30),
+  mediaFit: z.number().int().min(0).max(30),
+  retentionAudioFit: z.number().int().min(0).max(25),
+  performanceMemoryFit: z.number().int().min(0).max(15)
+});
+export type StrategyScoreBreakdown = z.infer<typeof StrategyScoreBreakdownSchema>;
+
+export const StrategyRecommendationItemSchema = z.object({
+  id: z.string().min(2).max(80),
+  rank: z.number().int().min(1).max(10),
+  strategyLabel: z.string().min(3).max(120),
+  badgeTag: z.string().min(2).max(40),
+  scoreTotal: z.number().int().min(0).max(100),
+  scoreBreakdown: StrategyScoreBreakdownSchema,
+  reasoning: z.string().min(8).max(420),
+  hookIdea: z.string().min(4).max(200),
+  warnings: z.array(z.string().max(220)).max(4).default([]),
+  targetConfig: TargetConfigSchema
+});
+export type StrategyRecommendationItem = z.infer<typeof StrategyRecommendationItemSchema>;
+
+export const StrategyRecommendationResultSchema = z.object({
+  analysisMode: z.enum(['local_deterministic', 'ai_byok']),
+  aiFallbackNote: z.string().nullable(),
+  diagnosticSummary: z.string().min(8).max(420),
+  dataSignals: z.object({
+    hasBrief: z.boolean(),
+    rawVideoCount: z.number().int().min(0),
+    dialogueVideoCount: z.number().int().min(0),
+    visualOnlyVideoCount: z.number().int().min(0),
+    dominantAspect: z.enum(['vertical_9_16', 'horizontal_16_9', 'mixed']),
+    detectedCountry: z.string().min(2).max(10),
+    detectedLanguage: z.enum(['en', 'id']),
+    strictLiveAudio: z.boolean(),
+    hasPerformanceLogs: z.boolean(),
+    hasEarlyDropSignal: z.boolean(),
+    avgPastWatchTimeSec: z.number().nullable(),
+    seoKeywords: z.array(z.string().max(50)).max(8)
+  }),
+  globalWarnings: z.array(z.string().max(260)).max(5),
+  recommendations: z.array(StrategyRecommendationItemSchema).min(1).max(10)
+});
+export type StrategyRecommendationResult = z.infer<typeof StrategyRecommendationResultSchema>;
+
+export const BatchStoredTargetConfigSchema = TargetConfigSchema.extend({
+  variantTargetConfigs: z.array(TargetConfigSchema).max(10).optional()
+});
+export type BatchStoredTargetConfig = z.infer<typeof BatchStoredTargetConfigSchema>;
+
 export type ServiceResult<T> =
   | { ok: true; data: T; meta?: Record<string, unknown> }
   | { ok: false; code: string; message: string; statusCode: number; details?: unknown };

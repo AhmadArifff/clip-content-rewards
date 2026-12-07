@@ -9,8 +9,8 @@ status: "Done"
 doc_standard: "V3"
 lock_status: "PARTIAL_LOCK"
 last_commit: "c1f05bc"
-last_updated: "2026-12-06"
-last_verified_against_code: "2026-12-06"
+last_updated: "2026-12-07"
+last_verified_against_code: "2026-12-07"
 archify_diagram: "/diagrams/clip-content-rewards/video-ai-pipeline.html"
 tags: ["ai-director", "edl-json", "ffmpeg", "sse", "safe-zone", "multi-variant", "cinema-remix", "sfx-engine"]
 database_tables:
@@ -163,8 +163,9 @@ graph TD
 
 | Endpoint | Method | Contoh Request | Contoh Response (`200 / 201`) |
 | :--- | :---: | :--- | :--- |
+| `/api/campaigns/:id/batches/recommend-strategies` | `POST` | `{ "requestedCount": 4, "useAi": false }` | `200 OK` `{ "analysisMode", "diagnosticSummary", "dataSignals", "recommendations": [...] }` (0 tulis DB) |
 | `/api/campaigns/:id/batches/estimate` | `POST` | `{ "requestedCount": 3, "targetConfig": { ... } }` | `200 OK` `{ "estimatedTokens": 2400, "estimatedRenderSec": 45 }` |
-| `/api/campaigns/:id/batches` | `POST` | `{ "requestedCount": 3, "batchDiversityMode": "distinct_moments", "targetConfig": { ... } }` | `201 Created` `{ "batchId": "...", "status": "queued" }` |
+| `/api/campaigns/:id/batches` | `POST` | `{ "targetConfig": { ... }, "variantTargetConfigs": [...] }` | `201 Created` `{ "id": "...", "status": "queued" }` |
 | `/api/batches/:batchId/stream` | `GET` | `Accept: text/event-stream` | Stream SSE event `progress` (`progressPct`, `stageLabel`, `clips[]`) hingga terminal |
 | `/api/sfx/catalog` & `/api/sfx/preview/:presetId` | `GET` | `Range: bytes=0-` | Daftar 6 preset SFX `$0` & streaming audio `audio/wav` HTTP `206` |
 
@@ -246,6 +247,7 @@ menu: Target Audience Matrix & Multi-Variant AI Auto-Editor | owner: AhmadArifff
 | 2026-11-28 | `HEAD` | AhmadArifff | **M20** | Precision Subtitle Sync (`computeEdlSegmentTimeline`) & Smart Anti-Double-Caption per segmen (`auto_skip_embedded`). |
 | 2026-12-06 | `be71bdc` | AhmadArifff | **M25A** | Tambah **Smart Transition & Hook SFX Audio Engine** (6 preset WAV 48kHz `$0` + `t - peak_s` `adelay`/`amix`/`alimiter`, pratinjau `/api/sfx/preview/:presetId` HTTP 206, & Hard Guard `0 SFX` pada Live Audio & Mute `0%`). |
 | 2026-12-06 | `609307e` | AhmadArifff | **M25B** | Integrasi pemecah segmen otomatis dari potongan Retake terkonfirmasi (`splitSegmentsExcludingCuts`) dan pengukuran pasca-render **BS.1770 Audio Mix QA** (`audio-qa-meter.service.ts`). |
+| 2026-12-07 | `HEAD` | AhmadArifff | **M27** | Tambah **AI Strategy Recommender & Multi-Variant Auto-Config** (`target-strategy-recommender.service.ts`, `POST /api/campaigns/:id/batches/recommend-strategies`): memindai Brief, rasio/transkrip video mentah, & riwayat Autopsi Performa untuk mencetak N strategi settingan berskor 4-komponen (`0-100`, `$0` Lokal + AI BYOK null-safe), tombol **1-Klik Terapkan ke Form**, serta dukungan **Mode Multi-Strategi (`variantTargetConfigs[]`)** per klip dalam 1 batch. |
 
 ---
 
@@ -259,6 +261,7 @@ menu: Target Audience Matrix & Multi-Variant AI Auto-Editor | owner: AhmadArifff
 | **2** | **Pemilih Paket SFX & Pratinjau Audio**<br>`apps/web/components/studio/TargetGeneratorPanel.vue` | `apiRequest('/api/sfx/catalog')` + `new Audio()` | `GET /api/sfx/catalog`, `GET /api/sfx/preview/:presetId` | `sfxController` -> `sfx-engine.service` | `storage/cache/sfx/v1_*.wav` |
 | **3** | **Tombol Generate X Variasi**<br>`apps/web/components/studio/TargetGeneratorPanel.vue` | `apiRequest('/api/campaigns/:id/batches')` | `POST /api/campaigns/:id/batches` | `batchController.start` -> `batchService.startBatch` -> `renderQueueWorker.enqueueBatch` | `generation_batches`, `clips`, `clip_versions`, `render_jobs`, `storage/renders/` |
 | **4** | **Live Progress Bar & Video Player**<br>`apps/web/pages/campaigns/[id]/batches/[batchId].vue` | `EventSource('/api/batches/:id/stream')` + `<video src>` | `GET /api/batches/:id/stream`, `GET /api/clips/:id/stream-video` | `batchController.streamProgress`, `batchController.streamVideo` | `render_jobs` (`SELECT`), stream MP4 `206` |
+| **5** | **Analisis & Rekomendasi Strategi Viral (`$0` / AI BYOK)**<br>`apps/web/components/studio/TargetGeneratorPanel.vue` | `apiRequest('/api/campaigns/:id/batches/recommend-strategies')` | `POST /api/campaigns/:id/batches/recommend-strategies` | `batchController.recommendStrategies` -> `targetStrategyRecommenderService.recommendStrategiesForCampaign` | `campaigns`, `campaign_briefs`, `media_assets`, `clip_performance_logs`, `campaign_learning_playbooks` (`SELECT` read-only) |
 
 ### 9B. Flow Testing Per-Konten dengan Ilustrasi Data Kasar
 
@@ -313,3 +316,4 @@ stateDiagram-v2
 | ID | Tanggal | Fungsi / Komponen Terdampak | Alasan Penyesuaian | Persetujuan |
 | :--- | :---: | :--- | :--- | :---: |
 | **EXC-2026-007** | 2026-12-06 | `renderEdlToMp4` (`FN-02`, `LOCKED`) | Penambahan filter SFX opsional (`M25A`) dan pemanggilan pasca-render `measureAudioMixQa` (`M25B`) dilakukan secara aditif dengan Hard Guard 2 lapis sehingga output `Mute 0%` (`< -60 dB`) dan `strict_keep_original` tetap 100% tidak berubah. | Disetujui pada Review Task M25A & M25B |
+| **EXC-2026-008** | 2026-12-07 | `planMultiVariantEdls` (`FN-01`, `SHARED`) & `renderQueueWorker` (`FN-03`, `LOCKED`) | Penambahan parameter opsional aditif `variantTargetConfigs[]` (`M27`) untuk mendukung Mode Multi-Strategi per variasi dalam 1 batch tanpa mengubah schema database Prisma maupun alur single-config eksisting. | Disetujui pada Review Task M27 |

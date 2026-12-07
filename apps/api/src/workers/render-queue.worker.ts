@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import {
   EdlSchema,
   type AudioEnergyPeak,
+  type BatchStoredTargetConfig,
   type BriefRulebook,
   type PacingBlueprint,
   type SilenceInterval,
@@ -203,7 +204,9 @@ class LocalRenderQueueWorker {
     });
 
     try {
-      const targetConfig = JSON.parse(batch.targetConfigJson) as TargetConfig;
+      const storedConfig = JSON.parse(batch.targetConfigJson) as BatchStoredTargetConfig;
+      const targetConfig: TargetConfig = storedConfig;
+      const variantTargetConfigs = storedConfig.variantTargetConfigs;
       const rulebook = batch.campaign.brief?.parsedRulebookJson
         ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
         : null;
@@ -332,6 +335,7 @@ class LocalRenderQueueWorker {
         storyboards,
         rulebook,
         targetConfig,
+        variantTargetConfigs,
         transcript: mediaBundle.primaryTranscript,
         silences: mediaBundle.primarySilences,
         pacingBlueprint,
@@ -340,29 +344,34 @@ class LocalRenderQueueWorker {
 
       await batchRepository.updateBatch(batchId, { actualTokens: planned.tokensUsed });
 
-      // Terapkan identitas visual Brand Asset Kit (warna ASS, font, posisi watermark, CTA) jika dipilih
-      if (targetConfig.brandKitId) {
-        const kit = await brandKitService.findRawForUser(userId, targetConfig.brandKitId);
+      // Terapkan identitas visual Brand Asset Kit (warna ASS, font, posisi watermark, CTA) per variasi jika dipilih
+      const brandKitCache = new Map<string, Awaited<ReturnType<typeof brandKitService.findRawForUser>>>();
+      for (let dIdx = 0; dIdx < planned.drafts.length; dIdx += 1) {
+        const draft = planned.drafts[dIdx];
+        const clipBrandKitId = variantTargetConfigs?.[dIdx]?.brandKitId ?? targetConfig.brandKitId;
+        if (!clipBrandKitId) continue;
+        if (!brandKitCache.has(clipBrandKitId)) {
+          brandKitCache.set(clipBrandKitId, await brandKitService.findRawForUser(userId, clipBrandKitId));
+        }
+        const kit = brandKitCache.get(clipBrandKitId);
         if (kit) {
-          for (const draft of planned.drafts) {
-            draft.edl.supportingOverlays = {
-              ...draft.edl.supportingOverlays,
-              brandKitId: kit.id,
-              brandPrimaryColorHex: kit.primaryColorHex,
-              brandAccentColorHex: kit.accentColorHex,
-              watermarkPosition: kit.defaultWatermarkPos as 'top_left_safe' | 'top_right_safe' | 'bottom_left_safe',
-              watermarkOpacity: kit.defaultWatermarkOpacity
-            };
-            draft.edl.captions.fontFamily = kit.captionFontFamily;
-            if (kit.defaultCtaTemplate?.trim()) {
-              draft.edl.complianceOverlays.ctaText = kit.defaultCtaTemplate.trim().slice(0, 110);
-            }
+          draft.edl.supportingOverlays = {
+            ...draft.edl.supportingOverlays,
+            brandKitId: kit.id,
+            brandPrimaryColorHex: kit.primaryColorHex,
+            brandAccentColorHex: kit.accentColorHex,
+            watermarkPosition: kit.defaultWatermarkPos as 'top_left_safe' | 'top_right_safe' | 'bottom_left_safe',
+            watermarkOpacity: kit.defaultWatermarkOpacity
+          };
+          draft.edl.captions.fontFamily = kit.captionFontFamily;
+          if (kit.defaultCtaTemplate?.trim()) {
+            draft.edl.complianceOverlays.ctaText = kit.defaultCtaTemplate.trim().slice(0, 110);
           }
         }
       }
 
-      // Jika mode Smart Auto-Track 9:16 aktif, analisis koordinat fokus subjek/wajah per video sumber secara akurat
-      if (targetConfig.framingMode === 'auto_face_track') {
+      // Jika mode Smart Auto-Track 9:16 aktif pada minimal 1 variasi, analisis koordinat fokus subjek/wajah
+      if (planned.drafts.some((d) => d.edl.framingMode === 'auto_face_track')) {
         try {
           this.emitProgress({
             batchId,
@@ -378,6 +387,7 @@ class LocalRenderQueueWorker {
           >();
 
           planned.drafts.forEach((draft, draftIdx) => {
+            if (draft.edl.framingMode !== 'auto_face_track') return;
             draft.edl.segments.forEach((seg, segIdx) => {
               const bucket = segRefsByMedia.get(seg.mediaAssetId) ?? [];
               bucket.push({ draftIdx, segIdx, startSec: seg.startSec, endSec: seg.endSec });
@@ -534,7 +544,9 @@ class LocalRenderQueueWorker {
         watermarkRelPath = kit?.logoFilePath ?? null;
       }
 
-      const targetConfig = JSON.parse(batch.targetConfigJson) as TargetConfig;
+      const storedConfig = JSON.parse(batch.targetConfigJson) as BatchStoredTargetConfig;
+      const targetConfig: TargetConfig =
+        storedConfig.variantTargetConfigs?.[clip.sequenceIndex - 1] ?? storedConfig;
       const rulebook = batch.campaign.brief?.parsedRulebookJson
         ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
         : null;

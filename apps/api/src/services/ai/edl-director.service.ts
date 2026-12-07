@@ -555,12 +555,15 @@ export function buildHeuristicMultiVariantEdls(params: {
   rawVideos?: DirectorRawSource[];
   rulebook: BriefRulebook | null;
   targetConfig: TargetConfig;
+  variantTargetConfigs?: TargetConfig[];
   transcript?: TranscriptPayload | null;
   silences: SilenceInterval[];
   pacingBlueprint?: PacingBlueprint | null;
   directorNote?: string;
 }): PlannedClipDraft[] {
   const { rulebook, targetConfig, pacingBlueprint } = params;
+  const variantConfigs = params.variantTargetConfigs;
+  const resolveVariantConfig = (idx: number): TargetConfig => variantConfigs?.[idx] ?? targetConfig;
   const rawSources = resolveRawSources(params);
   const count = targetConfig.batchCount;
   const endingMode: ClipEndingMode = targetConfig.clipEndingMode ?? 'complete_story';
@@ -609,22 +612,24 @@ export function buildHeuristicMultiVariantEdls(params: {
   ) {
     const drafts: PlannedClipDraft[] = [];
     for (let i = 0; i < count; i += 1) {
-      const tpl = localized.cinemaAngles[i % localized.cinemaAngles.length];
+      const clipTarget = resolveVariantConfig(i);
+      const clipLocalized = clipTarget === targetConfig ? localized : getLocalizedTemplates(clipTarget, rulebook);
+      const tpl = clipLocalized.cinemaAngles[i % clipLocalized.cinemaAngles.length];
       const bankPick = briefBankEntries.length > 0 ? briefBankEntries[i % briefBankEntries.length] : null;
       const segments = buildCinemaMultiVideoRemixSegments({
         rawSources,
         variantIdx: i,
         maxRuleDur,
-        enableTransitions,
-        endingMode
+        enableTransitions: clipTarget.enableCinemaTransitions ?? enableTransitions,
+        endingMode: clipTarget.clipEndingMode ?? endingMode
       });
       const edl = buildCompleteEdl({
-        targetConfig,
+        targetConfig: clipTarget,
         rulebook,
         segments,
         hookText: bankPick?.text ?? tpl.hook,
-        ctaText: localized.defaultCta,
-        colorGrade: targetConfig.colorGrade ?? 'viral_high_contrast',
+        ctaText: clipLocalized.defaultCta,
+        colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
         directorMode: 'local_cinema_heuristic',
         directorNote: params.directorNote ?? `Cinema Multi-Video Remix lokal menggabungkan ${rawSources.length} sumber video dengan transisi sinematik.`
       });
@@ -759,11 +764,13 @@ export function buildHeuristicMultiVariantEdls(params: {
       ];
     }
 
-    const isPartSeries = endingMode === 'part_series' && count > 1;
+    const clipTarget = resolveVariantConfig(i);
+    const clipLocalized = clipTarget === targetConfig ? localized : getLocalizedTemplates(clipTarget, rulebook);
+    const isPartSeries = (clipTarget.clipEndingMode ?? endingMode) === 'part_series' && count > 1;
     const isLastPart = i === count - 1;
     const ctaText = isPartSeries
-      ? (isLastPart ? localized.partFinalCta : localized.partTeaserCta(i + 2))
-      : localized.defaultCta;
+      ? (isLastPart ? clipLocalized.partFinalCta : clipLocalized.partTeaserCta(i + 2))
+      : clipLocalized.defaultCta;
 
     const bankPick = briefBankEntries.length > 0 ? briefBankEntries[i % briefBankEntries.length] : null;
     const partLabel = isPartSeries ? `Part ${i + 1}` : `#${i + 1}`;
@@ -772,12 +779,12 @@ export function buildHeuristicMultiVariantEdls(params: {
     const hookText = isPartSeries && i > 0 ? `Part ${i + 1}: ${chosenHook}` : chosenHook;
 
     const edl = buildCompleteEdl({
-      targetConfig,
+      targetConfig: clipTarget,
       rulebook,
       segments,
       hookText,
       ctaText,
-      colorGrade: targetConfig.colorGrade ?? 'natural',
+      colorGrade: clipTarget.colorGrade ?? 'natural',
       directorMode: 'local_cinema_heuristic',
       directorNote: params.directorNote
     });
@@ -801,6 +808,7 @@ export async function planMultiVariantEdls(params: {
   storyboards?: VideoStoryboard[];
   rulebook: BriefRulebook | null;
   targetConfig: TargetConfig;
+  variantTargetConfigs?: TargetConfig[];
   transcript: TranscriptPayload | null;
   silences: SilenceInterval[];
   pacingBlueprint?: PacingBlueprint | null;
@@ -942,6 +950,18 @@ export async function planMultiVariantEdls(params: {
       primaryKpi: params.targetConfig.primaryKpi,
       editingStyle: params.targetConfig.editingStyle
     },
+    variantStrategies:
+      params.variantTargetConfigs && params.variantTargetConfigs.length > 0
+        ? params.variantTargetConfigs.map((vc, idx) => ({
+            clipIndex: idx + 1,
+            hookType: vc.hookType,
+            controversyLevel: vc.controversyLevel,
+            primaryKpi: vc.primaryKpi,
+            editingStyle: vc.editingStyle,
+            audioMode: vc.initialAudioMode,
+            colorGrade: vc.colorGrade
+          }))
+        : null,
     briefRulebook: params.rulebook,
     campaignMemory: playbook
       ? {
@@ -1056,17 +1076,18 @@ export async function planMultiVariantEdls(params: {
           ? finalSegments
           : splitSegmentsExcludingCuts(finalSegments, aiApprovedCutsByMedia);
 
+      const clipTarget = params.variantTargetConfigs?.[idx] ?? params.targetConfig;
       normalized.push({
         sequenceIndex: idx + 1,
         angleTitle,
         hookSummary,
         edl: buildCompleteEdl({
-          targetConfig: params.targetConfig,
+          targetConfig: clipTarget,
           rulebook: params.rulebook,
           segments: retakeCleanedSegments,
           hookText: hookBannerText,
           ctaText,
-          colorGrade: params.targetConfig.colorGrade ?? 'viral_high_contrast',
+          colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
           directorMode: modeTag,
           directorNote: note
         })
