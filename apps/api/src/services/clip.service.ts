@@ -17,7 +17,7 @@ import { batchRepository } from '../repositories/batch.repository.js';
 import { generateCriticCouncilReview } from './ai/critic-council.service.js';
 import { planEdlPatchWithPrompt, type SubtitleOverrideInput } from './ai/edl-patcher.service.js';
 import { evaluateClipVersion } from './ai/viral-evaluator.service.js';
-import { brandKitService } from './brand-kit.service.js';
+import { brandKitService, parseLayoutThemeSafe } from './brand-kit.service.js';
 import { buildTimedCuesFromEdl } from './media/ass-subtitle.builder.js';
 import { renderEdlToMp4, type RenderMediaSource } from './media/edl-renderer.service.js';
 import { parseAudioDiagnosticSafe } from './media/embedded-caption-detector.service.js';
@@ -247,9 +247,18 @@ export const clipService = {
 
     const wmId = patchedEdl.supportingOverlays.watermarkAssetId;
     let watermarkRelPath = wmId ? watermarkPathById.get(wmId) ?? null : null;
-    if (!watermarkRelPath && patchedEdl.supportingOverlays.brandKitId) {
+    if (patchedEdl.supportingOverlays.brandKitId) {
       const kit = await brandKitService.findRawForUser(userId, patchedEdl.supportingOverlays.brandKitId);
-      watermarkRelPath = kit?.logoFilePath ?? null;
+      if (kit) {
+        if (!watermarkRelPath) watermarkRelPath = kit.logoFilePath ?? null;
+        if (!patchedEdl.supportingOverlays.brandLayoutTheme) {
+          const parsedTheme = parseLayoutThemeSafe(kit.layoutThemeJson);
+          if (parsedTheme) {
+            patchedEdl.supportingOverlays.brandLayoutTheme = parsedTheme;
+            patchedEdl.supportingOverlays.brandKitName = kit.name;
+          }
+        }
+      }
     }
 
     const rendered = await renderEdlToMp4({
@@ -526,9 +535,18 @@ export const clipService = {
 
     const wmId = validatedEdl.supportingOverlays.watermarkAssetId;
     let watermarkRelPath = wmId ? watermarkPathById.get(wmId) ?? null : null;
-    if (!watermarkRelPath && validatedEdl.supportingOverlays.brandKitId) {
+    if (validatedEdl.supportingOverlays.brandKitId) {
       const kit = await brandKitService.findRawForUser(userId, validatedEdl.supportingOverlays.brandKitId);
-      watermarkRelPath = kit?.logoFilePath ?? null;
+      if (kit) {
+        if (!watermarkRelPath) watermarkRelPath = kit.logoFilePath ?? null;
+        if (!validatedEdl.supportingOverlays.brandLayoutTheme) {
+          const parsedTheme = parseLayoutThemeSafe(kit.layoutThemeJson);
+          if (parsedTheme) {
+            validatedEdl.supportingOverlays.brandLayoutTheme = parsedTheme;
+            validatedEdl.supportingOverlays.brandKitName = kit.name;
+          }
+        }
+      }
     }
 
     const isStrictLive = rulebook?.audioPolicy === 'strict_keep_original';

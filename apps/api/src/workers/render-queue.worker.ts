@@ -17,7 +17,7 @@ import { pacingRepository } from '../repositories/pacing.repository.js';
 import { getCampaignLearningPlaybook } from '../services/ai/campaign-memory.service.js';
 import { classifyRawSources, planMultiVariantEdls } from '../services/ai/edl-director.service.js';
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
-import { brandKitService } from '../services/brand-kit.service.js';
+import { brandKitService, parseLayoutThemeSafe } from '../services/brand-kit.service.js';
 import { mediaService } from '../services/media.service.js';
 import { memeVaultService } from '../services/meme-vault.service.js';
 import { renderEdlToMp4, type RenderMediaSource } from '../services/media/edl-renderer.service.js';
@@ -390,15 +390,21 @@ class LocalRenderQueueWorker {
         }
         const kit = brandKitCache.get(clipBrandKitId);
         if (kit) {
+          const parsedTheme = parseLayoutThemeSafe(kit.layoutThemeJson);
           draft.edl.supportingOverlays = {
             ...draft.edl.supportingOverlays,
             brandKitId: kit.id,
+            brandKitName: kit.name,
             brandPrimaryColorHex: kit.primaryColorHex,
             brandAccentColorHex: kit.accentColorHex,
+            brandLayoutTheme: parsedTheme,
             watermarkPosition: kit.defaultWatermarkPos as 'top_left_safe' | 'top_right_safe' | 'bottom_left_safe',
             watermarkOpacity: kit.defaultWatermarkOpacity
           };
-          draft.edl.captions.fontFamily = kit.captionFontFamily;
+          draft.edl.captions.fontFamily = parsedTheme?.subtitleFontFamily || kit.captionFontFamily;
+          if (parsedTheme?.recommendedColorGrade) {
+            draft.edl.colorGrade = parsedTheme.recommendedColorGrade;
+          }
           if (kit.defaultCtaTemplate?.trim()) {
             draft.edl.complianceOverlays.ctaText = kit.defaultCtaTemplate.trim().slice(0, 110);
           }

@@ -10,7 +10,7 @@ import {
 import { prisma } from '../config/prisma.js';
 import { resolveSafeStoragePath } from '../config/storage.js';
 
-function parseLayoutThemeSafe(raw: string | null | undefined): BrandLayoutTheme | null {
+export function parseLayoutThemeSafe(raw: string | null | undefined): BrandLayoutTheme | null {
   if (!raw) return null;
   try {
     const parsed = BrandLayoutThemeSchema.safeParse(JSON.parse(raw));

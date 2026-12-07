@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M29B_VERIFIED_AND_SHIPPED",
-  "current_sprint": "M29B Shipped -> Preparing Review Task M28B + M29C (Brand Layout Kit FFmpeg Render & AI Promo Visual Inserts)",
-  "active_goal": "M29B telah disetujui dan di-commit ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M28B + M29C sebelum implementasi.",
+  "status": "M28B_VERIFIED_AND_SHIPPED",
+  "current_sprint": "M28B Shipped -> Preparing Review Task M29C (AI Supplementary Visual / Promo Insert $0 Pollinations & BYOK)",
+  "active_goal": "M28B telah disetujui dan di-commit ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M29C sebelum implementasi.",
   "last_updated": "2026-12-07",
   "completed_milestones": [
     {
@@ -294,14 +294,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-07",
       "details": "Menambahkan model Prisma aditif MemeClipAsset + subdirektori storage/meme-vault/ + kontrak Zod M29B & isExternalVisualBlockedByRulebook() di @clip/shared; memperluas sfx-engine.service.ts menjadi 12 preset WAV 48kHz $0 (vine_boom, record_scratch, cash_register, cartoon_boing, bruh_horn, glitch_zap) & 6 paket (viral_meme_comedy, sales_hype_promo); membangun meme-vault.service/controller/routes.ts (upload <=12s, HTTP 206 streaming, delete); menerapkan Payout Compliance Hard-Guard HTTP 400 (MEME_CLIP_BLOCKED_BY_BRIEF) di batch.service, edl-director, render-queue.worker, & TargetGeneratorPanel.vue; menambah FFmpeg cutaway memeInserts[] di edl-renderer.service.ts; membangun MemeVaultModal.vue; & verifikasi 15/15 Vitest + typecheck + build."
+    },
+    {
+      "id": "M28B_BRAND_LAYOUT_KIT_FFMPEG_RENDER",
+      "title": "V2.19 (M28 Pilar B): Brand Layout Kit 10 Tema -> Render MP4 FFmpeg (Dual-Font ASS, Safe-Zone 25%/36%, HookBadge & Accent Frame)",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-07",
+      "details": "Memindahkan BrandLayoutThemeSchema ke atas SupportingOverlaysSchema di @clip/shared + menambahkan brandLayoutTheme & brandKitName pada EDL; meng-upgrade ass-subtitle.builder.ts (dual font hookFontFamily + subtitleFontFamily, warna tema WCAG AA, Intro HookBadge, dan Safe-Zone otomatis MarginV>=710 untuk affiliate_commerce 36%); membangun buildBrandThemeDrawboxFilters() FFmpeg SIMD $0 di edl-renderer.service.ts untuk 3 level overlayIntensity (subtle_native=0, balanced_card=3, full_framed=4); menghubungkan layoutTheme & recommendedColorGrade di render-queue.worker.ts, clip.service.ts, TargetGeneratorPanel.vue, & batches/[batchId].vue; serta verifikasi real-FFmpeg pixel test m28b."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M29A: Committed lokal main & dev (d2ee1de) + portal docs (c041ccc)",
-    "M29B: +6 preset SFX Meme/Promo $0 (total 12 preset / 6 paket) dengan pratinjau speaker & Hard Guard Live/Mute",
-    "M29B: Brankas Meme Clip Lokal (MemeClipAsset + /api/meme-vault/* + MemeVaultModal.vue) + Payout Compliance Hard-Guard anti-reject brief ketat",
-    "M29B: Integrasi FFmpeg cutaway memeInserts[] + verifikasi 15/15 Vitest (m29b, m29a, m25a, m24a)"
+    "M29B: Committed lokal main & dev (e9bdf21) + portal docs (15fe02d)",
+    "M28B: Dual-font ASS (Hook + Subtitle), Intro HookBadge, & Safe-Zone 25%/36% otomatis dari Brand Layout Kit",
+    "M28B: Bingkai & garis aksen FFmpeg drawbox SIMD $0 sesuai 3 level overlayIntensity (aman subjek utama & bebas footage luar)",
+    "M28B: Auto-sync colorGrade + chip tema aktif di TargetGeneratorPanel & badge tema di Detail Batch"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -316,7 +323,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu review & approval eksplisit user untuk M29B sebelum commit/push & sync-docs.js.",
-    "Setelah M29B disetujui: lanjut Review Task Pilar M29C (AI Supplementary Visual / Promo Insert + M28B Brand Layout Kit FFmpeg)."
+    "Menunggu review & approval eksplisit user untuk M28B sebelum commit & sync-docs.js.",
+    "Setelah M28B disetujui: lanjut Review Task Pilar M29C (AI Supplementary Promo Visual Insert $0 Pollinations / BYOK untuk campaign fleksibel)."
   ]
 }

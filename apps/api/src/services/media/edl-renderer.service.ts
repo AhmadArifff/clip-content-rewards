@@ -157,6 +157,45 @@ function resolveSegmentFocusX(seg: EdlDocument['segments'][number]): number {
   return 0.5;
 }
 
+function hexToFfmpegColor(hex: string | null | undefined, fallbackHex: string): string {
+  const clean = typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallbackHex;
+  return `0x${clean.slice(1).toUpperCase()}`;
+}
+
+// Bangun lapisan bingkai & accent bar tema Brand Layout Kit (M28B) memakai drawbox FFmpeg SIMD ($0, aman Safe-Zone)
+export function buildBrandThemeDrawboxFilters(edl: EdlDocument): string[] {
+  const theme = edl.supportingOverlays.brandLayoutTheme;
+  if (!theme || theme.overlayIntensity === 'subtle_native') {
+    return [];
+  }
+
+  const primary = hexToFfmpegColor(edl.supportingOverlays.brandPrimaryColorHex, '#06B6D4');
+  const accent = hexToFfmpegColor(edl.supportingOverlays.brandAccentColorHex, '#A855F7');
+  const neutralBg = hexToFfmpegColor(theme.neutralBgHex, '#0B1020');
+  const isVertical = edl.aspectRatio === '9:16';
+
+  if (theme.overlayIntensity === 'full_framed') {
+    const topH = isVertical ? 168 : 76;
+    const botH = isVertical ? 156 : 70;
+    const stripeH = isVertical ? 8 : 5;
+    return [
+      `drawbox=x=0:y=0:w=iw:h=${topH}:color=${neutralBg}@0.76:t=fill`,
+      `drawbox=x=0:y=${topH}:w=iw:h=${stripeH}:color=${primary}@0.95:t=fill`,
+      `drawbox=x=0:y=ih-${botH}:w=iw:h=${botH}:color=${neutralBg}@0.72:t=fill`,
+      `drawbox=x=0:y=ih-${botH + stripeH}:w=iw:h=${stripeH}:color=${accent}@0.92:t=fill`
+    ];
+  }
+
+  // balanced_card: garis aksen tipis di atas & bawah + header tint lembut tanpa menutupi subjek tengah
+  const stripeH = isVertical ? 10 : 6;
+  const tintH = isVertical ? 112 : 52;
+  return [
+    `drawbox=x=0:y=0:w=iw:h=${stripeH}:color=${primary}@0.92:t=fill`,
+    `drawbox=x=0:y=${stripeH}:w=iw:h=${tintH}:color=${neutralBg}@0.28:t=fill`,
+    `drawbox=x=0:y=ih-${stripeH}:w=iw:h=${stripeH}:color=${accent}@0.88:t=fill`
+  ];
+}
+
 export function buildColorGradeFilter(grade: CinemaColorGrade | undefined): string {
   // Menggunakan filter `eq` SIMD native YUV420P (gamma_r/g/b + contrast/saturation) agar 12x lebih cepat di CPU laptop tanpa konversi RGB berat
   switch (grade) {
@@ -472,6 +511,13 @@ export async function renderEdlToMp4(params: {
   if (colorFilter) {
     filterParts.push(`${currentVideoLabel}${colorFilter}[vgraded]`);
     currentVideoLabel = '[vgraded]';
+  }
+
+  // Terapkan bingkai & accent bar tema Brand Layout Kit (M28B) bila overlayIntensity = balanced_card / full_framed
+  const themeBoxes = buildBrandThemeDrawboxFilters(clampedEdl);
+  if (themeBoxes.length > 0) {
+    filterParts.push(`${currentVideoLabel}${themeBoxes.join(',')}[vtheme]`);
+    currentVideoLabel = '[vtheme]';
   }
 
   // Tempel Watermark PNG jika ada (di dalam area Safe-Zone)

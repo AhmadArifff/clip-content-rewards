@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import {
   isExternalVisualBlockedByRulebook,
+  type BrandLayoutTheme,
   type BriefRulebook,
   type MemeClipAssetDto,
   type SfxPresetId,
@@ -60,6 +61,7 @@ interface BrandKitOption {
   captionFontFamily: string;
   defaultCaptionStyle: 'hormozi_bold' | 'clean_minimal' | 'bilingual' | 'off';
   hasLogo: boolean;
+  layoutTheme?: BrandLayoutTheme | null;
 }
 
 interface EstimateResult {
@@ -375,6 +377,10 @@ const referencePacingId = computed({
   }
 });
 
+const selectedBrandKit = computed(() =>
+  brandKits.value.find((k) => k.id === config.value.brandKitId) ?? null
+);
+
 const brandKitId = computed({
   get: () => config.value.brandKitId ?? '',
   set: (val: string) => {
@@ -382,6 +388,9 @@ const brandKitId = computed({
     const found = brandKits.value.find((k) => k.id === val);
     if (found) {
       config.value.captionStyle = found.defaultCaptionStyle;
+      if (found.layoutTheme?.recommendedColorGrade) {
+        config.value.colorGrade = found.layoutTheme.recommendedColorGrade;
+      }
     }
   }
 });
@@ -1038,9 +1047,22 @@ onMounted(loadPresetsAndProfiles);
         <select id="tg-brand-kit" v-model="brandKitId" class="studio-input text-xs">
           <option value="">Default (Tanpa Brand Asset Kit)</option>
           <option v-for="bk in brandKits" :key="bk.id" :value="bk.id">
-            {{ bk.name }} ({{ bk.primaryColorHex }} | {{ bk.captionFontFamily }}{{ bk.hasLogo ? ' + Logo' : '' }})
+            {{ bk.name }} ({{ bk.primaryColorHex }} | {{ bk.layoutTheme?.hookFontFamily || bk.captionFontFamily }}{{ bk.hasLogo ? ' + Logo' : '' }})
           </option>
         </select>
+        <div
+          v-if="selectedBrandKit?.layoutTheme"
+          class="mt-1.5 px-2.5 py-1.5 rounded text-[11px] flex flex-wrap items-center gap-x-2.5 gap-y-1 studio-badge-ok"
+        >
+          <span
+            class="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+            :style="{ backgroundColor: selectedBrandKit.primaryColorHex }"
+          />
+          <span class="font-bold">Tema 9:16 Aktif: {{ selectedBrandKit.layoutTheme.themeId.replace(/_/g, ' ') }}</span>
+          <span>Font: {{ selectedBrandKit.layoutTheme.hookFontFamily }} + {{ selectedBrandKit.layoutTheme.subtitleFontFamily }}</span>
+          <span>Overlay: {{ selectedBrandKit.layoutTheme.overlayIntensity.replace(/_/g, ' ') }}</span>
+          <span>Safe-Zone: {{ selectedBrandKit.layoutTheme.safeZonePreset === 'affiliate_commerce' ? 'Affiliate 36%' : 'Creator 25%' }}</span>
+        </div>
       </div>
 
       <!-- M29B: Sisipan Klip Meme & Reaksi Lokal dengan Payout Compliance Hard-Guard -->

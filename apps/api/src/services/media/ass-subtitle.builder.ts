@@ -305,29 +305,42 @@ export function writeAssAndSrtFiles(params: {
     ? buildTimedCuesFromEdl(edl, wordsByMediaId, totalDurationSec, { skipCaptionMediaIds })
     : [];
 
-  // Konversi verticalOffsetPct (45..82% dari atas) ke MarginV dari bawah mengikuti Safe-Zone real HP 2026
+  const layoutTheme = edl.supportingOverlays.brandLayoutTheme ?? null;
+  const isAffiliateSafeZone = layoutTheme?.safeZonePreset === 'affiliate_commerce';
+
+  // Konversi verticalOffsetPct (45..82% dari atas) ke MarginV dari bawah mengikuti Safe-Zone real HP 2026 (25% Creator vs 36% Affiliate)
   const isTiktokPreset = edl.captions.safeZonePreset === 'tiktok_9_16';
-  const minSafeBottomPx = isVertical ? (isTiktokPreset ? 560 : 440) : 90;
+  const minSafeBottomPx = isVertical
+    ? (isAffiliateSafeZone ? 710 : (isTiktokPreset ? 560 : 440))
+    : 90;
   const computedMarginV = isVertical
-    ? Math.max(minSafeBottomPx, Math.min(860, Math.round(playResY * (1 - edl.captions.verticalOffsetPct / 100))))
+    ? Math.max(minSafeBottomPx, Math.min(880, Math.round(playResY * (1 - edl.captions.verticalOffsetPct / 100))))
     : 90;
   const marginR = isVertical ? (isTiktokPreset ? 215 : 195) : 90;
   const marginL = isVertical ? 70 : 90;
-  const hookMarginV = isVertical ? 235 : 80;
-  const ctaMarginV = isVertical ? (isTiktokPreset ? 565 : 455) : 85;
+  const hookMarginV = isVertical ? (layoutTheme?.overlayIntensity === 'full_framed' ? 255 : 235) : 80;
+  const badgeMarginV = isVertical ? Math.max(145, hookMarginV - 72) : 34;
+  const ctaMarginV = isVertical
+    ? (isAffiliateSafeZone ? 720 : (isTiktokPreset ? 565 : 455))
+    : 85;
 
-  const fontName = sanitizeAssFontName(edl.captions.fontFamily);
+  const subtitleFontName = sanitizeAssFontName(layoutTheme?.subtitleFontFamily || edl.captions.fontFamily);
+  const hookFontName = sanitizeAssFontName(layoutTheme?.hookFontFamily || subtitleFontName);
   const captionFontSize = edl.captions.style === 'hormozi_bold' ? (isVertical ? 64 : 52) : (isVertical ? 52 : 42);
   const brandAccentAss = hexToAssColor(edl.supportingOverlays.brandAccentColorHex, '00');
   const brandPrimaryAss = hexToAssColor(edl.supportingOverlays.brandPrimaryColorHex, '00');
   const brandPrimaryBgAss = hexToAssColor(edl.supportingOverlays.brandPrimaryColorHex, '24');
+  const themeBgAss = hexToAssColor(layoutTheme?.neutralBgHex, '22');
+  const themeTextAss = hexToAssColor(layoutTheme?.neutralTextHex, '00');
 
   const captionPrimary =
     edl.captions.style === 'hormozi_bold'
       ? (brandAccentAss ?? '&H0000F2FF')
       : '&H00FFFFFF';
+  const hookTextColor = themeTextAss ?? '&H00FFFFFF';
   const hookOutline = brandPrimaryAss ?? '&H000F172A';
-  const hookBack = brandPrimaryBgAss ?? '&HD80F172A';
+  const hookBack = themeBgAss ?? brandPrimaryBgAss ?? '&HD80F172A';
+  const badgeBg = brandPrimaryAss ?? '&H00D4B606';
   const ctaBg = brandPrimaryAss ?? '&H0081B910';
 
   const assLines: string[] = [
@@ -340,10 +353,11 @@ export function writeAssAndSrtFiles(params: {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: Caption,${fontName},${captionFontSize},${captionPrimary},&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,2,2,${marginL},${marginR},${computedMarginV},1`,
-    `Style: HookBanner,${fontName},${isVertical ? 44 : 42},&H00FFFFFF,&H00FFFFFF,${hookOutline},${hookBack},-1,0,0,0,100,100,0,0,3,14,0,8,${marginL},${marginR},${hookMarginV},1`,
-    `Style: HookClean,${fontName},${isVertical ? 48 : 44},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,8,${marginL},${marginR},${hookMarginV},1`,
-    `Style: CtaOverlay,${fontName},${isVertical ? 36 : 34},&H00FFFFFF,&H00FFFFFF,${ctaBg},${ctaBg},-1,0,0,0,100,100,0,0,3,10,0,2,${marginL},${marginR},${ctaMarginV},1`,
+    `Style: Caption,${subtitleFontName},${captionFontSize},${captionPrimary},&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,2,2,${marginL},${marginR},${computedMarginV},1`,
+    `Style: HookBanner,${hookFontName},${isVertical ? 44 : 42},${hookTextColor},${hookTextColor},${hookOutline},${hookBack},-1,0,0,0,100,100,0,0,3,14,0,8,${marginL},${marginR},${hookMarginV},1`,
+    `Style: HookBadge,${hookFontName},${isVertical ? 28 : 26},&H00FFFFFF,&H00FFFFFF,${badgeBg},${badgeBg},-1,0,0,0,100,100,1,0,3,10,0,8,${marginL},${marginR},${badgeMarginV},1`,
+    `Style: HookClean,${hookFontName},${isVertical ? 48 : 44},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,8,${marginL},${marginR},${hookMarginV},1`,
+    `Style: CtaOverlay,${hookFontName},${isVertical ? 36 : 34},&H00FFFFFF,&H00FFFFFF,${ctaBg},${ctaBg},-1,0,0,0,100,100,0,0,3,10,0,2,${marginL},${marginR},${ctaMarginV},1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'
@@ -351,7 +365,7 @@ export function writeAssAndSrtFiles(params: {
 
   let eventCount = 0;
 
-  // Layer 1: Hook Banner / On-Screen Text (menghormati textCase: lowercase | preserve | uppercase & gaya clean_caption)
+  // Layer 1: Hook Banner / On-Screen Text + Opsional Brand Theme Intro Badge
   if (edl.hookBanner.enabled && edl.hookBanner.text.trim().length > 0) {
     const start = Math.min(edl.hookBanner.startSec, Math.max(0, totalDurationSec - 0.5));
     const end = Math.min(totalDurationSec, Math.max(start + 0.8, edl.hookBanner.endSec));
@@ -366,6 +380,20 @@ export function writeAssAndSrtFiles(params: {
     const hookStyleName = edl.hookBanner.displayStyle === 'clean_caption' ? 'HookClean' : 'HookBanner';
     const wrappedHook = wrapAssLines(casedHook, isVertical ? 24 : 42);
     if (wrappedHook.length > 0) {
+      if (
+        layoutTheme &&
+        layoutTheme.overlayIntensity !== 'subtle_native' &&
+        edl.hookBanner.displayStyle !== 'clean_caption' &&
+        layoutTheme.sceneSamples?.introHookBadge?.trim()
+      ) {
+        const badgeText = escapeAssText(layoutTheme.sceneSamples.introHookBadge.trim().toUpperCase().slice(0, 28));
+        if (badgeText) {
+          assLines.push(
+            `Dialogue: 3,${formatAssTime(start)},${formatAssTime(end)},HookBadge,,0,0,0,,${badgeText}`
+          );
+          eventCount += 1;
+        }
+      }
       assLines.push(
         `Dialogue: 2,${formatAssTime(start)},${formatAssTime(end)},${hookStyleName},,0,0,0,,${wrappedHook}`
       );
