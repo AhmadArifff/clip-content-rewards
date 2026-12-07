@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
-import type {
-  BriefRulebook,
-  SfxPresetId,
-  StrategyRecommendationItem,
-  StrategyRecommendationResult,
-  TargetConfig
+import {
+  isExternalVisualBlockedByRulebook,
+  type BriefRulebook,
+  type MemeClipAssetDto,
+  type SfxPresetId,
+  type StrategyRecommendationItem,
+  type StrategyRecommendationResult,
+  type TargetConfig
 } from '@clip/shared';
 import {
   Sparkles,
@@ -19,9 +21,12 @@ import {
   CheckCircle2,
   AlertTriangle,
   Wand2,
-  Layers
+  Layers,
+  ShieldAlert,
+  FolderPlus
 } from 'lucide-vue-next';
 import { apiRequest } from '~/composables/useApi';
+import MemeVaultModal from '~/components/studio/MemeVaultModal.vue';
 
 interface MasterPresetRow {
   id: string;
@@ -80,6 +85,8 @@ const presets = ref<MasterPresetRow[]>([]);
 const profiles = ref<TargetProfileRow[]>([]);
 const pacingProfiles = ref<ReferencePacingRow[]>([]);
 const brandKits = ref<BrandKitOption[]>([]);
+const memeClips = ref<MemeClipAssetDto[]>([]);
+const showMemeVaultModal = ref(false);
 const selectedProfileId = ref('');
 const newProfileName = ref('');
 const savingProfile = ref(false);
@@ -120,6 +127,7 @@ const config = ref<TargetConfig>({
   colorGrade: 'viral_high_contrast',
   enableCinemaTransitions: true,
   sfxPack: 'off',
+  memeClipIds: [],
   batchCount: 3,
   referencePacingId: null,
   brandKitId: null,
@@ -142,6 +150,7 @@ const COUNTRY_DEFAULT_LANGUAGE_MAP: Record<string, string> = {
 
 const isInternationalTarget = computed(() => config.value.countryCode.toUpperCase() !== 'ID');
 const isStrictLiveAudioBrief = computed(() => props.briefRulebook?.audioPolicy === 'strict_keep_original');
+const isMemeBlockedByBrief = computed(() => isExternalVisualBlockedByRulebook(props.briefRulebook));
 const isSfxLockedOff = computed(
   () => isStrictLiveAudioBrief.value || config.value.initialAudioMode === 'mute_for_platform_sound'
 );
@@ -177,6 +186,24 @@ watch(isSfxLockedOff, (locked) => {
     config.value.sfxPack = 'off';
   }
 });
+
+watch(isMemeBlockedByBrief, (blocked) => {
+  if (blocked && (config.value.memeClipIds?.length ?? 0) > 0) {
+    config.value.memeClipIds = [];
+  }
+}, { immediate: true });
+
+function toggleMemeClip(id: string) {
+  if (isMemeBlockedByBrief.value) return;
+  const current = [...(config.value.memeClipIds ?? [])];
+  const idx = current.indexOf(id);
+  if (idx >= 0) {
+    current.splice(idx, 1);
+  } else if (current.length < 4) {
+    current.push(id);
+  }
+  config.value.memeClipIds = current;
+}
 
 watch(
   () => props.briefRulebook,
@@ -223,7 +250,9 @@ const SFX_SHORT: Record<string, string> = {
   off: 'SFX Mati',
   minimal_pro: 'SFX Minimal Pro',
   energetic_shorts: 'SFX Shorts Energik',
-  cinematic_build: 'SFX Sinematik'
+  cinematic_build: 'SFX Sinematik',
+  viral_meme_comedy: 'SFX Viral Meme',
+  sales_hype_promo: 'SFX Promo Hype'
 };
 
 const HOOK_TYPE_SHORT: Record<string, string> = {
@@ -357,18 +386,31 @@ const brandKitId = computed({
   }
 });
 
+async function loadMemeClips() {
+  try {
+    const res = await apiRequest<MemeClipAssetDto[]>('/api/meme-vault');
+    memeClips.value = res.data ?? [];
+    const validIds = new Set(memeClips.value.map((m) => m.id));
+    config.value.memeClipIds = (config.value.memeClipIds ?? []).filter((id) => validIds.has(id));
+  } catch {
+    // Tetap aman bila gagal muat
+  }
+}
+
 async function loadPresetsAndProfiles() {
   try {
-    const [pRes, profRes, pacingRes, kitsRes] = await Promise.all([
+    const [pRes, profRes, pacingRes, kitsRes, memesRes] = await Promise.all([
       apiRequest<MasterPresetRow[]>('/api/presets?active=true'),
       apiRequest<TargetProfileRow[]>('/api/target-profiles'),
       apiRequest<ReferencePacingRow[]>('/api/pacing-profiles'),
-      apiRequest<BrandKitOption[]>('/api/brand-kits')
+      apiRequest<BrandKitOption[]>('/api/brand-kits'),
+      apiRequest<MemeClipAssetDto[]>('/api/meme-vault')
     ]);
     presets.value = pRes.data ?? [];
     profiles.value = profRes.data ?? [];
     pacingProfiles.value = pacingRes.data ?? [];
     brandKits.value = kitsRes.data ?? [];
+    memeClips.value = memesRes.data ?? [];
   } catch {
     // Tetap gunakan default aman
   }
@@ -438,13 +480,17 @@ async function handleStartGenerate() {
   startingBatch.value = true;
   errorMsg.value = '';
   try {
+    const safeMemeIds = isMemeBlockedByBrief.value ? [] : (config.value.memeClipIds ?? []);
     const multiConfigs = isMultiStrategyActive.value
       ? selectedMultiStrategies.value.map((item) => ({
           ...item.targetConfig,
+          memeClipIds: safeMemeIds,
           batchCount: selectedMultiStrategies.value.length
         }))
       : undefined;
-    const primaryCfg = multiConfigs ? { ...multiConfigs[0], batchCount: multiConfigs.length } : config.value;
+    const primaryCfg = multiConfigs
+      ? { ...multiConfigs[0], batchCount: multiConfigs.length }
+      : { ...config.value, memeClipIds: safeMemeIds };
     const res = await apiRequest<{ id: string }>(`/api/campaigns/${props.campaignId}/batches`, {
       method: 'POST',
       body: JSON.stringify({
@@ -875,8 +921,10 @@ onMounted(loadPresetsAndProfiles);
               v-for="item in ([
                 { id: 'hook_pop', label: 'Pop' },
                 { id: 'whoosh_transition', label: 'Whoosh' },
-                { id: 'cinematic_riser', label: 'Riser' },
-                { id: 'impact_boom', label: 'Boom' }
+                { id: 'vine_boom', label: 'Vine Boom' },
+                { id: 'record_scratch', label: 'Scratch' },
+                { id: 'cash_register', label: 'Cha-Ching' },
+                { id: 'glitch_zap', label: 'Glitch' }
               ] as const)"
               :key="item.id"
               type="button"
@@ -899,6 +947,8 @@ onMounted(loadPresetsAndProfiles);
           <option value="minimal_pro">Minimal Pro (2-3 SFX: Hook Pop + Whoosh Halus)</option>
           <option value="energetic_shorts">Shorts Energik (3-5 SFX: Pop + Whoosh + Shutter + Tick)</option>
           <option value="cinematic_build">Sinematik Build (Riser + Impact Boom + Whoosh)</option>
+          <option value="viral_meme_comedy">Viral Meme &amp; Komedi (Vine Boom + Scratch + Boing + Brass Fail)</option>
+          <option value="sales_hype_promo">Promo &amp; Jualan Hype (Glitch Zap + Cha-Ching Kasir + Boom)</option>
         </select>
         <p v-if="isSfxLockedOff" class="text-[11px] studio-muted">
           Terkunci mati otomatis karena {{ isStrictLiveAudioBrief ? 'brief mengunci audio live asli 100%' : 'Mode Audio = Mute 0% (Sound Platform)' }}.
@@ -992,7 +1042,73 @@ onMounted(loadPresetsAndProfiles);
           </option>
         </select>
       </div>
+
+      <!-- M29B: Sisipan Klip Meme & Reaksi Lokal dengan Payout Compliance Hard-Guard -->
+      <div
+        class="sm:col-span-2 lg:col-span-4 p-3.5 rounded-lg space-y-2.5"
+        style="background: var(--bg-elevated); border: 1px solid var(--border-color);"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold">
+              Sisipan Klip Meme &amp; Reaksi (Brankas Lokal $0)
+            </p>
+            <p class="text-[11px] studio-muted">
+              Pilih hingga 4 klip reaksi pendek untuk disisipkan otomatis sebagai cutaway (bebas tabrakan suara kreator).
+            </p>
+          </div>
+          <button
+            type="button"
+            class="studio-btn-secondary text-xs"
+            @click="showMemeVaultModal = true"
+          >
+            <FolderPlus class="w-3.5 h-3.5" />
+            <span>Kelola Brankas Meme ({{ memeClips.length }})</span>
+          </button>
+        </div>
+
+        <div
+          v-if="isMemeBlockedByBrief"
+          class="p-2.5 rounded text-xs font-medium flex items-start gap-2 studio-badge-warn"
+        >
+          <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Payout Guard Aktif:</strong> Brief campaign ini mengunci <em>Approved Footage Only</em> (hanya footage resmi brief). Sisipan klip meme luar otomatis dikunci agar klaim bayaran Anda tidak ditolak. Efek suara SFX $0 di atas tetap aman digunakan.
+          </span>
+        </div>
+
+        <div v-else-if="memeClips.length === 0" class="text-[11px] studio-muted">
+          Brankas meme masih kosong. Klik <strong>Kelola Brankas Meme</strong> untuk mengunggah klip reaksi pendek favorit Anda.
+        </div>
+
+        <div v-else class="flex flex-wrap gap-2">
+          <label
+            v-for="mc in memeClips"
+            :key="mc.id"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs cursor-pointer transition"
+            :style="(config.memeClipIds ?? []).includes(mc.id)
+              ? { background: 'var(--accent-bg)', color: 'var(--accent-fg)', border: '1px solid var(--accent-bg)' }
+              : { background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }"
+          >
+            <input
+              type="checkbox"
+              :checked="(config.memeClipIds ?? []).includes(mc.id)"
+              class="sr-only"
+              @change="toggleMemeClip(mc.id)"
+            />
+            <span class="font-semibold">{{ mc.title }}</span>
+            <span class="font-mono text-[10px] opacity-80">({{ mc.durationSec }}s)</span>
+          </label>
+        </div>
+      </div>
     </div>
+
+    <MemeVaultModal
+      :open="showMemeVaultModal"
+      :clips="memeClips"
+      @close="showMemeVaultModal = false"
+      @updated="loadMemeClips"
+    />
 
     <!-- Box Estimasi & Aksi Generate -->
     <div

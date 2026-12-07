@@ -16,6 +16,7 @@ import { exportRouter } from './routes/export.routes.js';
 import { m15Router } from './routes/m15.routes.js';
 import { maintenanceRouter } from './routes/maintenance.routes.js';
 import { mediaRouter } from './routes/media.routes.js';
+import { memeVaultRouter } from './routes/meme-vault.routes.js';
 import { musicStudioRouter } from './routes/music-studio.routes.js';
 import { pacingRouter } from './routes/pacing.routes.js';
 import { performanceRouter } from './routes/performance.routes.js';
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/audit', auditRouter);
   app.use('/api', capabilityRouter);
   app.use('/api', mediaRouter);
+  app.use('/api', memeVaultRouter);
   app.use('/api', batchRouter);
   app.use('/api', calendarRouter);
   app.use('/api', exportRouter);

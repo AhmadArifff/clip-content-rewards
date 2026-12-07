@@ -28,6 +28,7 @@ model User {
   ugcTalents        UgcTalentProfile[]
   affiliateProjects AffiliateVideoProject[]
   virtualAudits     VirtualTeamAuditRecord[]
+  memeClips         MemeClipAsset[]
 
   @@map("users")
 }
@@ -608,4 +609,25 @@ model VirtualTeamAuditRecord {
   @@index([userId, workspaceType, updatedAt])
   @@index([userId, entityId, checkpointStage])
   @@map("virtual_team_audit_records")
+}
+
+model MemeClipAsset {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  title            String
+  category         String   @default("shock")
+  filePath         String   @map("file_path")
+  originalFilename String   @map("original_filename")
+  durationSec      Float    @map("duration_sec")
+  width            Int      @default(0)
+  height           Int      @default(0)
+  hasAudio         Boolean  @default(true) @map("has_audio")
+  fileSizeBytes    Int      @default(0) @map("file_size_bytes")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, category, createdAt])
+  @@map("meme_clip_assets")
 }

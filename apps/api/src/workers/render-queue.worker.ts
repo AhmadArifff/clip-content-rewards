@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import {
   EdlSchema,
+  isExternalVisualBlockedByRulebook,
   type AudioEnergyPeak,
   type BatchStoredTargetConfig,
   type BriefRulebook,
@@ -18,6 +19,7 @@ import { classifyRawSources, planMultiVariantEdls } from '../services/ai/edl-dir
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
 import { brandKitService } from '../services/brand-kit.service.js';
 import { mediaService } from '../services/media.service.js';
+import { memeVaultService } from '../services/meme-vault.service.js';
 import { renderEdlToMp4, type RenderMediaSource } from '../services/media/edl-renderer.service.js';
 import {
   detectEmbeddedSubtitlesForMedia,
@@ -334,6 +336,18 @@ class LocalRenderQueueWorker {
 
       const campaignPlaybook = await getCampaignLearningPlaybook(batch.campaignId).catch(() => null);
 
+      // Muat klip meme dari Brankas Meme (dengan Payout Guard: 0 meme pada brief approved_footage_only)
+      const requestedMemeIds = Array.from(
+        new Set([
+          ...(targetConfig.memeClipIds ?? []),
+          ...(variantTargetConfigs ?? []).flatMap((vc) => vc.memeClipIds ?? [])
+        ])
+      );
+      const allowedMemeClips =
+        isExternalVisualBlockedByRulebook(rulebook) || requestedMemeIds.length === 0
+          ? []
+          : await memeVaultService.findManyRawForUser(userId, requestedMemeIds);
+
       const planned = await planMultiVariantEdls({
         userId,
         mediaAssetId: mediaBundle.primaryRaw.id,
@@ -346,6 +360,12 @@ class LocalRenderQueueWorker {
           silences: v.silences,
           energyPeaks: v.energyPeaks,
           approvedRetakeCuts: v.approvedRetakeCuts
+        })),
+        memeClips: allowedMemeClips.map((m) => ({
+          id: m.id,
+          title: m.title,
+          category: m.category,
+          durationSec: m.durationSec
         })),
         storyboards,
         rulebook,
@@ -566,12 +586,24 @@ class LocalRenderQueueWorker {
         ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
         : null;
 
+      const edlMemeIds = Array.from(new Set((edl.memeInserts ?? []).map((m) => m.memeClipId)));
+      const memeSources =
+        isExternalVisualBlockedByRulebook(rulebook) || edlMemeIds.length === 0
+          ? []
+          : await memeVaultService.findManyRawForUser(batch.campaign.userId, edlMemeIds);
+
       const rendered = await renderEdlToMp4({
         batchId,
         clipId,
         versionNumber: activeVer.versionNumber,
         edl,
         sources: mediaBundle.rawVideos,
+        memeSources: memeSources.map((m) => ({
+          id: m.id,
+          filePath: m.filePath,
+          durationSec: m.durationSec,
+          hasAudio: m.hasAudio
+        })),
         watermarkRelPath,
         skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show',
         strictLiveAudioLock: rulebook?.audioPolicy === 'strict_keep_original'

@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M29A_VERIFIED_AND_SHIPPED",
-  "current_sprint": "M29A Shipped -> Preparing Review Task M29B (Viral Meme/Comedy SFX Pack & Local Meme Clip Vault)",
-  "active_goal": "M29A telah disetujui dan di-push ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M29B sebelum implementasi.",
+  "status": "M29B_VERIFIED_AND_SHIPPED",
+  "current_sprint": "M29B Shipped -> Preparing Review Task M28B + M29C (Brand Layout Kit FFmpeg Render & AI Promo Visual Inserts)",
+  "active_goal": "M29B telah disetujui dan di-commit ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M28B + M29C sebelum implementasi.",
   "last_updated": "2026-12-07",
   "completed_milestones": [
     {
@@ -287,14 +287,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-07",
       "details": "Menambahkan EdlBRollCutawaySchema + 'local_heuristic' pada @clip/shared; membangun discoverAvailableGeminiModels() + rankDiscoveredGeminiModels() anti-404 di llm-json.adapter.ts & validasi model aktif live di provider-ping.adapter.ts; meng-upgrade edl-director.service.ts (classifyRawSources memisahkan A-Roll kreator berbicara vs B-Roll visual agar 1 klip hanya memakai 1 kreator utuh + 2-3 bRollCutaways[] tanpa tabrakan suara, plus hook spesifik produk); membatasi Vision storyboard maks 4 video di render-queue.worker.ts (anti-timeout 55s); membangun True L-Cut FFmpeg visual overlay di edl-renderer.service.ts; menambahkan detektor subtitle burn-in $0 CPU (detectEmbeddedSubtitlesLocalHeuristic) di embedded-caption-detector.service.ts; menambahkan banner peringatan AI fallback transparan + badge L-Cut di batches/[batchId].vue; serta verifikasi 23/23 Vitest + dry-run real Samsung Galaxy."
+    },
+    {
+      "id": "M29B_VIRAL_MEME_SFX_AND_MEME_VAULT",
+      "title": "V2.18 (M29 Pilar B): Viral Meme/Comedy SFX ($0, 12 Preset/6 Paket), Local Meme Clip Vault & Payout Compliance Hard-Guard",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-07",
+      "details": "Menambahkan model Prisma aditif MemeClipAsset + subdirektori storage/meme-vault/ + kontrak Zod M29B & isExternalVisualBlockedByRulebook() di @clip/shared; memperluas sfx-engine.service.ts menjadi 12 preset WAV 48kHz $0 (vine_boom, record_scratch, cash_register, cartoon_boing, bruh_horn, glitch_zap) & 6 paket (viral_meme_comedy, sales_hype_promo); membangun meme-vault.service/controller/routes.ts (upload <=12s, HTTP 206 streaming, delete); menerapkan Payout Compliance Hard-Guard HTTP 400 (MEME_CLIP_BLOCKED_BY_BRIEF) di batch.service, edl-director, render-queue.worker, & TargetGeneratorPanel.vue; menambah FFmpeg cutaway memeInserts[] di edl-renderer.service.ts; membangun MemeVaultModal.vue; & verifikasi 15/15 Vitest + typecheck + build."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M28A: Pushed commit 4abcd45 (main & dev) + portal docs 14848d5 (Brand Layout Kit Studio V2 10 Tema)",
-    "M29A: BYOK Gemini Auto-Discovery anti-404 + live model check pada Uji Koneksi",
-    "M29A: Story-Coherent Director (1 A-Roll kreator per klip, 0 tabrakan suara) + True L-Cut B-Roll FFmpeg overlay + cap 4 Vision storyboard",
-    "M29A: Detektor subtitle tertanam $0 CPU fallback (anti-double caption offline) + banner peringatan AI fallback di halaman Detail Batch"
+    "M29A: Committed lokal main & dev (d2ee1de) + portal docs (c041ccc)",
+    "M29B: +6 preset SFX Meme/Promo $0 (total 12 preset / 6 paket) dengan pratinjau speaker & Hard Guard Live/Mute",
+    "M29B: Brankas Meme Clip Lokal (MemeClipAsset + /api/meme-vault/* + MemeVaultModal.vue) + Payout Compliance Hard-Guard anti-reject brief ketat",
+    "M29B: Integrasi FFmpeg cutaway memeInserts[] + verifikasi 15/15 Vitest (m29b, m29a, m25a, m24a)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -309,7 +316,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu review & approval eksplisit user untuk M29A sebelum commit/push GitHub (main & dev) + sync-docs.js.",
-    "Setelah M29A disetujui: lanjut Review Task Pilar M29B (Viral Meme/Comedy SFX Pack $0 + Local Meme Clip Vault dengan Payout Compliance Guard)."
+    "Menunggu review & approval eksplisit user untuk M29B sebelum commit/push & sync-docs.js.",
+    "Setelah M29B disetujui: lanjut Review Task Pilar M29C (AI Supplementary Visual / Promo Insert + M28B Brand Layout Kit FFmpeg)."
   ]
 }

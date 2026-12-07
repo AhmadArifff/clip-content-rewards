@@ -17,6 +17,13 @@ export interface RenderMediaSource {
   hasEmbeddedSubtitles?: boolean;
 }
 
+export interface RenderMemeSource {
+  id: string;
+  filePath: string;
+  durationSec: number;
+  hasAudio: boolean;
+}
+
 export interface RenderEdlResult {
   outputVideoRelPath: string;
   outputSrtRelPath: string;
@@ -55,7 +62,8 @@ function runProcess(bin: string, args: string[], cwd: string, timeoutMs = 240000
 
 export function clampEdlToMediaDurations(
   edl: EdlDocument,
-  sourcesById: Map<string, RenderMediaSource>
+  sourcesById: Map<string, RenderMediaSource>,
+  memeSourcesById?: Map<string, RenderMemeSource>
 ): { clampedEdl: EdlDocument; totalDurationSec: number } {
   const clampedSegments = edl.segments.map((seg) => {
     const src = sourcesById.get(seg.mediaAssetId);
@@ -105,8 +113,37 @@ export function clampEdlToMediaDurations(
     ];
   });
 
+  // Clamp sisipan Meme Clip Vault agar timestamp selalu valid terhadap durasi meme & klip
+  const clampedMemes = (edl.memeInserts ?? []).flatMap((ins) => {
+    const mSrc = memeSourcesById?.get(ins.memeClipId);
+    if (!mSrc) return [];
+    const maxSrcDur = Math.max(0.4, mSrc.durationSec);
+    const sourceStartSec = Math.max(0, Math.min(ins.sourceStartSec, Math.max(0, maxSrcDur - 0.4)));
+    const sourceEndSec = Math.max(sourceStartSec + 0.35, Math.min(ins.sourceEndSec, maxSrcDur));
+    const maxLen = sourceEndSec - sourceStartSec;
+    if (maxLen < 0.35 || timeline.totalDurationSec < 1.5) return [];
+
+    const timelineStartSec = Math.max(0, Math.min(ins.timelineStartSec, Math.max(0, timeline.totalDurationSec - 0.45)));
+    const desiredDur = Math.min(maxLen, Math.max(0.35, ins.timelineEndSec - ins.timelineStartSec));
+    const timelineEndSec = Math.min(timeline.totalDurationSec, timelineStartSec + desiredDur);
+    const finalDur = timelineEndSec - timelineStartSec;
+    if (finalDur < 0.35) return [];
+
+    return [
+      {
+        memeClipId: ins.memeClipId,
+        sourceStartSec: Math.round(sourceStartSec * 100) / 100,
+        sourceEndSec: Math.round(Math.min(maxSrcDur, sourceStartSec + finalDur) * 100) / 100,
+        timelineStartSec: Math.round(timelineStartSec * 100) / 100,
+        timelineEndSec: Math.round(timelineEndSec * 100) / 100,
+        zoom: Math.round(Math.min(1.5, Math.max(1.0, ins.zoom ?? 1.02)) * 100) / 100,
+        sfxPresetId: ins.sfxPresetId
+      }
+    ];
+  });
+
   return {
-    clampedEdl: { ...edl, segments: clampedSegments, bRollCutaways: clampedCutaways },
+    clampedEdl: { ...edl, segments: clampedSegments, bRollCutaways: clampedCutaways, memeInserts: clampedMemes },
     totalDurationSec: timeline.totalDurationSec
   };
 }
@@ -214,6 +251,7 @@ export async function renderEdlToMp4(params: {
   versionNumber: number;
   edl: EdlDocument;
   sources: RenderMediaSource[];
+  memeSources?: RenderMemeSource[];
   watermarkRelPath?: string | null;
   skipEmbeddedSubtitles?: boolean;
   strictLiveAudioLock?: boolean;
@@ -225,13 +263,15 @@ export async function renderEdlToMp4(params: {
     versionNumber,
     edl,
     sources,
+    memeSources = [],
     watermarkRelPath,
     skipEmbeddedSubtitles = true,
     strictLiveAudioLock = false
   } = params;
 
   const sourcesById = new Map(sources.map((s) => [s.id, s]));
-  const { clampedEdl, totalDurationSec } = clampEdlToMediaDurations(edl, sourcesById);
+  const memeSourcesById = new Map(memeSources.map((m) => [m.id, m]));
+  const { clampedEdl, totalDurationSec } = clampEdlToMediaDurations(edl, sourcesById, memeSourcesById);
 
   const relDir = `renders/${batchId}/${clipId}/v${versionNumber}`;
   const absDir = resolveSafeStoragePath(relDir);
@@ -254,14 +294,16 @@ export async function renderEdlToMp4(params: {
     skipCaptionMediaIds
   });
 
-  // Pemetaan input unik ke indeks FFmpeg (termasuk sumber B-Roll True L-Cut)
+  // Pemetaan input unik ke indeks FFmpeg (termasuk sumber B-Roll True L-Cut & Klip Meme Vault)
   const uniqueMediaIds = Array.from(
     new Set([
       ...clampedEdl.segments.map((s) => s.mediaAssetId),
       ...(clampedEdl.bRollCutaways ?? []).map((c) => c.mediaAssetId)
     ])
   );
+  const uniqueMemeIds = Array.from(new Set((clampedEdl.memeInserts ?? []).map((m) => m.memeClipId)));
   const mediaInputIndex = new Map<string, number>();
+  const memeInputIndex = new Map<string, number>();
   const args: string[] = ['-y'];
 
   uniqueMediaIds.forEach((id, idx) => {
@@ -270,11 +312,17 @@ export async function renderEdlToMp4(params: {
     args.push('-i', resolveSafeStoragePath(src.filePath));
   });
 
+  uniqueMemeIds.forEach((id, idx) => {
+    const mSrc = memeSourcesById.get(id)!;
+    memeInputIndex.set(id, uniqueMediaIds.length + idx);
+    args.push('-i', resolveSafeStoragePath(mSrc.filePath));
+  });
+
   let watermarkIdx: number | null = null;
   if (watermarkRelPath) {
     const wmAbs = resolveSafeStoragePath(watermarkRelPath);
     if (fs.existsSync(wmAbs)) {
-      watermarkIdx = uniqueMediaIds.length;
+      watermarkIdx = uniqueMediaIds.length + uniqueMemeIds.length;
       args.push('-i', wmAbs);
     }
   }
@@ -287,7 +335,7 @@ export async function renderEdlToMp4(params: {
   const allSourcesHaveAudio = clampedEdl.segments.every((s) => sourcesById.get(s.mediaAssetId)?.hasAudio);
   const userExplicitlyMuted = clampedEdl.audio.muteOriginal || clampedEdl.audio.originalVolume <= 0;
   const shouldMute = userExplicitlyMuted || !allSourcesHaveAudio;
-  const nextInputIdxStart = uniqueMediaIds.length + (watermarkIdx !== null ? 1 : 0);
+  const nextInputIdxStart = uniqueMediaIds.length + uniqueMemeIds.length + (watermarkIdx !== null ? 1 : 0);
   const transitionTimesSec: number[] = [];
 
   clampedEdl.segments.forEach((seg, idx) => {
@@ -388,6 +436,33 @@ export async function renderEdlToMp4(params: {
         `${currentVideoLabel}${bLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextOverlayLabel}`
       );
       currentVideoLabel = nextOverlayLabel;
+      transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
+    });
+  }
+
+  // Sisipan Klip Meme & Reaksi (Brankas Meme Lokal M29B): overlay visual reaksi di atas timeline utama
+  const memeInserts = clampedEdl.memeInserts ?? [];
+  if (memeInserts.length > 0) {
+    const w = clampedEdl.resolution.width;
+    const h = clampedEdl.resolution.height;
+    const fps = clampedEdl.resolution.fps;
+    memeInserts.forEach((ins, m) => {
+      const inIdx = memeInputIndex.get(ins.memeClipId);
+      if (inIdx === undefined) return;
+      const tStart = ins.timelineStartSec;
+      const cutDur = Math.min(ins.sourceEndSec - ins.sourceStartSec, ins.timelineEndSec - ins.timelineStartSec);
+      const tEnd = Math.min(runningDuration, tStart + cutDur);
+      if (tEnd - tStart < 0.35) return;
+      const srcEnd = ins.sourceStartSec + (tEnd - tStart);
+      const mLabel = `[meme_ov_${m}]`;
+      const nextMemeLabel = `[vmeme_${m}]`;
+      filterParts.push(
+        `[${inIdx}:v]trim=start=${ins.sourceStartSec.toFixed(2)}:end=${srcEnd.toFixed(2)},setpts=PTS-STARTPTS,fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2,format=yuv420p,setsar=1,setpts=PTS+${tStart.toFixed(3)}/TB${mLabel}`
+      );
+      filterParts.push(
+        `${currentVideoLabel}${mLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextMemeLabel}`
+      );
+      currentVideoLabel = nextMemeLabel;
       transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
     });
   }

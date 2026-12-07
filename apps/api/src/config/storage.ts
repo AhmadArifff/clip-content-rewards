@@ -15,6 +15,7 @@ const STORAGE_SUBDIRS = [
   'affiliate/products',
   'affiliate/ugc',
   'affiliate/renders',
+  'meme-vault',
   'temp'
 ];
 

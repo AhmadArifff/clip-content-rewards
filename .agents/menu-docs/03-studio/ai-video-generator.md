@@ -139,7 +139,8 @@ graph TD
 | `clips` & `clip_versions` | `angle_title`, `edl_json`, `output_video_path`, `output_srt_path`, `cover_image_path`, `actual_duration_sec`, `viral_score_total`, `upload_playbook_json` | `INSERT` / `UPDATE` | **Core Flow** | Simpan rencana EDL (termasuk `sfxCues` & `audioQa`), hasil render `v1`, & skor |
 | `render_jobs` | `job_type`, `entity_id`, `status`, `progress_pct`, `stage_label`, `retry_count` | `INSERT` / `UPDATE` | **Core Flow** | Persistent queue lokal (`MAX_RENDER_CONCURRENCY=1`) & zombie recovery saat restart |
 | `storage/renders/<batchId>/<clipId>/v1/` | `video.mp4`, `subtitles.ass`, `subtitles.srt`, `cover.jpg` | `WRITE` | **Core Flow** | Output video 1080x1920 H.264/AAC siap upload + strip metadata (`-map_metadata -1`) |
-| `storage/cache/sfx/` | `v1_<presetId>.wav` | `WRITE` / `READ` | **M25A SFX Cache** | Cache 6 preset efek suara stereo 48kHz sintetis lokal (`$0`) |
+| `storage/cache/sfx/` | `v1_<presetId>.wav` | `WRITE` / `READ` | **M25A/M29B SFX Cache** | Cache 12 preset efek suara stereo 48kHz sintetis lokal (`$0`, termasuk 6 preset Meme/Promo) |
+| `meme_clip_assets` & `storage/meme-vault/` | `title`, `category`, `file_path`, `duration_sec`, `has_audio` | `INSERT` / `DELETE` | **M29B Meme Vault** | Koleksi klip meme/reaksi pendek (`<= 12s`) lokal per user dengan Payout Guard |
 
 ### 3B. Prasyarat `.env` & Infrastruktur (Key-Only, Zero Value)
 
@@ -167,7 +168,8 @@ graph TD
 | `/api/campaigns/:id/batches/estimate` | `POST` | `{ "requestedCount": 3, "targetConfig": { ... } }` | `200 OK` `{ "estimatedTokens": 2400, "estimatedRenderSec": 45 }` |
 | `/api/campaigns/:id/batches` | `POST` | `{ "targetConfig": { ... }, "variantTargetConfigs": [...] }` | `201 Created` `{ "id": "...", "status": "queued" }` |
 | `/api/batches/:batchId/stream` | `GET` | `Accept: text/event-stream` | Stream SSE event `progress` (`progressPct`, `stageLabel`, `clips[]`) hingga terminal |
-| `/api/sfx/catalog` & `/api/sfx/preview/:presetId` | `GET` | `Range: bytes=0-` | Daftar 6 preset SFX `$0` & streaming audio `audio/wav` HTTP `206` |
+| `/api/sfx/catalog` & `/api/sfx/preview/:presetId` | `GET` | `Range: bytes=0-` | Daftar 12 preset & 6 paket SFX `$0` + streaming audio `audio/wav` HTTP `206` |
+| `/api/meme-vault`, `/upload`, `/:id/stream`, `/:id` | `GET`/`POST`/`DELETE` | Multipart video `<= 12s` | CRUD Brankas Meme Lokal + preview HTTP `206` + blokir HTTP `400` pada brief ketat |
 
 ### 4C. Keamanan & Privasi Per-Menu
 - Seluruh endpoint `/api/batches/*`, `/api/clips/:id/stream-video`, dan `/api/sfx/*` wajib melewati `requireAuth`.
@@ -249,7 +251,8 @@ menu: Target Audience Matrix & Multi-Variant AI Auto-Editor | owner: AhmadArifff
 | 2026-12-06 | `be71bdc` | AhmadArifff | **M25A** | Tambah **Smart Transition & Hook SFX Audio Engine** (6 preset WAV 48kHz `$0` + `t - peak_s` `adelay`/`amix`/`alimiter`, pratinjau `/api/sfx/preview/:presetId` HTTP 206, & Hard Guard `0 SFX` pada Live Audio & Mute `0%`). |
 | 2026-12-06 | `609307e` | AhmadArifff | **M25B** | Integrasi pemecah segmen otomatis dari potongan Retake terkonfirmasi (`splitSegmentsExcludingCuts`) dan pengukuran pasca-render **BS.1770 Audio Mix QA** (`audio-qa-meter.service.ts`). |
 | 2026-12-07 | `96e035c` | AhmadArifff | **M27** | Tambah **AI Strategy Recommender & Multi-Variant Auto-Config** (`target-strategy-recommender.service.ts`, `POST /api/campaigns/:id/batches/recommend-strategies`): memindai Brief, rasio/transkrip video mentah, & riwayat Autopsi Performa untuk mencetak N strategi settingan berskor 4-komponen (`0-100`, `$0` Lokal + AI BYOK null-safe), tombol **1-Klik Terapkan ke Form**, serta dukungan **Mode Multi-Strategi (`variantTargetConfigs[]`)** per klip dalam 1 batch. |
-| 2026-12-07 | `HEAD` | AhmadArifff | **M29A** | **Story-Coherent Director + True L-Cut B-Roll + BYOK Auto-Discovery + Local `$0` Subtitle Detector**: memisahkan A-Roll kreator berbicara vs B-Roll visual (`classifyRawSources`) sehingga 1 klip mengunci tepat 1 kreator utuh + 2-3 overlay visual `bRollCutaways[]` tanpa memutus audio (FFmpeg `overlay`), membatasi Vision storyboard maks 4 video (anti-timeout 55s), menambah `discoverAvailableGeminiModels()` anti-404 pada `llm-json.adapter.ts` & `provider-ping.adapter.ts`, menambah fallback `$0` CPU `detectEmbeddedSubtitlesLocalHeuristic()` anti-double subtitle, serta banner peringatan AI fallback transparan + tombol langsung ke `/settings/api-keys` di halaman Detail Batch. |
+| 2026-12-07 | `d2ee1de` | AhmadArifff | **M29A** | **Story-Coherent Director + True L-Cut B-Roll + BYOK Auto-Discovery + Local `$0` Subtitle Detector**: memisahkan A-Roll kreator berbicara vs B-Roll visual (`classifyRawSources`) sehingga 1 klip mengunci tepat 1 kreator utuh + 2-3 overlay visual `bRollCutaways[]` tanpa memutus audio (FFmpeg `overlay`), membatasi Vision storyboard maks 4 video (anti-timeout 55s), menambah `discoverAvailableGeminiModels()` anti-404 pada `llm-json.adapter.ts` & `provider-ping.adapter.ts`, menambah fallback `$0` CPU `detectEmbeddedSubtitlesLocalHeuristic()` anti-double subtitle, serta banner peringatan AI fallback transparan + tombol langsung ke `/settings/api-keys` di halaman Detail Batch. |
+| 2026-12-07 | `HEAD` | AhmadArifff | **M29B** | **Viral Meme/Comedy SFX `$0` + Brankas Meme Clip Lokal + Payout Compliance Guard**: menambah 6 preset SFX prosedural 48kHz (`vine_boom`, `record_scratch`, `cash_register`, `cartoon_boing`, `bruh_horn`, `glitch_zap`) & 2 paket (`viral_meme_comedy`, `sales_hype_promo`) menjadi 12 preset/6 paket; membangun tabel `MemeClipAsset` & API `/api/meme-vault/*` (upload `<= 12s`, HTTP 206 preview, hapus); menambahkan `isExternalVisualBlockedByRulebook()` Hard-Guard (blokir HTTP 400 + kunci UI pada brief ketat seperti Samsung `approved_footage_only`, terbuka pada brief fleksibel); integrasi FFmpeg cutaway `memeInserts[]` & `MemeVaultModal.vue`. |
 
 ---
 

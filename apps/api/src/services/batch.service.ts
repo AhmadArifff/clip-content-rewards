@@ -1,9 +1,10 @@
 import fs from 'node:fs';
-import type { ServiceResult, TargetConfig } from '@clip/shared';
+import { isExternalVisualBlockedByRulebook, type BriefRulebook, type ServiceResult, type TargetConfig } from '@clip/shared';
 import { resolveSafeStoragePath } from '../config/storage.js';
 import { batchRepository } from '../repositories/batch.repository.js';
 import { campaignRepository } from '../repositories/campaign.repository.js';
 import { estimateBatchCost } from './ai/edl-director.service.js';
+import { memeVaultService } from './meme-vault.service.js';
 import { renderQueueWorker } from '../workers/render-queue.worker.js';
 
 function safeParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -89,6 +90,35 @@ export const batchService = {
         message: 'Unggah minimal 1 video mentah terlebih dahulu sebelum memulai generate batch.',
         statusCode: 400
       };
+    }
+
+    // Payout Compliance Hard-Guard (M29B): blokir sisipan klip meme luar pada campaign approved_footage_only
+    const parsedRulebook = safeParse<BriefRulebook | null>(campaign.brief?.parsedRulebookJson, null);
+    const requestedMemeIds = Array.from(
+      new Set([
+        ...(targetConfig.memeClipIds ?? []),
+        ...(variantTargetConfigs ?? []).flatMap((vc) => vc.memeClipIds ?? [])
+      ])
+    );
+    if (requestedMemeIds.length > 0) {
+      if (isExternalVisualBlockedByRulebook(parsedRulebook)) {
+        return {
+          ok: false,
+          code: 'MEME_CLIP_BLOCKED_BY_BRIEF',
+          message:
+            'Brief campaign ini mengunci "Approved Footage Only" (hanya video resmi brief). Sisipan klip meme luar diblokir otomatis agar klaim payout tidak ditolak. Paket Efek Suara (SFX) $0 tetap aman digunakan.',
+          statusCode: 400
+        };
+      }
+      const ownedMemes = await memeVaultService.findManyRawForUser(userId, requestedMemeIds);
+      if (ownedMemes.length !== requestedMemeIds.length) {
+        return {
+          ok: false,
+          code: 'MEME_CLIP_NOT_FOUND',
+          message: 'Sebagian klip meme yang dipilih tidak ditemukan di Brankas Meme Anda.',
+          statusCode: 404
+        };
+      }
     }
 
     const effectiveCount =

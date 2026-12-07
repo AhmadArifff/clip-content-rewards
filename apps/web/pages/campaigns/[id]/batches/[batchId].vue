@@ -251,10 +251,12 @@ function clipRemixBadge(edl: EdlDocument | null | undefined): string {
   if (!edl || !edl.segments?.length) return '';
   const uniqueSources = new Set(edl.segments.map((s) => s.mediaAssetId)).size;
   const cutawayCount = edl.bRollCutaways?.length ?? 0;
+  const memeCount = edl.memeInserts?.length ?? 0;
   const xfadeCount = edl.segments.filter((s, idx) => idx > 0 && s.transition && s.transition !== 'cut').length;
   const parts: string[] = [];
   if (cutawayCount > 0) parts.push(`A-Roll + ${cutawayCount} B-Roll L-Cut`);
   else if (uniqueSources >= 2) parts.push(`Remix ${uniqueSources} Video`);
+  if (memeCount > 0) parts.push(`${memeCount} Meme`);
   if (edl.segments.length >= 2) parts.push(`${edl.segments.length} Shot`);
   if (xfadeCount > 0) parts.push(`${xfadeCount} Transisi`);
   return parts.join(' | ');
