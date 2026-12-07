@@ -14,7 +14,7 @@ import { resolveSafeStoragePath } from '../config/storage.js';
 import { batchRepository } from '../repositories/batch.repository.js';
 import { pacingRepository } from '../repositories/pacing.repository.js';
 import { getCampaignLearningPlaybook } from '../services/ai/campaign-memory.service.js';
-import { planMultiVariantEdls } from '../services/ai/edl-director.service.js';
+import { classifyRawSources, planMultiVariantEdls } from '../services/ai/edl-director.service.js';
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
 import { brandKitService } from '../services/brand-kit.service.js';
 import { mediaService } from '../services/media.service.js';
@@ -241,11 +241,11 @@ class LocalRenderQueueWorker {
         }
       }
 
-      // M19 & M20: Ekstrak storyboard visual 3x2 untuk Gemini Vision Director & deteksi subtitle bawaan (anti-double)
+      // M19, M20 & M29A: Ekstrak storyboard visual 3x2 (dibatasi maks 4 video representatif agar Gemini Vision bebas timeout 55s)
+      // serta jalankan deteksi subtitle bawaan (Gemini Vision -> fallback lokal $0 CPU)
       let storyboards: VideoStoryboard[] = [];
       const shouldCheckEmbeddedSub =
         !isTestEnv &&
-        activeBrainKey?.provider === 'gemini' &&
         (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show';
       const uncheckedEmbeddedVideos = shouldCheckEmbeddedSub
         ? mediaBundle.rawVideos.filter((v) => !v.embeddedSubtitleCheckedAt)
@@ -254,23 +254,38 @@ class LocalRenderQueueWorker {
       if (
         !isTestEnv &&
         activeBrainKey?.provider === 'gemini' &&
-        ((targetConfig.editAssemblyMode ?? 'cinema_remix') === 'cinema_remix' || uncheckedEmbeddedVideos.length > 0)
+        (targetConfig.editAssemblyMode ?? 'cinema_remix') === 'cinema_remix'
       ) {
+        const { aRollCreators, bRollVisuals } = classifyRawSources(mediaBundle.rawVideos);
+        const selectedForVision = [
+          ...aRollCreators.slice(0, 2),
+          ...bRollVisuals.slice(0, 2)
+        ];
+        if (selectedForVision.length < 4) {
+          const pickedIds = new Set(selectedForVision.map((v) => v.id));
+          for (const v of mediaBundle.rawVideos) {
+            if (selectedForVision.length >= 4) break;
+            if (!pickedIds.has(v.id)) {
+              selectedForVision.push(v);
+              pickedIds.add(v.id);
+            }
+          }
+        }
         this.emitProgress({
           batchId,
           status: 'processing',
           progressPct: 9,
-          stageLabel: `Mengekstrak storyboard visual dari ${mediaBundle.rawVideos.length} video untuk Gemini Vision AI...`,
+          stageLabel: `Mengekstrak storyboard visual (${selectedForVision.length}/${mediaBundle.rawVideos.length} video representatif) untuk Gemini Vision AI...`,
           timestamp: new Date().toISOString()
         });
         storyboards = await extractVideoStoryboards(
-          mediaBundle.rawVideos.map((v) => ({
+          selectedForVision.map((v) => ({
             id: v.id,
             originalFilename: v.originalFilename,
             filePath: v.filePath,
             durationSec: v.durationSec
           })),
-          Math.max(4, mediaBundle.rawVideos.length)
+          4
         );
       }
 

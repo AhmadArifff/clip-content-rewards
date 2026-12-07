@@ -178,6 +178,7 @@ export const EmbeddedSubtitleSourceSchema = z.enum([
   'none',
   'soft_stream',
   'vision_ai',
+  'local_heuristic',
   'manual_override'
 ]);
 export type EmbeddedSubtitleSource = z.infer<typeof EmbeddedSubtitleSourceSchema>;
@@ -325,6 +326,18 @@ export const ComplianceOverlaysSchema = z.object({
   disclosureText: z.string().max(80).default('')
 });
 
+export const EdlBRollCutawaySchema = z.object({
+  mediaAssetId: z.string().min(1),
+  sourceStartSec: z.number().min(0),
+  sourceEndSec: z.number().positive(),
+  timelineStartSec: z.number().min(0),
+  timelineEndSec: z.number().positive(),
+  zoom: z.number().min(1).max(1.5).optional().default(1.04)
+}).refine((c) => c.sourceEndSec > c.sourceStartSec && c.timelineEndSec > c.timelineStartSec, {
+  message: 'Durasi cutaway B-Roll harus valid'
+});
+export type EdlBRollCutaway = z.infer<typeof EdlBRollCutawaySchema>;
+
 export const EdlSchema = z.object({
   schemaVersion: z.literal('1.1').default('1.1'),
   aspectRatio: z.enum(['9:16', '16:9']),
@@ -335,6 +348,7 @@ export const EdlSchema = z.object({
     fps: z.number().int().min(24).max(60).default(30)
   }),
   segments: z.array(EdlSegmentSchema).min(1),
+  bRollCutaways: z.array(EdlBRollCutawaySchema).max(6).optional().default([]),
   audio: z.object({
     originalVolume: z.number().min(0).max(1.5),
     muteOriginal: z.boolean(),

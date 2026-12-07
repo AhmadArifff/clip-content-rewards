@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  EdlBRollCutawaySchema,
   EdlSchema,
   SegmentMotionSchema,
   SegmentTransitionSchema,
@@ -9,6 +10,7 @@ import {
   type CinemaColorGrade,
   type ClipEndingMode,
   type EditAssemblyMode,
+  type EdlBRollCutaway,
   type EdlDocument,
   type PacingBlueprint,
   type SegmentMotion,
@@ -72,8 +74,10 @@ const AiCompactClipSchema = z.object({
   hookBannerText: z.string().max(120).optional(),
   ctaText: z.string().max(120).optional(),
   segments: z.array(AiCompactSegmentSchema).min(1).optional(),
+  bRollCutaways: z.array(EdlBRollCutawaySchema).max(6).optional(),
   edl: z.object({
     segments: z.array(AiCompactSegmentSchema).min(1),
+    bRollCutaways: z.array(EdlBRollCutawaySchema).max(6).optional(),
     hookBanner: z.object({ text: z.string().max(120).optional() }).optional(),
     complianceOverlays: z.object({ ctaText: z.string().max(120).optional() }).optional()
   }).optional()
@@ -306,17 +310,298 @@ function clampSlice(src: DirectorRawSource, start: number, len: number): { start
   };
 }
 
+export const A_ROLL_MIN_SPOKEN_WORDS = 12;
+
+export function countSpokenWords(transcript: TranscriptPayload | null | undefined): number {
+  const words = transcript?.words ?? [];
+  let count = 0;
+  for (const w of words) {
+    if (w.word.replace(/[^\p{L}\p{N}]/gu, '').length > 0) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+// Pisahkan video kreator berbicara (A-Roll) vs video visual/produk (B-Roll) agar tidak terjadi tabrakan 2 suara kreator dalam 1 klip
+export function classifyRawSources<T extends { id: string; durationSec: number; transcript?: TranscriptPayload | null }>(
+  rawSources: T[]
+): { aRollCreators: T[]; bRollVisuals: T[]; spokenCountById: Map<string, number> } {
+  const spokenCountById = new Map<string, number>();
+  const aRollCreators: T[] = [];
+  const bRollVisuals: T[] = [];
+
+  for (const src of rawSources) {
+    const count = countSpokenWords(src.transcript);
+    spokenCountById.set(src.id, count);
+    if (count >= A_ROLL_MIN_SPOKEN_WORDS) {
+      aRollCreators.push(src);
+    } else {
+      bRollVisuals.push(src);
+    }
+  }
+
+  aRollCreators.sort((a, b) => {
+    const diffWords = (spokenCountById.get(b.id) ?? 0) - (spokenCountById.get(a.id) ?? 0);
+    if (diffWords !== 0) return diffWords;
+    return b.durationSec - a.durationSec;
+  });
+  bRollVisuals.sort((a, b) => b.durationSec - a.durationSec);
+
+  return { aRollCreators, bRollVisuals, spokenCountById };
+}
+
+function extractProductSubjectHint(rulebook: BriefRulebook | null): string {
+  const genericTagRe = /^(ad|partner|fyp|viral|shorts|reels|tiktok|trending|promo|campaign|clipping)$/i;
+  const leadingVerbRe = /^(explore|discover|try|buy|shop|watch|follow|join|win|get|experience|meet)\s+/i;
+
+  const candidates = (rulebook?.requiredHashtags ?? [])
+    .map((h) => h.replace(/^#/, '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim())
+    .map((h) => h.replace(leadingVerbRe, '').trim())
+    .filter((h) => h.length >= 3 && !genericTagRe.test(h));
+
+  // Utamakan nama produk spesifik (punya angka/model atau multi-kata seperti "Galaxy Z Fold8")
+  const bestTag = candidates.find((c) => /\d/.test(c) || c.split(/\s+/).length >= 2) ?? candidates[0];
+  if (bestTag) {
+    return bestTag.slice(0, 32);
+  }
+  const goalText = (rulebook?.campaignGoal ?? '').trim();
+  if (goalText.length >= 6) {
+    return goalText.split(/\s+/).slice(0, 5).join(' ').slice(0, 36);
+  }
+  return '';
+}
+
+function buildCoherentHookText(params: {
+  aRoll: DirectorRawSource | null;
+  rulebook: BriefRulebook | null;
+  targetConfig: TargetConfig;
+  langCode: 'en' | 'id';
+  variantIdx: number;
+  fallbackHook: string;
+}): string {
+  const { aRoll, rulebook, targetConfig, langCode, variantIdx, fallbackHook } = params;
+  const subject = extractProductSubjectHint(rulebook);
+
+  // Ambil kalimat pembuka riil dari transkrip A-Roll bila cukup pendek & tajam
+  const words = (aRoll?.transcript?.words ?? []).slice(0, 11).map((w) => w.word.trim()).filter(Boolean);
+  const openingSnippet = words.length >= 4 ? words.slice(0, 8).join(' ').replace(/[.,;:]+$/, '') : '';
+
+  if (langCode === 'en') {
+    if (subject) {
+      const variants = [
+        `Why everyone is switching to ${subject}`,
+        `Wait until you see ${subject} in action`,
+        `Honest breakdown of ${subject} in 30 seconds`,
+        `The ${subject} detail most people miss`,
+        `Is ${subject} actually worth the hype?`
+      ];
+      if (targetConfig.hookType === 'controversial_question') {
+        return `Is ${subject} actually worth it?`;
+      }
+      if (targetConfig.hookType === 'data_shock') {
+        return `The ${subject} spec nobody talks about`;
+      }
+      return variants[variantIdx % variants.length];
+    }
+    if (openingSnippet.length >= 16 && openingSnippet.length <= 72) {
+      return `${openingSnippet}...`;
+    }
+    return fallbackHook;
+  }
+
+  if (subject) {
+    const variantsId = [
+      `Kenapa banyak orang pindah ke ${subject}`,
+      `Lihat detail ${subject} yang jarang dibahas`,
+      `Review jujur ${subject} dalam 30 detik`,
+      `Fakta ${subject} yang bikin kaget di akhir`,
+      `Apakah ${subject} benar-benar sepadan?`
+    ];
+    if (targetConfig.hookType === 'controversial_question') {
+      return `Apakah ${subject} benar-benar sepadan?`;
+    }
+    return variantsId[variantIdx % variantsId.length];
+  }
+  if (openingSnippet.length >= 16 && openingSnippet.length <= 72) {
+    return `${openingSnippet}...`;
+  }
+  return fallbackHook;
+}
+
+function buildBRollCutawaysForTimeline(params: {
+  bRollVisuals: DirectorRawSource[];
+  totalClipDur: number;
+  variantIdx: number;
+  isLiveMusicBrief: boolean;
+}): EdlBRollCutaway[] {
+  const { bRollVisuals, totalClipDur, variantIdx, isLiveMusicBrief } = params;
+  if (isLiveMusicBrief || bRollVisuals.length === 0 || totalClipDur < 9.0) {
+    return [];
+  }
+
+  const anchors = totalClipDur >= 24 ? [0.24, 0.54, 0.78] : [0.28, 0.64];
+  const cutaways: EdlBRollCutaway[] = [];
+  let prevEnd = 3.2; // Lindungi 3.2 detik awal agar hook kreator tampil penuh
+
+  for (let k = 0; k < anchors.length; k += 1) {
+    const bSrc = bRollVisuals[(variantIdx + k) % bRollVisuals.length];
+    const desiredLen = Math.min(2.8, Math.max(1.8, bSrc.durationSec * 0.45));
+    const tStart = Math.max(prevEnd + 1.4, Math.round(totalClipDur * anchors[k] * 100) / 100);
+    const maxTimelineEnd = totalClipDur - 2.2;
+    const tEnd = Math.min(maxTimelineEnd, Math.round((tStart + desiredLen) * 100) / 100);
+
+    if (tEnd - tStart < 1.2) continue;
+
+    const cutLen = tEnd - tStart;
+    const maxSrcStart = Math.max(0, bSrc.durationSec - cutLen - 0.1);
+    const srcStart = maxSrcStart > 0.2
+      ? Math.round((((variantIdx + k * 2) % 3) * 0.28 * maxSrcStart) * 100) / 100
+      : 0;
+    const srcEnd = Math.min(bSrc.durationSec, Math.round((srcStart + cutLen) * 100) / 100);
+
+    if (srcEnd - srcStart < 0.8) continue;
+
+    cutaways.push({
+      mediaAssetId: bSrc.id,
+      sourceStartSec: srcStart,
+      sourceEndSec: srcEnd,
+      timelineStartSec: tStart,
+      timelineEndSec: Math.round((tStart + (srcEnd - srcStart)) * 100) / 100,
+      zoom: k % 2 === 0 ? 1.04 : 1.0
+    });
+    prevEnd = tStart + (srcEnd - srcStart);
+  }
+
+  return cutaways;
+}
+
+function buildCoherentARollSegments(params: {
+  aRoll: DirectorRawSource;
+  variantIdx: number;
+  aRollReuseIdx: number;
+  minRuleDur: number;
+  maxRuleDur: number;
+  endingMode: ClipEndingMode;
+}): EdlDocument['segments'] {
+  const { aRoll, variantIdx, aRollReuseIdx, minRuleDur, maxRuleDur, endingMode } = params;
+  const dur = Math.max(1.2, aRoll.durationSec);
+  const idealMax = Math.max(minRuleDur, Math.min(maxRuleDur - 2, 42));
+  const targetLen = Math.min(dur, Math.max(minRuleDur, idealMax));
+
+  let rawStart = 0;
+  let rawEnd = Math.min(dur, targetLen);
+
+  // Jika 1 kreator yang sama dipakai ulang pada variasi lain dan videonya cukup panjang, geser titik awal agar variasi berbeda
+  if (aRollReuseIdx > 0 && dur > targetLen + 4) {
+    const maxShift = dur - targetLen;
+    rawStart = Math.min(maxShift, Math.round((maxShift * ((aRollReuseIdx % 3) * 0.45)) * 100) / 100);
+    rawEnd = Math.min(dur, rawStart + targetLen);
+  }
+
+  const snapped = snapSegmentToSpeechBoundary({
+    startSec: rawStart,
+    endSec: rawEnd,
+    mediaDurationSec: dur,
+    words: aRoll.transcript?.words ?? [],
+    silences: aRoll.silences,
+    mode: endingMode === 'full_source' ? 'complete_story' : endingMode,
+    maxAllowedEndSec: Math.min(dur, rawStart + (endingMode === 'full_source' ? maxRuleDur : Math.min(maxRuleDur, 58)))
+  });
+
+  const startSec = snapped.startSec;
+  const endSec = Math.max(startSec + 0.8, snapped.endSec);
+  const clipDur = endSec - startSec;
+
+  // Bagi menjadi 2-3 beat berurutan pada jeda bicara (punch-zoom halus 1.0 -> 1.06 -> 1.0) tanpa memutus aliran suara
+  if (clipDur < 10) {
+    return [
+      {
+        mediaAssetId: aRoll.id,
+        startSec,
+        endSec,
+        zoom: variantIdx % 2 === 1 ? 1.05 : 1.0,
+        cropX: 'center',
+        transition: 'cut',
+        transitionDurationSec: 0.3,
+        speed: 1.0,
+        motion: 'none'
+      }
+    ];
+  }
+
+  const splitTargets = clipDur >= 24 ? [startSec + clipDur * 0.34, startSec + clipDur * 0.68] : [startSec + clipDur * 0.5];
+  const splitPoints: number[] = [];
+  const words = aRoll.transcript?.words ?? [];
+
+  for (const targetT of splitTargets) {
+    let bestT = targetT;
+    let bestDist = 2.0;
+    for (let wIdx = 0; wIdx < words.length - 1; wIdx += 1) {
+      const gapStart = words[wIdx].endSec;
+      const gap = words[wIdx + 1].startSec - gapStart;
+      if (gap >= 0.18 && gapStart > startSec + 3.0 && gapStart < endSec - 3.0) {
+        const dist = Math.abs(gapStart - targetT);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestT = Math.round((gapStart + Math.min(0.08, gap / 2)) * 100) / 100;
+        }
+      }
+    }
+    if (splitPoints.length === 0 || bestT - splitPoints[splitPoints.length - 1] >= 3.0) {
+      splitPoints.push(bestT);
+    }
+  }
+
+  const boundaries = [startSec, ...splitPoints, endSec];
+  const segments: EdlDocument['segments'] = [];
+  for (let bIdx = 0; bIdx < boundaries.length - 1; bIdx += 1) {
+    const s = Math.round(boundaries[bIdx] * 100) / 100;
+    const e = Math.round(boundaries[bIdx + 1] * 100) / 100;
+    if (e - s < 0.8) continue;
+    const isPunchBeat = (bIdx + variantIdx) % 2 === 1;
+    segments.push({
+      mediaAssetId: aRoll.id,
+      startSec: s,
+      endSec: e,
+      zoom: isPunchBeat ? 1.06 : 1.0,
+      cropX: 'center',
+      transition: 'cut',
+      transitionDurationSec: 0.3,
+      speed: 1.0,
+      motion: 'none'
+    });
+  }
+
+  return segments.length > 0
+    ? segments
+    : [
+        {
+          mediaAssetId: aRoll.id,
+          startSec,
+          endSec,
+          zoom: 1.0,
+          cropX: 'center',
+          transition: 'cut',
+          transitionDurationSec: 0.3,
+          speed: 1.0,
+          motion: 'none'
+        }
+      ];
+}
+
 function buildCompleteEdl(params: {
   targetConfig: TargetConfig;
   rulebook?: BriefRulebook | null;
   segments: EdlDocument['segments'];
+  bRollCutaways?: EdlBRollCutaway[];
   hookText: string;
   ctaText: string;
   colorGrade?: CinemaColorGrade;
   directorMode?: 'ai_vision' | 'ai_text' | 'local_cinema_heuristic';
   directorNote?: string;
 }): EdlDocument {
-  const { targetConfig, rulebook, segments, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
+  const { targetConfig, rulebook, segments, bRollCutaways, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
   const isVertical = targetConfig.platform !== 'youtube_long';
   const resolution = isVertical
     ? { width: 1080, height: 1920, fps: 30 }
@@ -381,6 +666,7 @@ function buildCompleteEdl(params: {
     framingMode: targetConfig.framingMode,
     resolution,
     segments: safeSegments,
+    bRollCutaways: bRollCutaways ?? [],
     audio: audioConfig,
     hookBanner: {
       enabled: Boolean(hookText.trim()),
@@ -601,8 +887,10 @@ export function buildHeuristicMultiVariantEdls(params: {
     }));
   };
 
-  // MODE 1: CINEMA MULTI-VIDEO REMIX (Gabungkan banyak mentahan menjadi film baru!)
-  // Aktif otomatis ketika editAssemblyMode === 'cinema_remix' dan tidak sedang mode part_series / full_source / pacingBlueprint
+  // MODE 1: STORY-COHERENT A-ROLL + L-CUT B-ROLL (atau Cinema Visual Montage bila semua mentahan visual-only)
+  const { aRollCreators, bRollVisuals } = classifyRawSources(rawSources);
+  const minRuleDur = rulebook?.durationRules.minSec ?? 15;
+
   if (
     assemblyMode === 'cinema_remix' &&
     endingMode === 'complete_story' &&
@@ -611,34 +899,101 @@ export function buildHeuristicMultiVariantEdls(params: {
     rawSources.length >= 2
   ) {
     const drafts: PlannedClipDraft[] = [];
+    const aRollUseCounter = new Map<string, number>();
+
     for (let i = 0; i < count; i += 1) {
       const clipTarget = resolveVariantConfig(i);
       const clipLocalized = clipTarget === targetConfig ? localized : getLocalizedTemplates(clipTarget, rulebook);
       const tpl = clipLocalized.cinemaAngles[i % clipLocalized.cinemaAngles.length];
       const bankPick = briefBankEntries.length > 0 ? briefBankEntries[i % briefBankEntries.length] : null;
-      const segments = buildCinemaMultiVideoRemixSegments({
-        rawSources,
-        variantIdx: i,
-        maxRuleDur,
-        enableTransitions: clipTarget.enableCinemaTransitions ?? enableTransitions,
-        endingMode: clipTarget.clipEndingMode ?? endingMode
-      });
-      const edl = buildCompleteEdl({
-        targetConfig: clipTarget,
-        rulebook,
-        segments,
-        hookText: bankPick?.text ?? tpl.hook,
-        ctaText: clipLocalized.defaultCta,
-        colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
-        directorMode: 'local_cinema_heuristic',
-        directorNote: params.directorNote ?? `Cinema Multi-Video Remix lokal menggabungkan ${rawSources.length} sumber video dengan transisi sinematik.`
-      });
-      drafts.push({
-        sequenceIndex: i + 1,
-        angleTitle: bankPick ? `${bankPick.angle} #${i + 1}` : `${tpl.title} #${i + 1}`,
-        hookSummary: bankPick?.text ?? tpl.hook,
-        edl
-      });
+
+      if (aRollCreators.length >= 1) {
+        // 1 kreator berbicara utuh per klip + True L-Cut B-Roll visual overlay (0 tabrakan suara lintas kreator!)
+        const aRoll = aRollCreators[i % aRollCreators.length];
+        const reuseIdx = aRollUseCounter.get(aRoll.id) ?? 0;
+        aRollUseCounter.set(aRoll.id, reuseIdx + 1);
+
+        const segments = buildCoherentARollSegments({
+          aRoll,
+          variantIdx: i,
+          aRollReuseIdx: reuseIdx,
+          minRuleDur,
+          maxRuleDur,
+          endingMode: clipTarget.clipEndingMode ?? endingMode
+        });
+        const totalDur = segments.reduce((sum, s) => sum + (s.endSec - s.startSec) / (s.speed ?? 1.0), 0);
+        const bRollCutaways = buildBRollCutawaysForTimeline({
+          bRollVisuals,
+          totalClipDur: totalDur,
+          variantIdx: i,
+          isLiveMusicBrief
+        });
+        const coherentHook =
+          bankPick?.text ??
+          buildCoherentHookText({
+            aRoll,
+            rulebook,
+            targetConfig: clipTarget,
+            langCode: clipLocalized.lang.code,
+            variantIdx: i,
+            fallbackHook: tpl.hook
+          });
+        const creatorLabel = (aRoll.originalFilename ?? `Kreator ${i + 1}`).replace(/\.[^.]+$/, '').slice(0, 28);
+        const edl = buildCompleteEdl({
+          targetConfig: clipTarget,
+          rulebook,
+          segments,
+          bRollCutaways,
+          hookText: coherentHook,
+          ctaText: clipLocalized.defaultCta,
+          colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
+          directorMode: 'local_cinema_heuristic',
+          directorNote:
+            params.directorNote ??
+            `Story-Coherent A-Roll lokal (${creatorLabel}) + ${bRollCutaways.length} B-Roll L-Cut (0 tabrakan suara kreator).`
+        });
+        drafts.push({
+          sequenceIndex: i + 1,
+          angleTitle: bankPick ? `${bankPick.angle} #${i + 1}` : `${tpl.title} (${creatorLabel}) #${i + 1}`,
+          hookSummary: coherentHook,
+          edl
+        });
+      } else {
+        // Semua video mentah adalah visual-only / B-Roll tanpa dialog -> aman melakukan montage multi-video penuh
+        const segments = buildCinemaMultiVideoRemixSegments({
+          rawSources,
+          variantIdx: i,
+          maxRuleDur,
+          enableTransitions: clipTarget.enableCinemaTransitions ?? enableTransitions,
+          endingMode: clipTarget.clipEndingMode ?? endingMode
+        });
+        const coherentHook =
+          bankPick?.text ??
+          buildCoherentHookText({
+            aRoll: null,
+            rulebook,
+            targetConfig: clipTarget,
+            langCode: clipLocalized.lang.code,
+            variantIdx: i,
+            fallbackHook: tpl.hook
+          });
+        const edl = buildCompleteEdl({
+          targetConfig: clipTarget,
+          rulebook,
+          segments,
+          hookText: coherentHook,
+          ctaText: clipLocalized.defaultCta,
+          colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
+          directorMode: 'local_cinema_heuristic',
+          directorNote: params.directorNote ?? `Cinema Visual Montage lokal menggabungkan ${rawSources.length} sumber B-Roll dengan transisi sinematik.`
+        });
+        drafts.push({
+          sequenceIndex: i + 1,
+          angleTitle: bankPick ? `${bankPick.angle} #${i + 1}` : `${tpl.title} #${i + 1}`,
+          hookSummary: coherentHook,
+          edl
+        });
+      }
     }
     return applyRetakeCuts(drafts);
   }
@@ -855,15 +1210,27 @@ export async function planMultiVariantEdls(params: {
   const minRuleDur = params.rulebook?.durationRules.minSec ?? 15;
   const hasVisionImages = Boolean(params.storyboards && params.storyboards.length > 0);
 
+  const { aRollCreators, bRollVisuals, spokenCountById } = classifyRawSources(rawSources);
+  const aRollIdSet = new Set(aRollCreators.map((s) => s.id));
+  const bRollIdSet = new Set(bRollVisuals.map((s) => s.id));
+  const isLiveMusicBrief =
+    params.rulebook?.contentCategory === 'music_live_performance' || params.rulebook?.audioPolicy === 'strict_keep_original';
+
   const remixDirective =
-    assemblyMode === 'cinema_remix' && rawSources.length >= 2
-      ? 'CINEMA MULTI-VIDEO REMIX MODE (CRITICAL): You are a Hollywood / Viral Commercial Film Editor! ' +
-        'DO NOT make 1 clip = 1 raw video uncut! Each generated clip MUST creatively COMBINE the best shots across MULTIPLE rawVideos[] (using at least 2-3 different mediaAssetIds per clip!) into a cohesive new short film: ' +
-        'e.g. Flash-Forward explosive Hook (2-3s from Video 2/3) -> A-Roll intro -> B-Roll cutaway -> Climax slow-mo (speed 0.85-0.95) -> Payoff! ' +
-        'Make all N variations genuinely different film edits (Trailer Montage, A-Roll+B-Roll Intercut, Flash-Forward Climax, Fast Commercial Cut, Cinematic Showcase). ' +
-        `Assign cinematic transitions ("fade","dissolve","smoothleft","smoothright","wipeleft","fadeblack","circleopen") and subtle camera motion ("push_in","pull_out","none"). ` +
+    assemblyMode === 'cinema_remix' && rawSources.length >= 2 && aRollCreators.length >= 1
+      ? 'STORY-COHERENT A-ROLL + TRUE L-CUT B-ROLL MODE (CRITICAL QUALITY RULE): ' +
+        'Each clip MUST select EXACTLY ONE "a_roll_creator" video for segments[] so ONE single speaker delivers ONE coherent story from start to finish. ' +
+        'NEVER splice two different "a_roll_creator" videos into segments[] of the same clip (that causes jarring creator voice collisions!). ' +
+        'Use different "a_roll_creator" videos across the N variations when available. ' +
+        'Within that single A-Roll, use 1-3 chronological jump/punch-zoom beats (transition:"cut", zoom 1.0 or 1.06) snapped cleanly to pauses. ' +
+        (bRollVisuals.length >= 1
+          ? 'To keep visual retention high, add 2-3 short visual cutaways (2.0-3.0s each) from "b_roll_visual" sources into bRollCutaways[] ({"mediaAssetId","sourceStartSec","sourceEndSec","timelineStartSec","timelineEndSec","zoom"}) so product shots overlay visually while the A-Roll voice continues uninterrupted (True L-Cut)! '
+          : '') +
         `Keep total clip duration strictly between ${minRuleDur}s and ${maxRuleDur}s so Brief Compliance PASSES!`
-      : `MULTI-VIDEO RULE: You are provided ${rawSources.length} raw source video(s). Distribute clips across ALL uploaded rawVideos and keep total duration between ${minRuleDur}s and ${maxRuleDur}s.`;
+      : assemblyMode === 'cinema_remix' && rawSources.length >= 2
+        ? 'CINEMA VISUAL MONTAGE MODE (ALL SOURCES VISUAL-ONLY): Combine the best shots across MULTIPLE rawVideos[] (2-3 mediaAssetIds per clip) with smooth transitions ("fade","dissolve","smoothleft","smoothright","wipeleft","fadeblack") and camera motion ("push_in","pull_out","none"). ' +
+          `Keep total clip duration strictly between ${minRuleDur}s and ${maxRuleDur}s so Brief Compliance PASSES!`
+        : `MULTI-VIDEO RULE: You are provided ${rawSources.length} raw source video(s). Distribute clips across ALL uploaded rawVideos and keep total duration between ${minRuleDur}s and ${maxRuleDur}s.`;
 
   const endingInstruction =
     endingMode === 'full_source'
@@ -895,15 +1262,18 @@ export async function planMultiVariantEdls(params: {
 
   const systemPrompt =
     'You are an award-winning Viral Cinema Video Director for TikTok, Instagram Reels & YouTube Shorts. ' +
-    'Return compact valid JSON ONLY: {"clips":[{"angleTitle":string,"hookSummary":string,"hookBannerText":string,"ctaText":string,"segments":[{"mediaAssetId":string,"startSec":number,"endSec":number,"zoom":number,"cropX":"center"|"left"|"right","transition":"cut"|"fade"|"dissolve"|"smoothleft"|"smoothright"|"wipeleft"|"fadeblack"|"circleopen","speed":number,"motion":"none"|"push_in"|"pull_out"}]}]}. ' +
+    'Return compact valid JSON ONLY: {"clips":[{"angleTitle":string,"hookSummary":string,"hookBannerText":string,"ctaText":string,"segments":[{"mediaAssetId":string,"startSec":number,"endSec":number,"zoom":number,"cropX":"center"|"left"|"right","transition":"cut"|"fade"|"dissolve"|"smoothleft"|"smoothright"|"wipeleft"|"fadeblack"|"circleopen","speed":number,"motion":"none"|"push_in"|"pull_out"}],"bRollCutaways":[{"mediaAssetId":string,"sourceStartSec":number,"sourceEndSec":number,"timelineStartSec":number,"timelineEndSec":number,"zoom":number}]}]}. ' +
     `Create EXACTLY ${params.targetConfig.batchCount} clips. ` +
     'Use ONLY exact mediaAssetId values from rawVideos[] with 0 <= startSec < endSec <= durationSec and speed between 0.8 and 1.25. ' +
+    'Write specific, high-retention hookBannerText referencing the actual product/story from the brief or transcript (NEVER generic filler like "Behind the scenes nobody expected"). ' +
     'NEVER put audience demographics, country codes, or parenthetical tags like "(US)" or "(Young Creators & Professionals)" inside hookBannerText or ctaText. ' +
     `${remixDirective} ${endingInstruction} ${languageRule} ${memoryDirective} ${musicLiveDirective}`.trim();
 
   const wordsPerVideoBudget = Math.max(55, Math.floor(220 / Math.max(1, rawSources.length)));
   const rawVideosPayload = rawSources.map((src, idx) => {
     const words = src.transcript?.words ?? [];
+    const spokenWordCount = spokenCountById.get(src.id) ?? 0;
+    const role = aRollIdSet.has(src.id) ? 'a_roll_creator' : 'b_roll_visual';
     const sample = words
       .slice(0, wordsPerVideoBudget)
       .map((w) => `[${w.startSec.toFixed(1)}]${w.word}`)
@@ -912,6 +1282,8 @@ export async function planMultiVariantEdls(params: {
     return {
       index: idx + 1,
       mediaAssetId: src.id,
+      role,
+      spokenWordCount,
       filename: src.originalFilename ?? `raw-${idx + 1}.mp4`,
       durationSec: Math.round(src.durationSec * 100) / 100,
       storyboardGridTimestampsSec: sb?.frameTimestampsSec ?? null,
@@ -921,7 +1293,7 @@ export async function planMultiVariantEdls(params: {
         energyScore: p.energyScore,
         label: p.label
       })),
-      transcriptSample: sample || '(visual/music audio / rely on energy peaks & storyboard frames)'
+      transcriptSample: sample || '(visual-only B-roll / product footage; ideal for bRollCutaways)'
     };
   });
 
@@ -1037,13 +1409,71 @@ export async function planMultiVariantEdls(params: {
         });
       }
 
-      // Guard Cinema Remix: jika mode cinema_remix dengan >= 2 video tapi AI masih hanya pakai 1 video pada klip ini,
-      // gunakan struktur multi-video remix dengan judul & hook buatan Gemini AI!
+      // Guard Koherensi Cerita (M29A):
+      // 1) Jika ada A-Roll kreator berbicara, dilarang mencampur >= 2 kreator berbeda pada segments[] dalam 1 klip!
+      // 2) Jika seluruh video visual-only (B-Roll) pada mode cinema_remix, pastikan tetap menggabungkan >= 2 sumber visual.
+      const distinctARollIdsInClip = Array.from(
+        new Set(sanitizedSegments.map((s) => s.mediaAssetId).filter((id) => aRollIdSet.has(id)))
+      );
       const uniqueInClip = new Set(sanitizedSegments.map((s) => s.mediaAssetId));
-      const finalSegments =
-        sanitizedSegments.length > 0 && !(assemblyMode === 'cinema_remix' && rawSources.length >= 2 && uniqueInClip.size < 2)
-          ? sanitizedSegments
-          : fallback.edl.segments;
+      let finalSegments = sanitizedSegments;
+      if (sanitizedSegments.length === 0) {
+        finalSegments = fallback.edl.segments;
+      } else if (aRollCreators.length >= 1 && distinctARollIdsInClip.length > 1) {
+        // AI tidak sengaja mencampur > 1 kreator berbicara -> pakai rencana A-Roll koheren lokal agar suara tidak tabrakan
+        finalSegments = fallback.edl.segments;
+      } else if (
+        aRollCreators.length === 0 &&
+        assemblyMode === 'cinema_remix' &&
+        rawSources.length >= 2 &&
+        uniqueInClip.size < 2
+      ) {
+        finalSegments = fallback.edl.segments;
+      }
+
+      const finalTimelineDur = finalSegments.reduce(
+        (sum, s) => sum + Math.max(0.5, (s.endSec - s.startSec) / (s.speed ?? 1.0)),
+        0
+      );
+
+      // Validasi & sanitasi True L-Cut bRollCutaways dari AI (utamakan sumber b_roll_visual, non-overlap)
+      const rawAiCutaways = aiClip.bRollCutaways ?? aiClip.edl?.bRollCutaways ?? [];
+      const sanitizedCutaways: EdlBRollCutaway[] = [];
+      let lastCutawayEnd = 0;
+      for (const cut of rawAiCutaways) {
+        const bSrc = sourceMap.get(cut.mediaAssetId);
+        if (!bSrc) continue;
+        // Jika tersedia b_roll_visual, pastikan cutaway berasal dari b_roll_visual agar tidak menimpa wajah kreator lain
+        if (bRollIdSet.size > 0 && !bRollIdSet.has(bSrc.id)) continue;
+        const srcStart = Math.max(0, Math.min(cut.sourceStartSec, Math.max(0, bSrc.durationSec - 0.6)));
+        const srcEnd = Math.min(bSrc.durationSec, Math.max(srcStart + 0.6, cut.sourceEndSec));
+        const tStart = Math.max(lastCutawayEnd + 0.5, Math.min(cut.timelineStartSec, Math.max(0, finalTimelineDur - 1.0)));
+        const desiredDur = Math.min(srcEnd - srcStart, Math.max(0.6, cut.timelineEndSec - cut.timelineStartSec));
+        const tEnd = Math.min(finalTimelineDur - 0.3, tStart + desiredDur);
+        if (tEnd - tStart < 0.6) continue;
+        const actualDur = tEnd - tStart;
+        sanitizedCutaways.push({
+          mediaAssetId: bSrc.id,
+          sourceStartSec: Math.round(srcStart * 100) / 100,
+          sourceEndSec: Math.round(Math.min(bSrc.durationSec, srcStart + actualDur) * 100) / 100,
+          timelineStartSec: Math.round(tStart * 100) / 100,
+          timelineEndSec: Math.round(tEnd * 100) / 100,
+          zoom: Math.round(Math.min(1.5, Math.max(1.0, cut.zoom ?? 1.02)) * 100) / 100
+        });
+        lastCutawayEnd = tEnd;
+      }
+
+      const finalCutaways =
+        sanitizedCutaways.length > 0
+          ? sanitizedCutaways
+          : aRollCreators.length >= 1 && bRollVisuals.length >= 1 && !isLiveMusicBrief
+            ? buildBRollCutawaysForTimeline({
+                bRollVisuals,
+                totalClipDur: finalTimelineDur,
+                variantIdx: idx,
+                isLiveMusicBrief
+              })
+            : [];
 
       const sanitizeCopy = (text: string | undefined, backup: string): string => {
         const cleaned = (text ?? '').trim();
@@ -1085,6 +1515,7 @@ export async function planMultiVariantEdls(params: {
           targetConfig: clipTarget,
           rulebook: params.rulebook,
           segments: retakeCleanedSegments,
+          bRollCutaways: finalCutaways,
           hookText: hookBannerText,
           ctaText,
           colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',

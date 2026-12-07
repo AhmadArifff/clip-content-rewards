@@ -1,6 +1,7 @@
 import type { AiProvider } from '@clip/shared';
 import { sanitizeSecretFromText } from '../../utils/crypto.js';
 import { validateLocalOrLanEndpointUrl } from './ai-media-bridge.service.js';
+import { rankDiscoveredGeminiModels } from './llm-json.adapter.js';
 
 export interface ProviderPingResult {
   ok: boolean;
@@ -91,19 +92,25 @@ export async function pingAiProvider(
     if (res.ok) {
       if (provider === 'gemini' && defaultModel) {
         try {
-          const payload = (await res.json()) as { models?: Array<{ name?: string }> };
-          const availableNames = (payload.models ?? []).map((m) => (m.name ?? '').replace(/^models\//, ''));
-          const exactMatch = availableNames.includes(defaultModel.trim());
+          const payload = (await res.json()) as {
+            models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+          };
+          const usableNames = (payload.models ?? [])
+            .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+            .map((m) => (m.name ?? '').replace(/^models\//, ''));
+          const rankedTop = rankDiscoveredGeminiModels(usableNames).slice(0, 3);
+          const exactMatch = usableNames.includes(defaultModel.trim());
           if (exactMatch) {
             return {
               ok: true,
-              statusMessage: `Koneksi ke GEMINI terverifikasi & model "${defaultModel}" tersedia (${latencyMs} ms).`,
+              statusMessage: `Koneksi GEMINI terverifikasi & model "${defaultModel}" aktif (${latencyMs} ms).`,
               latencyMs
             };
           }
+          const recText = rankedTop.length > 0 ? rankedTop.join(', ') : 'gemini-2.5-flash, gemini-2.0-flash';
           return {
-            ok: true,
-            statusMessage: `Kunci GEMINI aktif (${latencyMs} ms). Model "${defaultModel}" belum terdaftar di daftar publik API Anda, sistem tetap mencobanya lebih dulu dan otomatis waterfall ke gemini-2.5-flash jika 404.`,
+            ok: false,
+            statusMessage: `Kunci GEMINI valid, tetapi model "${defaultModel}" TIDAK tersedia (404) pada akun Anda. Ganti model ke salah satu yang aktif: ${recText}.`,
             latencyMs
           };
         } catch {

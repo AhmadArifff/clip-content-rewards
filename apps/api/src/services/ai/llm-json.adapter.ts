@@ -9,16 +9,73 @@ export interface ActiveAiKeyRecord {
   rawApiKey: string;
 }
 
-const GEMINI_FREE_WATERFALL = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const GEMINI_FREE_WATERFALL = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
 let lastGeminiCallAt = 0;
+
+// Cache penemuan model aktif per kunci Gemini selama 10 menit agar 0 overhead saat batch berjalan
+const discoveredGeminiModelCache = new Map<string, { models: string[]; expiresAt: number }>();
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function getGeminiWaterfallModels(primaryModel: string): string[] {
-  const ordered = [primaryModel.trim() || 'gemini-2.5-flash', ...GEMINI_FREE_WATERFALL];
-  return Array.from(new Set(ordered));
+export function getGeminiWaterfallModels(primaryModel: string, discoveredModels: string[] = []): string[] {
+  const ordered = [primaryModel.trim() || 'gemini-2.5-flash', ...discoveredModels, ...GEMINI_FREE_WATERFALL];
+  return Array.from(new Set(ordered.filter(Boolean)));
+}
+
+export function rankDiscoveredGeminiModels(rawNames: string[]): string[] {
+  const cleaned = rawNames
+    .map((n) => n.replace(/^models\//, '').trim())
+    .filter((n) => /^gemini-/i.test(n) && !/(embedding|aqa|imagen|image|veo|tts|audio|live|robotics|computer-use)/i.test(n));
+
+  const priorityOrder = [
+    /^gemini-2\.5-flash$/i,
+    /^gemini-2\.5-flash-preview/i,
+    /^gemini-2\.0-flash$/i,
+    /^gemini-2\.5-flash-lite$/i,
+    /^gemini-2\.0-flash-lite/i,
+    /^gemini-2\.5-pro$/i,
+    /^gemini-1\.5-flash$/i,
+    /flash/i
+  ];
+
+  const scoreOf = (name: string): number => {
+    const idx = priorityOrder.findIndex((re) => re.test(name));
+    return idx === -1 ? 99 : idx;
+  };
+
+  return Array.from(new Set(cleaned)).sort((a, b) => scoreOf(a) - scoreOf(b));
+}
+
+export async function discoverAvailableGeminiModels(rawApiKey: string): Promise<string[]> {
+  const cacheKey = rawApiKey.slice(-12);
+  const now = Date.now();
+  const cached = discoveredGeminiModelCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.models;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(rawApiKey)}`;
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    if (!res.ok) return [];
+    const body = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const usable = (body.models ?? [])
+      .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+      .map((m) => m.name ?? '');
+    const ranked = rankDiscoveredGeminiModels(usable).slice(0, 8);
+    discoveredGeminiModelCache.set(cacheKey, { models: ranked, expiresAt: now + 10 * 60 * 1000 });
+    return ranked;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function compactTextForTokenBudget(rawText: string, maxChars: number): string {
@@ -123,7 +180,9 @@ async function callGeminiWithWaterfall(params: {
   minGapMs?: number;
   retryDelayMs?: number;
 }): Promise<{ rawContent: string; tokensUsed: number; usedModel: string }> {
-  const models = getGeminiWaterfallModels(params.key.defaultModel);
+  const models = [...getGeminiWaterfallModels(params.key.defaultModel)];
+  const triedModels = new Set<string>();
+  let discoveryAttempted = false;
   const baseRetryMs =
     typeof params.retryDelayMs === 'number'
       ? params.retryDelayMs
@@ -146,7 +205,10 @@ async function callGeminiWithWaterfall(params: {
   }
   userParts.push({ text: params.userPrompt });
 
-  for (const model of models) {
+  for (let mIdx = 0; mIdx < models.length; mIdx += 1) {
+    const model = models[mIdx];
+    if (triedModels.has(model)) continue;
+    triedModels.add(model);
     let disableThinking = /gemini-2\.5-(flash|flash-lite)/i.test(model);
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -207,6 +269,14 @@ async function callGeminiWithWaterfall(params: {
       }
 
       if (res.status === 404) {
+        // Auto-discovery daftar model aktif langsung dari akun Gemini user jika model yang dikonfigurasi tidak ada (404)
+        if (!discoveryAttempted && !process.env.VITEST) {
+          discoveryAttempted = true;
+          const discovered = await discoverAvailableGeminiModels(params.key.rawApiKey);
+          for (const dModel of discovered) {
+            if (!models.includes(dModel)) models.push(dModel);
+          }
+        }
         break;
       }
       throw lastError;

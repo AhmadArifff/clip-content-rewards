@@ -1,9 +1,13 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import { z } from 'zod';
 import {
   AudioDiagnosticSchema,
   type AudioDiagnostic,
   type EmbeddedSubtitleSource
 } from '@clip/shared';
+import { env } from '../../config/env.js';
+import { resolveSafeStoragePath } from '../../config/storage.js';
 import { mediaRepository } from '../../repositories/media.repository.js';
 import { generateStructuredJsonWithByok, getActiveKeyForRole } from '../ai/llm-json.adapter.js';
 import { extractVideoStoryboards, type VideoStoryboard } from './vision-storyboard.service.js';
@@ -44,6 +48,192 @@ export function parseAudioDiagnosticSafe(rawJson: string | null | undefined, has
       ? 'Audio terdeteksi pada video sumber.'
       : 'Video tanpa trek audio (Visual-Only).'
   });
+}
+
+export interface LocalSubtitleHeuristicResult {
+  hasEmbeddedSubtitles: boolean;
+  confidence: number;
+  matchedFrames: number;
+  sampledFrames: number;
+  reason: string;
+}
+
+const HEURISTIC_W = 240;
+const HEURISTIC_H = 320;
+
+function extractRawRgbFrame(absPath: string, timestampSec: number): Promise<Buffer | null> {
+  return new Promise((resolve) => {
+    const args = [
+      '-v', 'error',
+      '-ss', Math.max(0, timestampSec).toFixed(2),
+      '-i', absPath,
+      '-frames:v', '1',
+      '-vf', `scale=${HEURISTIC_W}:${HEURISTIC_H}:flags=fast_bilinear`,
+      '-pix_fmt', 'rgb24',
+      '-f', 'rawvideo',
+      'pipe:1'
+    ];
+    const proc = spawn(env.FFMPEG_PATH, args, { shell: false });
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => {
+      proc.kill();
+      resolve(null);
+    }, 8000);
+
+    proc.stdout.on('data', (d: Buffer) => chunks.push(d));
+    proc.on('error', () => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+    proc.on('close', (code) => {
+      clearTimeout(timer);
+      if (code !== 0) return resolve(null);
+      const buf = Buffer.concat(chunks);
+      const expected = HEURISTIC_W * HEURISTIC_H * 3;
+      if (buf.length < expected) return resolve(null);
+      resolve(buf.subarray(0, expected));
+    });
+  });
+}
+
+function analyzeFrameForBurnedCaptions(rgb: Buffer): {
+  detected: boolean;
+  strokeEdges: number;
+  activeTextRows: number;
+} {
+  // Pindai pita caption umum Reels/TikTok/Shorts (40% - 86% tinggi frame, 10% - 90% lebar frame)
+  const yStart = Math.floor(HEURISTIC_H * 0.40);
+  const yEnd = Math.floor(HEURISTIC_H * 0.86);
+  const xStart = Math.floor(HEURISTIC_W * 0.10);
+  const xEnd = Math.floor(HEURISTIC_W * 0.90);
+
+  const lumaAt = (x: number, y: number): number => {
+    const off = (y * HEURISTIC_W + x) * 3;
+    return 0.299 * rgb[off] + 0.587 * rgb[off + 1] + 0.114 * rgb[off + 2];
+  };
+
+  let strokeEdges = 0;
+  let brightCount = 0;
+  let activeTextRows = 0;
+  const totalPixels = (yEnd - yStart) * (xEnd - xStart);
+
+  for (let y = yStart; y < yEnd; y += 1) {
+    let rowEdges = 0;
+    for (let x = xStart; x < xEnd; x += 1) {
+      const off = (y * HEURISTIC_W + x) * 3;
+      const r = rgb[off];
+      const g = rgb[off + 1];
+      const b = rgb[off + 2];
+
+      const isWhiteText = r >= 216 && g >= 216 && b >= 216;
+      const isYellowText = r >= 212 && g >= 178 && b <= 125;
+      if (!isWhiteText && !isYellowText) continue;
+
+      brightCount += 1;
+
+      // Periksa outline/bayangan gelap berjarak 1-2px (ciri khas teks subtitle burn-in kontras tinggi)
+      const hasDarkBorder =
+        lumaAt(x - 2, y) <= 65 ||
+        lumaAt(x + 2, y) <= 65 ||
+        lumaAt(x, y - 2) <= 65 ||
+        lumaAt(x, y + 2) <= 65 ||
+        lumaAt(x - 1, y) <= 65 ||
+        lumaAt(x + 1, y) <= 65;
+
+      if (hasDarkBorder) {
+        strokeEdges += 1;
+        rowEdges += 1;
+      }
+    }
+    if (rowEdges >= 5) {
+      activeTextRows += 1;
+    }
+  }
+
+  const brightRatio = brightCount / Math.max(1, totalPixels);
+  const detected = strokeEdges >= 50 && activeTextRows >= 5 && brightRatio <= 0.38;
+  return { detected, strokeEdges, activeTextRows };
+}
+
+// Lapisan Fallback $0 CPU: mendeteksi teks subtitle tertanam (putih/kuning + outline gelap) pada 3 frame (25%, 50%, 75%)
+export async function detectEmbeddedSubtitlesLocalHeuristic(
+  filePathOrAbs: string,
+  durationSec: number
+): Promise<LocalSubtitleHeuristicResult> {
+  const absPath = fs.existsSync(filePathOrAbs) ? filePathOrAbs : resolveSafeStoragePath(filePathOrAbs);
+  if (!fs.existsSync(absPath)) {
+    return {
+      hasEmbeddedSubtitles: false,
+      confidence: 0,
+      matchedFrames: 0,
+      sampledFrames: 0,
+      reason: 'Berkas video tidak ditemukan untuk analisis lokal.'
+    };
+  }
+
+  const safeDur = Math.max(1.0, durationSec || 5);
+  const timestamps = [safeDur * 0.25, safeDur * 0.5, safeDur * 0.75];
+  let sampledFrames = 0;
+  let matchedFrames = 0;
+
+  for (const ts of timestamps) {
+    const frame = await extractRawRgbFrame(absPath, ts);
+    if (!frame) continue;
+    sampledFrames += 1;
+    const stats = analyzeFrameForBurnedCaptions(frame);
+    if (stats.detected) {
+      matchedFrames += 1;
+    }
+  }
+
+  const hasEmbeddedSubtitles = sampledFrames >= 2 && matchedFrames >= 2;
+  const confidence = sampledFrames > 0 ? Math.round((matchedFrames / sampledFrames) * 100) / 100 : 0;
+  return {
+    hasEmbeddedSubtitles,
+    confidence: hasEmbeddedSubtitles ? Math.max(0.7, confidence) : Math.min(0.35, confidence),
+    matchedFrames,
+    sampledFrames,
+    reason: hasEmbeddedSubtitles
+      ? `Detektor lokal $0 mendeteksi teks subtitle kontras tinggi pada ${matchedFrames}/${sampledFrames} frame.`
+      : `Detektor lokal $0 tidak menemukan pola teks subtitle bawaan (${matchedFrames}/${sampledFrames} frame).`
+  };
+}
+
+async function runAndPersistLocalHeuristicFallback(params: {
+  mediaId: string;
+  filePath: string;
+  durationSec: number;
+  currentDiag: AudioDiagnostic;
+  fallbackReason?: string;
+}): Promise<EmbeddedSubtitleCheckResult> {
+  const localRes = await detectEmbeddedSubtitlesLocalHeuristic(params.filePath, params.durationSec);
+  const detected = localRes.hasEmbeddedSubtitles;
+  const nextDiag: AudioDiagnostic = AudioDiagnosticSchema.parse({
+    ...params.currentDiag,
+    hasEmbeddedSubtitles: detected,
+    embeddedSubtitleSource: detected ? 'local_heuristic' : 'none',
+    embeddedSubtitleConfidence: localRes.confidence,
+    embeddedSubtitleCheckedAt: new Date().toISOString()
+  });
+
+  await mediaRepository.updateAnalysis(params.mediaId, {
+    audioDiagnosticJson: JSON.stringify(nextDiag),
+    status: 'ready'
+  });
+
+  const prefix = params.fallbackReason ? `Fallback detektor lokal $0 (${params.fallbackReason}): ` : '';
+  return {
+    checked: true,
+    cached: false,
+    hasEmbeddedSubtitles: detected,
+    source: detected ? 'local_heuristic' : 'none',
+    confidence: localRes.confidence,
+    sampleText: '',
+    note: detected
+      ? `${prefix}Subtitle bawaan terdeteksi secara lokal (${localRes.matchedFrames}/${localRes.sampledFrames} frame). Subtitle baru otomatis dilewati.`
+      : `${prefix}Video terverifikasi bersih secara lokal (${localRes.matchedFrames}/${localRes.sampledFrames} frame).`,
+    updatedDiagnostic: nextDiag
+  };
 }
 
 // Mendeteksi apakah video mentah sudah memiliki subtitle bawaan (trek soft-subtitle atau burned-in pixel)
@@ -126,18 +316,16 @@ export async function detectEmbeddedSubtitlesForMedia(params: {
   }
 
   // Lapisan 2: Gemini Vision pada 3x2 contact-sheet storyboard (6 frame merata sepanjang video)
+  // Jika kunci Gemini tidak tersedia/tidak aktif, langsung gunakan Lapisan 3 (Detektor Lokal $0 CPU)
   const brainKey = await getActiveKeyForRole(userId, 'brain');
   if (!brainKey || brainKey.provider !== 'gemini') {
-    return {
-      checked: false,
-      cached: false,
-      hasEmbeddedSubtitles: Boolean(currentDiag.hasEmbeddedSubtitles),
-      source: currentDiag.embeddedSubtitleSource ?? 'none',
-      confidence: currentDiag.embeddedSubtitleConfidence ?? 0,
-      sampleText: currentDiag.embeddedSubtitleSample ?? '',
-      note: 'Pasang kunci Google Gemini aktif di Brankas API untuk pemindaian visual otomatis, atau gunakan saklar manual pada kartu video.',
-      updatedDiagnostic: currentDiag
-    };
+    return runAndPersistLocalHeuristicFallback({
+      mediaId: media.id,
+      filePath: media.filePath,
+      durationSec: media.durationSec ?? 5,
+      currentDiag,
+      fallbackReason: 'tanpa Gemini Vision'
+    });
   }
 
   let storyboard = preloadedStoryboard ?? null;
@@ -157,16 +345,13 @@ export async function detectEmbeddedSubtitlesForMedia(params: {
   }
 
   if (!storyboard) {
-    return {
-      checked: false,
-      cached: false,
-      hasEmbeddedSubtitles: Boolean(currentDiag.hasEmbeddedSubtitles),
-      source: currentDiag.embeddedSubtitleSource ?? 'none',
-      confidence: currentDiag.embeddedSubtitleConfidence ?? 0,
-      sampleText: currentDiag.embeddedSubtitleSample ?? '',
-      note: 'Storyboard visual tidak berhasil diekstrak dari berkas video ini.',
-      updatedDiagnostic: currentDiag
-    };
+    return runAndPersistLocalHeuristicFallback({
+      mediaId: media.id,
+      filePath: media.filePath,
+      durationSec: media.durationSec ?? 5,
+      currentDiag,
+      fallbackReason: 'storyboard gagal diekstrak'
+    });
   }
 
   const systemPrompt =
@@ -227,16 +412,13 @@ export async function detectEmbeddedSubtitlesForMedia(params: {
       updatedDiagnostic: nextDiag
     };
   } catch (err) {
-    const reason = err instanceof Error ? err.message.slice(0, 140) : 'Gagal memindai visual video.';
-    return {
-      checked: false,
-      cached: false,
-      hasEmbeddedSubtitles: Boolean(currentDiag.hasEmbeddedSubtitles),
-      source: currentDiag.embeddedSubtitleSource ?? 'none',
-      confidence: currentDiag.embeddedSubtitleConfidence ?? 0,
-      sampleText: currentDiag.embeddedSubtitleSample ?? '',
-      note: `Pemindaian otomatis dilewati sementara (${reason}). Anda tetap dapat menandai manual di kartu video.`,
-      updatedDiagnostic: currentDiag
-    };
+    const reason = err instanceof Error ? err.message.slice(0, 110) : 'Gemini Vision gagal';
+    return runAndPersistLocalHeuristicFallback({
+      mediaId: media.id,
+      filePath: media.filePath,
+      durationSec: media.durationSec ?? 5,
+      currentDiag,
+      fallbackReason: reason
+    });
   }
 }

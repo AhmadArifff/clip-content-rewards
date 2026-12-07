@@ -17,7 +17,9 @@ import {
   Archive,
   FileText,
   FileSpreadsheet,
-  CalendarDays
+  CalendarDays,
+  AlertTriangle,
+  KeyRound
 } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import { apiRequest } from '~/composables/useApi';
@@ -248,9 +250,11 @@ function audioSummary(edl: EdlDocument | null | undefined): string {
 function clipRemixBadge(edl: EdlDocument | null | undefined): string {
   if (!edl || !edl.segments?.length) return '';
   const uniqueSources = new Set(edl.segments.map((s) => s.mediaAssetId)).size;
+  const cutawayCount = edl.bRollCutaways?.length ?? 0;
   const xfadeCount = edl.segments.filter((s, idx) => idx > 0 && s.transition && s.transition !== 'cut').length;
   const parts: string[] = [];
-  if (uniqueSources >= 2) parts.push(`Remix ${uniqueSources} Video`);
+  if (cutawayCount > 0) parts.push(`A-Roll + ${cutawayCount} B-Roll L-Cut`);
+  else if (uniqueSources >= 2) parts.push(`Remix ${uniqueSources} Video`);
   if (edl.segments.length >= 2) parts.push(`${edl.segments.length} Shot`);
   if (xfadeCount > 0) parts.push(`${xfadeCount} Transisi`);
   return parts.join(' | ');
@@ -264,6 +268,11 @@ const batchDirectorNote = computed(() => {
 const batchDirectorMode = computed(() => {
   const firstClip = batch.value?.clips?.[0];
   return firstClip?.activeVersion?.edl?.directorMode ?? null;
+});
+
+const isLocalFallbackMode = computed(() => {
+  if (batchDirectorMode.value === 'local_cinema_heuristic') return true;
+  return (batch.value?.clips ?? []).some((c) => c.activeVersion?.edl?.directorMode === 'local_cinema_heuristic');
 });
 
 async function fetchBatch() {
@@ -408,12 +417,37 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          v-if="batchDirectorNote"
-          class="text-xs px-3 py-2 rounded font-medium flex flex-wrap items-center justify-between gap-2"
-          :class="batchDirectorMode === 'ai_vision' || batchDirectorMode === 'ai_text' ? 'studio-badge-ok' : 'studio-badge-warn'"
+          v-if="batchDirectorNote && !isLocalFallbackMode"
+          class="text-xs px-3 py-2 rounded font-medium flex flex-wrap items-center justify-between gap-2 studio-badge-ok"
         >
           <span>{{ batchDirectorNote }}</span>
           <span v-if="batch.actualTokens" class="font-mono font-bold">{{ batch.actualTokens.toLocaleString('id-ID') }} token</span>
+        </div>
+
+        <div
+          v-if="isLocalFallbackMode"
+          class="p-3.5 rounded-lg space-y-2.5 text-xs studio-badge-warn"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
+              <div class="space-y-1">
+                <p class="font-bold text-sm">
+                  AI Director Sedang Berjalan dalam Mode Lokal (0 Token AI)
+                </p>
+                <p class="leading-relaxed">
+                  {{ batchDirectorNote || 'Kunci API AI belum aktif atau model default gagal dihubungi. Hasil tetap aman memakai mesin Story-Coherent A-Roll + B-Roll L-Cut lokal.' }}
+                </p>
+              </div>
+            </div>
+            <NuxtLink
+              to="/settings/api-keys"
+              class="studio-btn-secondary text-xs shrink-0"
+            >
+              <KeyRound class="w-3.5 h-3.5" />
+              <span>Periksa / Ganti Model BYOK</span>
+            </NuxtLink>
+          </div>
         </div>
       </section>
 

@@ -77,8 +77,36 @@ export function clampEdlToMediaDurations(
   // Hitung durasi efektif dengan rumus identik builder subtitle (kompensasi speed ramp & xfade)
   const timeline = computeEdlSegmentTimeline(clampedSegments);
 
+  // Clamp True L-Cut B-Roll Cutaways agar seluruh timestamp valid terhadap durasi sumber & timeline klip
+  const clampedCutaways = (edl.bRollCutaways ?? []).flatMap((cut) => {
+    const src = sourcesById.get(cut.mediaAssetId);
+    if (!src) return [];
+    const maxSrcDur = Math.max(0.5, src.durationSec);
+    const sourceStartSec = Math.max(0, Math.min(cut.sourceStartSec, Math.max(0, maxSrcDur - 0.5)));
+    const sourceEndSec = Math.max(sourceStartSec + 0.4, Math.min(cut.sourceEndSec, maxSrcDur));
+    const maxCutLen = sourceEndSec - sourceStartSec;
+    if (maxCutLen < 0.4 || timeline.totalDurationSec < 1.2) return [];
+
+    const timelineStartSec = Math.max(0, Math.min(cut.timelineStartSec, Math.max(0, timeline.totalDurationSec - 0.5)));
+    const desiredTimelineDur = Math.min(maxCutLen, Math.max(0.4, cut.timelineEndSec - cut.timelineStartSec));
+    const timelineEndSec = Math.min(timeline.totalDurationSec, timelineStartSec + desiredTimelineDur);
+    const finalDur = timelineEndSec - timelineStartSec;
+    if (finalDur < 0.4) return [];
+
+    return [
+      {
+        mediaAssetId: cut.mediaAssetId,
+        sourceStartSec: Math.round(sourceStartSec * 100) / 100,
+        sourceEndSec: Math.round(Math.min(maxSrcDur, sourceStartSec + finalDur) * 100) / 100,
+        timelineStartSec: Math.round(timelineStartSec * 100) / 100,
+        timelineEndSec: Math.round(timelineEndSec * 100) / 100,
+        zoom: Math.round(Math.min(1.5, Math.max(1.0, cut.zoom ?? 1.0)) * 100) / 100
+      }
+    ];
+  });
+
   return {
-    clampedEdl: { ...edl, segments: clampedSegments },
+    clampedEdl: { ...edl, segments: clampedSegments, bRollCutaways: clampedCutaways },
     totalDurationSec: timeline.totalDurationSec
   };
 }
@@ -226,8 +254,13 @@ export async function renderEdlToMp4(params: {
     skipCaptionMediaIds
   });
 
-  // Pemetaan input unik ke indeks FFmpeg
-  const uniqueMediaIds = Array.from(new Set(clampedEdl.segments.map((s) => s.mediaAssetId)));
+  // Pemetaan input unik ke indeks FFmpeg (termasuk sumber B-Roll True L-Cut)
+  const uniqueMediaIds = Array.from(
+    new Set([
+      ...clampedEdl.segments.map((s) => s.mediaAssetId),
+      ...(clampedEdl.bRollCutaways ?? []).map((c) => c.mediaAssetId)
+    ])
+  );
   const mediaInputIndex = new Map<string, number>();
   const args: string[] = ['-y'];
 
@@ -325,6 +358,38 @@ export async function renderEdlToMp4(params: {
     }
 
     currentVideoLabel = nextVLabel;
+  }
+
+  // True L-Cut B-Roll Visual Cutaways: overlay video produk/B-Roll di atas A-Roll sementara suara kreator tetap utuh 100%
+  const bRollCutaways = clampedEdl.bRollCutaways ?? [];
+  if (bRollCutaways.length > 0) {
+    const w = clampedEdl.resolution.width;
+    const h = clampedEdl.resolution.height;
+    const fps = clampedEdl.resolution.fps;
+    bRollCutaways.forEach((cut, k) => {
+      const inIdx = mediaInputIndex.get(cut.mediaAssetId);
+      if (inIdx === undefined) return;
+      const tStart = cut.timelineStartSec;
+      const cutDur = Math.min(cut.sourceEndSec - cut.sourceStartSec, cut.timelineEndSec - cut.timelineStartSec);
+      const tEnd = Math.min(runningDuration, tStart + cutDur);
+      if (tEnd - tStart < 0.4) return;
+      const srcEnd = cut.sourceStartSec + (tEnd - tStart);
+      const zoom = Math.min(1.5, Math.max(1.0, cut.zoom ?? 1.0));
+      const zoomChain =
+        zoom > 1.01
+          ? `,scale=trunc(iw*${zoom.toFixed(2)}/2)*2:trunc(ih*${zoom.toFixed(2)}/2)*2,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2`
+          : '';
+      const bLabel = `[broll_${k}]`;
+      const nextOverlayLabel = `[vbroll_${k}]`;
+      filterParts.push(
+        `[${inIdx}:v]trim=start=${cut.sourceStartSec.toFixed(2)}:end=${srcEnd.toFixed(2)},setpts=PTS-STARTPTS,fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2${zoomChain},format=yuv420p,setsar=1,setpts=PTS+${tStart.toFixed(3)}/TB${bLabel}`
+      );
+      filterParts.push(
+        `${currentVideoLabel}${bLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextOverlayLabel}`
+      );
+      currentVideoLabel = nextOverlayLabel;
+      transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
+    });
   }
 
   // Terapkan Cinema Color Grading terpadu agar warna lintas Video 1, 2, 3 selaras seperti film

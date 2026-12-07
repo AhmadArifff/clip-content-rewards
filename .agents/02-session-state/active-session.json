@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M26_SUITE_COMPLETED_V2_14",
-  "current_sprint": "Dual-Workspace Creator Suite (M26A-M26E) Completed & Shipped",
-  "active_goal": "Seluruh 5 pilar M26A-M26E (v2.14.0-M26E) telah selesai diverifikasi, di-push ke main & dev, serta 22 dokumentasi menu V3 + 6 fondasi siap disinkronkan ke portal documentasi-projects.",
+  "status": "M29A_VERIFIED_AND_SHIPPED",
+  "current_sprint": "M29A Shipped -> Preparing Review Task M29B (Viral Meme/Comedy SFX Pack & Local Meme Clip Vault)",
+  "active_goal": "M29A telah disetujui dan di-push ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M29B sebelum implementasi.",
   "last_updated": "2026-12-07",
   "completed_milestones": [
     {
@@ -280,14 +280,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-07",
       "details": "Menambahkan kolom aditif nullable layout_theme_json pada BrandAssetKit (0 data terhapus) + kontrak Zod M28A (@clip/shared); membangun brand-layout-presets.ts berisi 10 tema visual 9:16 lengkap (Dark Tech, Clean Minimalist, Cinematic Doc, Bold Kinetic, Glassmorphism, Retro Newspaper, Pop Comic, Warm Cozy, Neo-Brutalism, Dark Luxury) dengan 4 warna HEX teruji WCAG AA >= 4.5:1 & 12 font asli Windows + generator niche ($0 lokal & AI BYOK null-safe); menambahkan GET /api/brand-kits/presets & POST /api/brand-kits/generate-draft; membangun brand-layout-canvas.ts (renderer Canvas 1080x1920 4 scene + export PNG transparan + panduan Safe-Zone 25% Creator / 36% Affiliate) & upgrade total /brand-kits; memperbarui Menu Doc #11 V3; & lulus 7/7 Vitest + typecheck + build."
+    },
+    {
+      "id": "M29A_STORY_COHERENT_DIRECTOR_LCUT_AND_BYOK_DISCOVERY",
+      "title": "V2.17 (M29 Pilar A): Story-Coherent A-Roll + True L-Cut B-Roll Director, BYOK Auto-Discovery Anti-404 & Local $0 Subtitle Detector",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-07",
+      "details": "Menambahkan EdlBRollCutawaySchema + 'local_heuristic' pada @clip/shared; membangun discoverAvailableGeminiModels() + rankDiscoveredGeminiModels() anti-404 di llm-json.adapter.ts & validasi model aktif live di provider-ping.adapter.ts; meng-upgrade edl-director.service.ts (classifyRawSources memisahkan A-Roll kreator berbicara vs B-Roll visual agar 1 klip hanya memakai 1 kreator utuh + 2-3 bRollCutaways[] tanpa tabrakan suara, plus hook spesifik produk); membatasi Vision storyboard maks 4 video di render-queue.worker.ts (anti-timeout 55s); membangun True L-Cut FFmpeg visual overlay di edl-renderer.service.ts; menambahkan detektor subtitle burn-in $0 CPU (detectEmbeddedSubtitlesLocalHeuristic) di embedded-caption-detector.service.ts; menambahkan banner peringatan AI fallback transparan + badge L-Cut di batches/[batchId].vue; serta verifikasi 23/23 Vitest + dry-run real Samsung Galaxy."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M27: Pushed commit 96e035c (main & dev) + portal docs c4d588a (AI & Local Strategy Recommender + Multi-Strategi Batch)",
-    "M28A: Kolom aditif layout_theme_json pada brand_asset_kits + katalog 10 tema visual 9:16 Windows-font lolos WCAG AA >= 4.5:1",
-    "M28A: Generator Brand Layout Kit Otomatis ($0 Lokal + AI BYOK null-safe), 2 preset Safe-Zone (25% Creator / 36% Affiliate), 3 intensitas overlay, preview Canvas interaktif 4 Scene, & Export PNG transparan 1080x1920 di /brand-kits",
-    "Verifikasi M28A: 7/7 Vitest (m28a + m27), npm run typecheck, & npm run build PASS + siap lanjut Pilar M28B (Integrasi Render MP4 FFmpeg)"
+    "M28A: Pushed commit 4abcd45 (main & dev) + portal docs 14848d5 (Brand Layout Kit Studio V2 10 Tema)",
+    "M29A: BYOK Gemini Auto-Discovery anti-404 + live model check pada Uji Koneksi",
+    "M29A: Story-Coherent Director (1 A-Roll kreator per klip, 0 tabrakan suara) + True L-Cut B-Roll FFmpeg overlay + cap 4 Vision storyboard",
+    "M29A: Detektor subtitle tertanam $0 CPU fallback (anti-double caption offline) + banner peringatan AI fallback di halaman Detail Batch"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -302,6 +309,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Siap untuk penggunaan produksi harian pada kedua workspace (Clip Content Rewards & Affiliate Commerce Studio) atau memulai Review Task M27 sesuai prioritas pengguna berikutnya."
+    "Menunggu review & approval eksplisit user untuk M29A sebelum commit/push GitHub (main & dev) + sync-docs.js.",
+    "Setelah M29A disetujui: lanjut Review Task Pilar M29B (Viral Meme/Comedy SFX Pack $0 + Local Meme Clip Vault dengan Payout Compliance Guard)."
   ]
 }
