@@ -15,6 +15,7 @@ import { resolveSafeStoragePath } from '../config/storage.js';
 import { batchRepository } from '../repositories/batch.repository.js';
 import { pacingRepository } from '../repositories/pacing.repository.js';
 import { getCampaignLearningPlaybook } from '../services/ai/campaign-memory.service.js';
+import { generateSupplementaryPromoImage } from '../services/ai/ai-media-bridge.service.js';
 import { classifyRawSources, planMultiVariantEdls } from '../services/ai/edl-director.service.js';
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
 import { brandKitService, parseLayoutThemeSafe } from '../services/brand-kit.service.js';
@@ -407,6 +408,50 @@ class LocalRenderQueueWorker {
           }
           if (kit.defaultCtaTemplate?.trim()) {
             draft.edl.complianceOverlays.ctaText = kit.defaultCtaTemplate.trim().slice(0, 110);
+          }
+        }
+      }
+
+      // M29C: Generate visual promo pelengkap AI (Pollinations $0 / BYOK / Kartu Promo Lokal) bila diizinkan brief
+      if (!isExternalVisualBlockedByRulebook(rulebook)) {
+        const hasPlannedAiVisuals = planned.drafts.some((d) => (d.edl.aiVisualInserts?.length ?? 0) > 0);
+        if (hasPlannedAiVisuals) {
+          this.emitProgress({
+            batchId,
+            status: 'processing',
+            progressPct: 12,
+            stageLabel: 'Menyiapkan visual pelengkap promo AI 9:16...',
+            timestamp: new Date().toISOString()
+          });
+          for (let dIdx = 0; dIdx < planned.drafts.length; dIdx += 1) {
+            const draft = planned.drafts[dIdx];
+            const clipCfg = variantTargetConfigs?.[dIdx] ?? targetConfig;
+            const visualMode = clipCfg.aiVisualInsertMode ?? 'off';
+            if (visualMode === 'off' || !(draft.edl.aiVisualInserts?.length)) continue;
+            const effectiveMode = isTestEnv && visualMode !== 'local_promo_card' ? 'local_promo_card' : visualMode;
+            const hydrated = [];
+            for (const ins of draft.edl.aiVisualInserts) {
+              try {
+                const gen = await generateSupplementaryPromoImage({
+                  userId,
+                  batchId,
+                  insertId: ins.id,
+                  mode: effectiveMode,
+                  prompt: ins.prompt,
+                  primaryColorHex: draft.edl.supportingOverlays.brandPrimaryColorHex,
+                  accentColorHex: draft.edl.supportingOverlays.brandAccentColorHex,
+                  neutralBgHex: draft.edl.supportingOverlays.brandLayoutTheme?.neutralBgHex
+                });
+                hydrated.push({
+                  ...ins,
+                  filePath: gen.filePath,
+                  providerUsed: gen.providerUsed
+                });
+              } catch {
+                // Lewati insert tunggal bila gagal tanpa menggagalkan batch
+              }
+            }
+            draft.edl.aiVisualInserts = hydrated;
           }
         }
       }

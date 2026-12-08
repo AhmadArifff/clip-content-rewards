@@ -273,6 +273,14 @@ export const MemeClipAssetDtoSchema = z.object({
 });
 export type MemeClipAssetDto = z.infer<typeof MemeClipAssetDtoSchema>;
 
+export const AiSupplementaryVisualModeSchema = z.enum([
+  'off',
+  'pollinations_free',
+  'byok_image',
+  'local_promo_card'
+]);
+export type AiSupplementaryVisualMode = z.infer<typeof AiSupplementaryVisualModeSchema>;
+
 export const TargetConfigSchema = z.object({
   platform: PlatformTargetSchema,
   countryCode: z.string().min(2).max(10),
@@ -305,6 +313,7 @@ export const TargetConfigSchema = z.object({
   enableCinemaTransitions: z.boolean().default(true),
   sfxPack: SfxPackModeSchema.optional().default('off'),
   memeClipIds: z.array(z.string().min(1)).max(4).optional(),
+  aiVisualInsertMode: AiSupplementaryVisualModeSchema.optional(),
   batchCount: z.number().int().min(1).max(10),
   referencePacingId: z.string().nullable().optional(),
   brandKitId: z.string().nullable().optional(),
@@ -468,6 +477,20 @@ export const EdlMemeInsertSchema = z.object({
 });
 export type EdlMemeInsert = z.infer<typeof EdlMemeInsertSchema>;
 
+export const EdlAiVisualInsertSchema = z.object({
+  id: z.string().min(1),
+  prompt: z.string().min(4).max(320),
+  headline: z.string().max(90).optional().default(''),
+  filePath: z.string().max(260).optional(),
+  providerUsed: z.enum(['pollinations_free', 'gemini_image', 'openai_image', 'local_promo_card']).optional(),
+  timelineStartSec: z.number().min(0),
+  timelineEndSec: z.number().positive(),
+  motion: z.enum(['zoom_in', 'zoom_out', 'pan_up']).optional().default('zoom_in')
+}).refine((v) => v.timelineEndSec > v.timelineStartSec, {
+  message: 'Durasi sisipan visual AI harus valid'
+});
+export type EdlAiVisualInsert = z.infer<typeof EdlAiVisualInsertSchema>;
+
 export const EdlSchema = z.object({
   schemaVersion: z.literal('1.1').default('1.1'),
   aspectRatio: z.enum(['9:16', '16:9']),
@@ -480,6 +503,7 @@ export const EdlSchema = z.object({
   segments: z.array(EdlSegmentSchema).min(1),
   bRollCutaways: z.array(EdlBRollCutawaySchema).max(6).optional().default([]),
   memeInserts: z.array(EdlMemeInsertSchema).max(4).optional().default([]),
+  aiVisualInserts: z.array(EdlAiVisualInsertSchema).max(3).optional().default([]),
   audio: z.object({
     originalVolume: z.number().min(0).max(1.5),
     muteOriginal: z.boolean(),

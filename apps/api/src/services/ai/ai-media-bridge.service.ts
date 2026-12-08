@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import {
   type AiMediaBridgeMode,
   type AiMediaCostEstimate,
   type AiMediaProviderChoice,
+  type AiSupplementaryVisualMode,
   type BriefAiVisualPolicy,
   type EstimateAiMediaInput,
   type GenerateAiMediaInput,
@@ -937,4 +939,122 @@ export async function executeAiMediaGeneration(params: {
     skippedCachedShotIndices: estimate.shotsSkippedCached,
     failedShots
   };
+}
+
+function sanitizePromoHex(hex: string | null | undefined, fallback: string): string {
+  const clean = typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback;
+  return `0x${clean.slice(1).toUpperCase()}`;
+}
+
+function renderLocalPromoVisualPng(params: {
+  outAbsPath: string;
+  primaryColorHex?: string | null;
+  accentColorHex?: string | null;
+  neutralBgHex?: string | null;
+}): Promise<void> {
+  const bg = sanitizePromoHex(params.neutralBgHex, '#0F172A');
+  const primary = sanitizePromoHex(params.primaryColorHex, '#06B6D4');
+  const accent = sanitizePromoHex(params.accentColorHex, '#A855F7');
+
+  const vf = [
+    `drawbox=x=0:y=0:w=iw:h=ih:color=${bg}@1.0:t=fill`,
+    `drawbox=x=56:y=220:w=iw-112:h=ih-440:color=${primary}@0.22:t=fill`,
+    `drawbox=x=56:y=220:w=iw-112:h=16:color=${primary}@0.96:t=fill`,
+    `drawbox=x=56:y=ih-236:w=iw-112:h=16:color=${accent}@0.96:t=fill`,
+    `drawbox=x=120:y=360:w=iw-240:h=ih-720:color=${accent}@0.18:t=fill`
+  ].join(',');
+
+  return new Promise((resolve, reject) => {
+    const proc = spawn(
+      env.FFMPEG_PATH,
+      [
+        '-y',
+        '-f', 'lavfi',
+        '-i', `color=c=${bg}:s=720x1280:d=0.1`,
+        '-vf', vf,
+        '-frames:v', '1',
+        params.outAbsPath
+      ],
+      { shell: false }
+    );
+    let stderr = '';
+    proc.stderr.on('data', (d) => {
+      stderr += String(d);
+    });
+    proc.on('error', reject);
+    proc.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`Local promo card FFmpeg gagal (${code}): ${stderr.slice(-200)}`));
+    });
+  });
+}
+
+// Generator visual promo pelengkap 9:16 untuk M29C (Pollinations $0 / BYOK Image -> fallback pasti ke Kartu Grafis Promo Lokal $0)
+export async function generateSupplementaryPromoImage(params: {
+  userId: string;
+  batchId: string;
+  insertId: string;
+  mode: Exclude<AiSupplementaryVisualMode, 'off'>;
+  prompt: string;
+  primaryColorHex?: string | null;
+  accentColorHex?: string | null;
+  neutralBgHex?: string | null;
+}): Promise<{
+  filePath: string;
+  providerUsed: 'pollinations_free' | 'gemini_image' | 'openai_image' | 'local_promo_card';
+}> {
+  const safeId = params.insertId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || 'aivis';
+  const relDir = `renders/${params.batchId}/ai-inserts`;
+  const absDir = resolveSafeStoragePath(relDir);
+  fs.mkdirSync(absDir, { recursive: true });
+
+  const seed = Math.abs(
+    Array.from(`${params.batchId}:${safeId}`).reduce((acc, ch) => ((acc * 31) ^ ch.charCodeAt(0)) | 0, 7)
+  ) % 999999;
+
+  if (params.mode === 'byok_image') {
+    const geminiKey = await resolveByokKeyForProvider(params.userId, 'gemini');
+    if (geminiKey) {
+      try {
+        const res = await generateShotViaGeminiImage(geminiKey.rawKey, geminiKey.defaultModel, params.prompt);
+        const relPath = `${relDir}/${safeId}${res.ext}`;
+        fs.writeFileSync(resolveSafeStoragePath(relPath), res.buffer);
+        return { filePath: relPath, providerUsed: 'gemini_image' };
+      } catch {
+        // Lanjut ke OpenAI / Pollinations / Lokal
+      }
+    }
+    const openaiKey = await resolveByokKeyForProvider(params.userId, 'openai');
+    if (openaiKey) {
+      try {
+        const res = await generateShotViaOpenAiImage(openaiKey.rawKey, openaiKey.defaultModel, params.prompt);
+        const relPath = `${relDir}/${safeId}${res.ext}`;
+        fs.writeFileSync(resolveSafeStoragePath(relPath), res.buffer);
+        return { filePath: relPath, providerUsed: 'openai_image' };
+      } catch {
+        // Lanjut ke Pollinations / Lokal
+      }
+    }
+  }
+
+  if (params.mode === 'pollinations_free' || params.mode === 'byok_image') {
+    try {
+      const res = await generateShotViaPollinationsFree(params.prompt, seed);
+      const relPath = `${relDir}/${safeId}${res.ext}`;
+      fs.writeFileSync(resolveSafeStoragePath(relPath), res.buffer);
+      return { filePath: relPath, providerUsed: 'pollinations_free' };
+    } catch {
+      // Fallback pasti ke kartu promo lokal $0 agar render batch tidak pernah gagal saat layanan luar sibuk
+    }
+  }
+
+  const localRel = `${relDir}/${safeId}.png`;
+  const localAbs = resolveSafeStoragePath(localRel);
+  await renderLocalPromoVisualPng({
+    outAbsPath: localAbs,
+    primaryColorHex: params.primaryColorHex,
+    accentColorHex: params.accentColorHex,
+    neutralBgHex: params.neutralBgHex
+  });
+  return { filePath: localRel, providerUsed: 'local_promo_card' };
 }

@@ -121,6 +121,20 @@ export const batchService = {
       }
     }
 
+    // Payout Compliance Hard-Guard (M29C): blokir visual promo AI eksternal pada campaign approved_footage_only / forbidden_no_ai
+    const hasAiVisualRequest =
+      (targetConfig.aiVisualInsertMode && targetConfig.aiVisualInsertMode !== 'off') ||
+      (variantTargetConfigs ?? []).some((vc) => vc.aiVisualInsertMode && vc.aiVisualInsertMode !== 'off');
+    if (hasAiVisualRequest && isExternalVisualBlockedByRulebook(parsedRulebook)) {
+      return {
+        ok: false,
+        code: 'AI_VISUAL_BLOCKED_BY_BRIEF',
+        message:
+          'Brief campaign ini melarang visual luar atau gambar AI (Approved Footage Only / No AI). Fitur Visual Promo AI diblokir otomatis agar klaim payout Anda tidak ditolak.',
+        statusCode: 400
+      };
+    }
+
     const effectiveCount =
       variantTargetConfigs && variantTargetConfigs.length > 0
         ? variantTargetConfigs.length

@@ -3,10 +3,10 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M28B_VERIFIED_AND_SHIPPED",
-  "current_sprint": "M28B Shipped -> Preparing Review Task M29C (AI Supplementary Visual / Promo Insert $0 Pollinations & BYOK)",
-  "active_goal": "M28B telah disetujui dan di-commit ke main & dev + sinkronisasi portal documentasi-projects; lanjut menyajikan Review Task Pilar M29C sebelum implementasi.",
-  "last_updated": "2026-12-07",
+  "status": "M29_SUITE_COMPLETED_V2_20",
+  "current_sprint": "M29A-M29C + M28A-M28B Completed & Committed Locally (v2.20.0-M29C)",
+  "active_goal": "Seluruh pilar M29A (Story-Coherent + L-Cut + BYOK Auto-Discovery + Local Subtitle Detector), M29B (12 Viral Meme SFX + Local Meme Vault + Payout Guard), M28B (10-Theme Brand Layout Kit FFmpeg), & M29C (AI Supplementary Promo Visual 2.5D Ken Burns) telah diverifikasi dan di-commit di main & dev.",
+  "last_updated": "2026-12-08",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -301,14 +301,21 @@
       "status": "VERIFIED_PASS",
       "verified_at": "2026-12-07",
       "details": "Memindahkan BrandLayoutThemeSchema ke atas SupportingOverlaysSchema di @clip/shared + menambahkan brandLayoutTheme & brandKitName pada EDL; meng-upgrade ass-subtitle.builder.ts (dual font hookFontFamily + subtitleFontFamily, warna tema WCAG AA, Intro HookBadge, dan Safe-Zone otomatis MarginV>=710 untuk affiliate_commerce 36%); membangun buildBrandThemeDrawboxFilters() FFmpeg SIMD $0 di edl-renderer.service.ts untuk 3 level overlayIntensity (subtle_native=0, balanced_card=3, full_framed=4); menghubungkan layoutTheme & recommendedColorGrade di render-queue.worker.ts, clip.service.ts, TargetGeneratorPanel.vue, & batches/[batchId].vue; serta verifikasi real-FFmpeg pixel test m28b."
+    },
+    {
+      "id": "M29C_AI_SUPPLEMENTARY_PROMO_VISUAL_INSERTS",
+      "title": "V2.20 (M29 Pilar C): AI Supplementary Visual / Promo Insert ($0 Pollinations / BYOK / Kartu Promo Lokal) + 2.5D Ken Burns FFmpeg & Payout Guard",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-08",
+      "details": "Menambahkan AiSupplementaryVisualModeSchema & EdlAiVisualInsertSchema di @clip/shared; menambahkan generateSupplementaryPromoImage() + renderLocalPromoVisualPng() anti-gagal di ai-media-bridge.service.ts; menerapkan Payout Compliance Hard-Guard HTTP 400 (AI_VISUAL_BLOCKED_BY_BRIEF) di batch.service.ts, edl-director.service.ts, render-queue.worker.ts, & TargetGeneratorPanel.vue; menambahkan overlay FFmpeg 2.5D Ken Burns (540x960->1080x1920) di edl-renderer.service.ts tanpa memutus audio A-Roll; badge Visual AI di batches/[batchId].vue; serta verifikasi real-FFmpeg pixel test m29c."
     }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M29B: Committed lokal main & dev (e9bdf21) + portal docs (15fe02d)",
-    "M28B: Dual-font ASS (Hook + Subtitle), Intro HookBadge, & Safe-Zone 25%/36% otomatis dari Brand Layout Kit",
-    "M28B: Bingkai & garis aksen FFmpeg drawbox SIMD $0 sesuai 3 level overlayIntensity (aman subjek utama & bebas footage luar)",
-    "M28B: Auto-sync colorGrade + chip tema aktif di TargetGeneratorPanel & badge tema di Detail Batch"
+    "M28B: Committed lokal main & dev (6954d5c) + portal docs (c5e883c)",
+    "M29C: Generator Visual Promo AI 9:16 ($0 Pollinations / BYOK Image -> fallback pasti Kartu Promo Lokal $0)",
+    "M29C: Payout Compliance Hard-Guard HTTP 400 (AI_VISUAL_BLOCKED_BY_BRIEF) pada brief ketat",
+    "M29C: FFmpeg 2.5D Ken Burns overlay tanpa memutus suara A-Roll + kontrol UI di Studio"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -323,7 +330,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Menunggu review & approval eksplisit user untuk M28B sebelum commit & sync-docs.js.",
-    "Setelah M28B disetujui: lanjut Review Task Pilar M29C (AI Supplementary Promo Visual Insert $0 Pollinations / BYOK untuk campaign fleksibel)."
+    "Siap dipakai penuh di produksi lokal (http://localhost:3000).",
+    "Setelah jam/sertifikat TLS Windows sinkron, jalankan git push origin main dev (dan git push di documentasi-projects) untuk mengunggah 4 commit lokal (M29A, M29B, M28B, M29C)."
   ]
 }

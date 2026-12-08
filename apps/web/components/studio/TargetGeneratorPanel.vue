@@ -130,6 +130,7 @@ const config = ref<TargetConfig>({
   enableCinemaTransitions: true,
   sfxPack: 'off',
   memeClipIds: [],
+  aiVisualInsertMode: 'off',
   batchCount: 3,
   referencePacingId: null,
   brandKitId: null,
@@ -190,8 +191,11 @@ watch(isSfxLockedOff, (locked) => {
 });
 
 watch(isMemeBlockedByBrief, (blocked) => {
-  if (blocked && (config.value.memeClipIds?.length ?? 0) > 0) {
-    config.value.memeClipIds = [];
+  if (blocked) {
+    if ((config.value.memeClipIds?.length ?? 0) > 0) {
+      config.value.memeClipIds = [];
+    }
+    config.value.aiVisualInsertMode = 'off';
   }
 }, { immediate: true });
 
@@ -490,16 +494,18 @@ async function handleStartGenerate() {
   errorMsg.value = '';
   try {
     const safeMemeIds = isMemeBlockedByBrief.value ? [] : (config.value.memeClipIds ?? []);
+    const safeAiVisualMode = isMemeBlockedByBrief.value ? 'off' : (config.value.aiVisualInsertMode ?? 'off');
     const multiConfigs = isMultiStrategyActive.value
       ? selectedMultiStrategies.value.map((item) => ({
           ...item.targetConfig,
           memeClipIds: safeMemeIds,
+          aiVisualInsertMode: safeAiVisualMode,
           batchCount: selectedMultiStrategies.value.length
         }))
       : undefined;
     const primaryCfg = multiConfigs
       ? { ...multiConfigs[0], batchCount: multiConfigs.length }
-      : { ...config.value, memeClipIds: safeMemeIds };
+      : { ...config.value, memeClipIds: safeMemeIds, aiVisualInsertMode: safeAiVisualMode };
     const res = await apiRequest<{ id: string }>(`/api/campaigns/${props.campaignId}/batches`, {
       method: 'POST',
       body: JSON.stringify({
@@ -1121,6 +1127,33 @@ onMounted(loadPresetsAndProfiles);
             <span class="font-semibold">{{ mc.title }}</span>
             <span class="font-mono text-[10px] opacity-80">({{ mc.durationSec }}s)</span>
           </label>
+        </div>
+
+        <!-- M29C: Sisipan Visual Pelengkap / Promo AI (2.5D Ken Burns) -->
+        <div
+          class="pt-2.5 mt-1 space-y-1.5"
+          style="border-top: 1px dashed var(--border-color);"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="tg-ai-visual" class="block text-xs font-bold">
+              Visual Pelengkap / Promo AI 9:16 (Di Luar Video Mentah - Animasi 2.5D)
+            </label>
+            <span class="text-[10px] font-mono studio-muted">1-2 sisipan otomatis tanpa memutus suara</span>
+          </div>
+          <select
+            id="tg-ai-visual"
+            v-model="config.aiVisualInsertMode"
+            class="studio-input text-xs"
+            :disabled="isMemeBlockedByBrief"
+          >
+            <option value="off">Mati (Hanya Video Mentah)</option>
+            <option value="pollinations_free">Pollinations AI Gratis ($0 + Fallback Kartu Promo Lokal)</option>
+            <option value="byok_image">BYOK AI Image (Gemini / OpenAI + Fallback Gratis)</option>
+            <option value="local_promo_card">Kartu Grafis Promo Lokal 100% Offline ($0)</option>
+          </select>
+          <p v-if="isMemeBlockedByBrief" class="text-[11px] studio-muted">
+            Terkunci mati otomatis karena brief melarang visual luar / AI (Approved Footage Only).
+          </p>
         </div>
       </div>
     </div>

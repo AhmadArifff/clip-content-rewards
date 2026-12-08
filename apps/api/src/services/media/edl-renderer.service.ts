@@ -142,8 +142,38 @@ export function clampEdlToMediaDurations(
     ];
   });
 
+  // Clamp sisipan visual promo AI (M29C) agar path tervalidasi aman & durasi berada di dalam timeline klip
+  const clampedAiVisuals = (edl.aiVisualInserts ?? []).flatMap((ins) => {
+    if (!ins.filePath) return [];
+    let absPath = '';
+    try {
+      absPath = resolveSafeStoragePath(ins.filePath);
+    } catch {
+      return [];
+    }
+    if (!fs.existsSync(absPath) || timeline.totalDurationSec < 1.5) return [];
+
+    const timelineStartSec = Math.max(0, Math.min(ins.timelineStartSec, Math.max(0, timeline.totalDurationSec - 0.5)));
+    const timelineEndSec = Math.min(timeline.totalDurationSec, Math.max(timelineStartSec + 0.5, ins.timelineEndSec));
+    if (timelineEndSec - timelineStartSec < 0.5) return [];
+
+    return [
+      {
+        ...ins,
+        timelineStartSec: Math.round(timelineStartSec * 100) / 100,
+        timelineEndSec: Math.round(timelineEndSec * 100) / 100
+      }
+    ];
+  });
+
   return {
-    clampedEdl: { ...edl, segments: clampedSegments, bRollCutaways: clampedCutaways, memeInserts: clampedMemes },
+    clampedEdl: {
+      ...edl,
+      segments: clampedSegments,
+      bRollCutaways: clampedCutaways,
+      memeInserts: clampedMemes,
+      aiVisualInserts: clampedAiVisuals
+    },
     totalDurationSec: timeline.totalDurationSec
   };
 }
@@ -341,8 +371,10 @@ export async function renderEdlToMp4(params: {
     ])
   );
   const uniqueMemeIds = Array.from(new Set((clampedEdl.memeInserts ?? []).map((m) => m.memeClipId)));
+  const clampedAiVisuals = clampedEdl.aiVisualInserts ?? [];
   const mediaInputIndex = new Map<string, number>();
   const memeInputIndex = new Map<string, number>();
+  const aiVisualInputIndex = new Map<string, number>();
   const args: string[] = ['-y'];
 
   uniqueMediaIds.forEach((id, idx) => {
@@ -357,11 +389,21 @@ export async function renderEdlToMp4(params: {
     args.push('-i', resolveSafeStoragePath(mSrc.filePath));
   });
 
+  let runningInputCursor = uniqueMediaIds.length + uniqueMemeIds.length;
+  clampedAiVisuals.forEach((ins) => {
+    if (!ins.filePath) return;
+    const dur = Math.max(0.6, ins.timelineEndSec - ins.timelineStartSec + 0.2);
+    aiVisualInputIndex.set(ins.id, runningInputCursor);
+    runningInputCursor += 1;
+    args.push('-loop', '1', '-t', dur.toFixed(2), '-i', resolveSafeStoragePath(ins.filePath));
+  });
+
   let watermarkIdx: number | null = null;
   if (watermarkRelPath) {
     const wmAbs = resolveSafeStoragePath(watermarkRelPath);
     if (fs.existsSync(wmAbs)) {
-      watermarkIdx = uniqueMediaIds.length + uniqueMemeIds.length;
+      watermarkIdx = runningInputCursor;
+      runningInputCursor += 1;
       args.push('-i', wmAbs);
     }
   }
@@ -374,7 +416,7 @@ export async function renderEdlToMp4(params: {
   const allSourcesHaveAudio = clampedEdl.segments.every((s) => sourcesById.get(s.mediaAssetId)?.hasAudio);
   const userExplicitlyMuted = clampedEdl.audio.muteOriginal || clampedEdl.audio.originalVolume <= 0;
   const shouldMute = userExplicitlyMuted || !allSourcesHaveAudio;
-  const nextInputIdxStart = uniqueMediaIds.length + uniqueMemeIds.length + (watermarkIdx !== null ? 1 : 0);
+  const nextInputIdxStart = runningInputCursor;
   const transitionTimesSec: number[] = [];
 
   clampedEdl.segments.forEach((seg, idx) => {
@@ -502,6 +544,42 @@ export async function renderEdlToMp4(params: {
         `${currentVideoLabel}${mLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextMemeLabel}`
       );
       currentVideoLabel = nextMemeLabel;
+      transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
+    });
+  }
+
+  // Sisipan Visual Promo AI 2.5D Ken Burns (M29C): gambar 9:16 bergerak halus di atas A-Roll tanpa memutus audio
+  if (clampedAiVisuals.length > 0) {
+    const w = clampedEdl.resolution.width;
+    const h = clampedEdl.resolution.height;
+    const fps = clampedEdl.resolution.fps;
+    const mw = Math.max(320, Math.floor(w / 2 / 2) * 2);
+    const mh = Math.max(320, Math.floor(h / 2 / 2) * 2);
+
+    clampedAiVisuals.forEach((ins, k) => {
+      const inIdx = aiVisualInputIndex.get(ins.id);
+      if (inIdx === undefined) return;
+      const tStart = ins.timelineStartSec;
+      const tEnd = Math.min(runningDuration, ins.timelineEndSec);
+      const dur = tEnd - tStart;
+      if (dur < 0.5) return;
+
+      const frames = Math.max(15, Math.round(dur * fps));
+      const step = Math.min(0.0025, Math.max(0.0005, 0.1 / frames));
+      const zpExpr =
+        ins.motion === 'zoom_out'
+          ? `zoompan=z='max(1.0,1.10-on*${step.toFixed(5)})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${mw}x${mh}:fps=${fps}`
+          : `zoompan=z='min(1.10,1.0+on*${step.toFixed(5)})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${mw}x${mh}:fps=${fps}`;
+
+      const aLabel = `[aivis_ov_${k}]`;
+      const nextAiLabel = `[vaivis_${k}]`;
+      filterParts.push(
+        `[${inIdx}:v]scale=${mw}:${mh}:force_original_aspect_ratio=increase,crop=${mw}:${mh},${zpExpr},scale=${w}:${h}:flags=bilinear,format=yuv420p,setsar=1,setpts=PTS-STARTPTS+${tStart.toFixed(3)}/TB${aLabel}`
+      );
+      filterParts.push(
+        `${currentVideoLabel}${aLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextAiLabel}`
+      );
+      currentVideoLabel = nextAiLabel;
       transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
     });
   }
