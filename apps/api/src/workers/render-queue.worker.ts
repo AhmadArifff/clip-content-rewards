@@ -1,7 +1,6 @@
 import { EventEmitter } from 'node:events';
 import {
   EdlSchema,
-  isExternalVisualBlockedByRulebook,
   type AudioEnergyPeak,
   type BatchStoredTargetConfig,
   type BriefRulebook,
@@ -15,12 +14,10 @@ import { resolveSafeStoragePath } from '../config/storage.js';
 import { batchRepository } from '../repositories/batch.repository.js';
 import { pacingRepository } from '../repositories/pacing.repository.js';
 import { getCampaignLearningPlaybook } from '../services/ai/campaign-memory.service.js';
-import { generateSupplementaryPromoImage } from '../services/ai/ai-media-bridge.service.js';
 import { classifyRawSources, planMultiVariantEdls } from '../services/ai/edl-director.service.js';
 import { evaluateClipVersion } from '../services/ai/viral-evaluator.service.js';
 import { brandKitService, parseLayoutThemeSafe } from '../services/brand-kit.service.js';
 import { mediaService } from '../services/media.service.js';
-import { memeVaultService } from '../services/meme-vault.service.js';
 import { renderEdlToMp4, type RenderMediaSource } from '../services/media/edl-renderer.service.js';
 import {
   detectEmbeddedSubtitlesForMedia,
@@ -337,18 +334,6 @@ class LocalRenderQueueWorker {
 
       const campaignPlaybook = await getCampaignLearningPlaybook(batch.campaignId).catch(() => null);
 
-      // Muat klip meme dari Brankas Meme (dengan Payout Guard: 0 meme pada brief approved_footage_only)
-      const requestedMemeIds = Array.from(
-        new Set([
-          ...(targetConfig.memeClipIds ?? []),
-          ...(variantTargetConfigs ?? []).flatMap((vc) => vc.memeClipIds ?? [])
-        ])
-      );
-      const allowedMemeClips =
-        isExternalVisualBlockedByRulebook(rulebook) || requestedMemeIds.length === 0
-          ? []
-          : await memeVaultService.findManyRawForUser(userId, requestedMemeIds);
-
       const planned = await planMultiVariantEdls({
         userId,
         mediaAssetId: mediaBundle.primaryRaw.id,
@@ -361,12 +346,6 @@ class LocalRenderQueueWorker {
           silences: v.silences,
           energyPeaks: v.energyPeaks,
           approvedRetakeCuts: v.approvedRetakeCuts
-        })),
-        memeClips: allowedMemeClips.map((m) => ({
-          id: m.id,
-          title: m.title,
-          category: m.category,
-          durationSec: m.durationSec
         })),
         storyboards,
         rulebook,
@@ -408,50 +387,6 @@ class LocalRenderQueueWorker {
           }
           if (kit.defaultCtaTemplate?.trim()) {
             draft.edl.complianceOverlays.ctaText = kit.defaultCtaTemplate.trim().slice(0, 110);
-          }
-        }
-      }
-
-      // M29C: Generate visual promo pelengkap AI (Pollinations $0 / BYOK / Kartu Promo Lokal) bila diizinkan brief
-      if (!isExternalVisualBlockedByRulebook(rulebook)) {
-        const hasPlannedAiVisuals = planned.drafts.some((d) => (d.edl.aiVisualInserts?.length ?? 0) > 0);
-        if (hasPlannedAiVisuals) {
-          this.emitProgress({
-            batchId,
-            status: 'processing',
-            progressPct: 12,
-            stageLabel: 'Menyiapkan visual pelengkap promo AI 9:16...',
-            timestamp: new Date().toISOString()
-          });
-          for (let dIdx = 0; dIdx < planned.drafts.length; dIdx += 1) {
-            const draft = planned.drafts[dIdx];
-            const clipCfg = variantTargetConfigs?.[dIdx] ?? targetConfig;
-            const visualMode = clipCfg.aiVisualInsertMode ?? 'off';
-            if (visualMode === 'off' || !(draft.edl.aiVisualInserts?.length)) continue;
-            const effectiveMode = isTestEnv && visualMode !== 'local_promo_card' ? 'local_promo_card' : visualMode;
-            const hydrated = [];
-            for (const ins of draft.edl.aiVisualInserts) {
-              try {
-                const gen = await generateSupplementaryPromoImage({
-                  userId,
-                  batchId,
-                  insertId: ins.id,
-                  mode: effectiveMode,
-                  prompt: ins.prompt,
-                  primaryColorHex: draft.edl.supportingOverlays.brandPrimaryColorHex,
-                  accentColorHex: draft.edl.supportingOverlays.brandAccentColorHex,
-                  neutralBgHex: draft.edl.supportingOverlays.brandLayoutTheme?.neutralBgHex
-                });
-                hydrated.push({
-                  ...ins,
-                  filePath: gen.filePath,
-                  providerUsed: gen.providerUsed
-                });
-              } catch {
-                // Lewati insert tunggal bila gagal tanpa menggagalkan batch
-              }
-            }
-            draft.edl.aiVisualInserts = hydrated;
           }
         }
       }
@@ -637,24 +572,12 @@ class LocalRenderQueueWorker {
         ? (JSON.parse(batch.campaign.brief.parsedRulebookJson) as BriefRulebook)
         : null;
 
-      const edlMemeIds = Array.from(new Set((edl.memeInserts ?? []).map((m) => m.memeClipId)));
-      const memeSources =
-        isExternalVisualBlockedByRulebook(rulebook) || edlMemeIds.length === 0
-          ? []
-          : await memeVaultService.findManyRawForUser(batch.campaign.userId, edlMemeIds);
-
       const rendered = await renderEdlToMp4({
         batchId,
         clipId,
         versionNumber: activeVer.versionNumber,
         edl,
         sources: mediaBundle.rawVideos,
-        memeSources: memeSources.map((m) => ({
-          id: m.id,
-          filePath: m.filePath,
-          durationSec: m.durationSec,
-          hasAudio: m.hasAudio
-        })),
         watermarkRelPath,
         skipEmbeddedSubtitles: (targetConfig.captionOverlapMode ?? 'auto_skip_embedded') !== 'force_show',
         strictLiveAudioLock: rulebook?.audioPolicy === 'strict_keep_original'

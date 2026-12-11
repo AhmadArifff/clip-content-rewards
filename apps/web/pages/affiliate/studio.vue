@@ -121,8 +121,6 @@ const SFX_LABELS: Record<SfxPackMode, string> = {
   minimal_pro: 'Minimal Pro ($0 - 2-3 SFX)',
   energetic_shorts: 'Shorts Energik ($0 - 3-5 SFX)',
   cinematic_build: 'Sinematik Build ($0 - Riser+Boom)',
-  viral_meme_comedy: 'Viral Meme & Komedi ($0 - Vine Boom+Scratch)',
-  sales_hype_promo: 'Promo & Jualan Hype ($0 - Cha-Ching+Glitch)',
   off: 'Mati (Tanpa SFX)'
 };
 

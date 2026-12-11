@@ -209,9 +209,7 @@ export const SfxPackModeSchema = z.enum([
   'off',
   'minimal_pro',
   'energetic_shorts',
-  'cinematic_build',
-  'viral_meme_comedy',
-  'sales_hype_promo'
+  'cinematic_build'
 ]);
 export type SfxPackMode = z.infer<typeof SfxPackModeSchema>;
 
@@ -221,13 +219,7 @@ export const SfxPresetIdSchema = z.enum([
   'impact_boom',
   'hook_pop',
   'camera_shutter',
-  'subtle_tick',
-  'vine_boom',
-  'record_scratch',
-  'cash_register',
-  'cartoon_boing',
-  'bruh_horn',
-  'glitch_zap'
+  'subtle_tick'
 ]);
 export type SfxPresetId = z.infer<typeof SfxPresetIdSchema>;
 
@@ -242,44 +234,13 @@ export type EdlSfxCue = z.infer<typeof EdlSfxCueSchema>;
 export const SfxCatalogItemSchema = z.object({
   id: SfxPresetIdSchema,
   label: z.string(),
-  category: z.enum(['transition', 'hook', 'impact', 'accent', 'meme', 'promo']),
+  category: z.enum(['transition', 'hook', 'impact', 'accent']),
   durationSec: z.number().positive(),
   peakOffsetSec: z.number().min(0),
   defaultVolume: z.number().min(0.05).max(1.0),
   description: z.string()
 });
 export type SfxCatalogItem = z.infer<typeof SfxCatalogItemSchema>;
-
-export const MemeClipCategorySchema = z.enum([
-  'shock',
-  'laugh',
-  'money',
-  'agree',
-  'transition'
-]);
-export type MemeClipCategory = z.infer<typeof MemeClipCategorySchema>;
-
-export const MemeClipAssetDtoSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  category: MemeClipCategorySchema,
-  originalFilename: z.string(),
-  durationSec: z.number().positive(),
-  width: z.number().int().min(0),
-  height: z.number().int().min(0),
-  hasAudio: z.boolean(),
-  fileSizeBytes: z.number().int().min(0),
-  createdAt: z.string()
-});
-export type MemeClipAssetDto = z.infer<typeof MemeClipAssetDtoSchema>;
-
-export const AiSupplementaryVisualModeSchema = z.enum([
-  'off',
-  'pollinations_free',
-  'byok_image',
-  'local_promo_card'
-]);
-export type AiSupplementaryVisualMode = z.infer<typeof AiSupplementaryVisualModeSchema>;
 
 export const TargetConfigSchema = z.object({
   platform: PlatformTargetSchema,
@@ -312,8 +273,6 @@ export const TargetConfigSchema = z.object({
   colorGrade: CinemaColorGradeSchema.default('viral_high_contrast'),
   enableCinemaTransitions: z.boolean().default(true),
   sfxPack: SfxPackModeSchema.optional().default('off'),
-  memeClipIds: z.array(z.string().min(1)).max(4).optional(),
-  aiVisualInsertMode: AiSupplementaryVisualModeSchema.optional(),
   batchCount: z.number().int().min(1).max(10),
   referencePacingId: z.string().nullable().optional(),
   brandKitId: z.string().nullable().optional(),
@@ -464,33 +423,6 @@ export const EdlBRollCutawaySchema = z.object({
 });
 export type EdlBRollCutaway = z.infer<typeof EdlBRollCutawaySchema>;
 
-export const EdlMemeInsertSchema = z.object({
-  memeClipId: z.string().min(1),
-  sourceStartSec: z.number().min(0).default(0),
-  sourceEndSec: z.number().positive(),
-  timelineStartSec: z.number().min(0),
-  timelineEndSec: z.number().positive(),
-  zoom: z.number().min(1).max(1.5).optional().default(1.02),
-  sfxPresetId: SfxPresetIdSchema.optional()
-}).refine((m) => m.sourceEndSec > m.sourceStartSec && m.timelineEndSec > m.timelineStartSec, {
-  message: 'Durasi sisipan klip meme harus valid'
-});
-export type EdlMemeInsert = z.infer<typeof EdlMemeInsertSchema>;
-
-export const EdlAiVisualInsertSchema = z.object({
-  id: z.string().min(1),
-  prompt: z.string().min(4).max(320),
-  headline: z.string().max(90).optional().default(''),
-  filePath: z.string().max(260).optional(),
-  providerUsed: z.enum(['pollinations_free', 'gemini_image', 'openai_image', 'local_promo_card']).optional(),
-  timelineStartSec: z.number().min(0),
-  timelineEndSec: z.number().positive(),
-  motion: z.enum(['zoom_in', 'zoom_out', 'pan_up']).optional().default('zoom_in')
-}).refine((v) => v.timelineEndSec > v.timelineStartSec, {
-  message: 'Durasi sisipan visual AI harus valid'
-});
-export type EdlAiVisualInsert = z.infer<typeof EdlAiVisualInsertSchema>;
-
 export const EdlSchema = z.object({
   schemaVersion: z.literal('1.1').default('1.1'),
   aspectRatio: z.enum(['9:16', '16:9']),
@@ -502,8 +434,6 @@ export const EdlSchema = z.object({
   }),
   segments: z.array(EdlSegmentSchema).min(1),
   bRollCutaways: z.array(EdlBRollCutawaySchema).max(6).optional().default([]),
-  memeInserts: z.array(EdlMemeInsertSchema).max(4).optional().default([]),
-  aiVisualInserts: z.array(EdlAiVisualInsertSchema).max(3).optional().default([]),
   audio: z.object({
     originalVolume: z.number().min(0).max(1.5),
     muteOriginal: z.boolean(),

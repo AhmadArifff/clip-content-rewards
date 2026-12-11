@@ -318,8 +318,7 @@ export function writeAssAndSrtFiles(params: {
     : 90;
   const marginR = isVertical ? (isTiktokPreset ? 215 : 195) : 90;
   const marginL = isVertical ? 70 : 90;
-  const hookMarginV = isVertical ? (layoutTheme?.overlayIntensity === 'full_framed' ? 255 : 235) : 80;
-  const badgeMarginV = isVertical ? Math.max(145, hookMarginV - 72) : 34;
+  const hookMarginV = isVertical ? 235 : 80;
   const ctaMarginV = isVertical
     ? (isAffiliateSafeZone ? 720 : (isTiktokPreset ? 565 : 455))
     : 85;
@@ -340,7 +339,6 @@ export function writeAssAndSrtFiles(params: {
   const hookTextColor = themeTextAss ?? '&H00FFFFFF';
   const hookOutline = brandPrimaryAss ?? '&H000F172A';
   const hookBack = themeBgAss ?? brandPrimaryBgAss ?? '&HD80F172A';
-  const badgeBg = brandPrimaryAss ?? '&H00D4B606';
   const ctaBg = brandPrimaryAss ?? '&H0081B910';
 
   const assLines: string[] = [
@@ -355,7 +353,6 @@ export function writeAssAndSrtFiles(params: {
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     `Style: Caption,${subtitleFontName},${captionFontSize},${captionPrimary},&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,4,2,2,${marginL},${marginR},${computedMarginV},1`,
     `Style: HookBanner,${hookFontName},${isVertical ? 44 : 42},${hookTextColor},${hookTextColor},${hookOutline},${hookBack},-1,0,0,0,100,100,0,0,3,14,0,8,${marginL},${marginR},${hookMarginV},1`,
-    `Style: HookBadge,${hookFontName},${isVertical ? 28 : 26},&H00FFFFFF,&H00FFFFFF,${badgeBg},${badgeBg},-1,0,0,0,100,100,1,0,3,10,0,8,${marginL},${marginR},${badgeMarginV},1`,
     `Style: HookClean,${hookFontName},${isVertical ? 48 : 44},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,8,${marginL},${marginR},${hookMarginV},1`,
     `Style: CtaOverlay,${hookFontName},${isVertical ? 36 : 34},&H00FFFFFF,&H00FFFFFF,${ctaBg},${ctaBg},-1,0,0,0,100,100,0,0,3,10,0,2,${marginL},${marginR},${ctaMarginV},1`,
     '',
@@ -365,7 +362,7 @@ export function writeAssAndSrtFiles(params: {
 
   let eventCount = 0;
 
-  // Layer 1: Hook Banner / On-Screen Text + Opsional Brand Theme Intro Badge
+  // Layer 1: Hook Banner / On-Screen Text (bebas kotak badge tambahan agar visual mentah tetap bersih)
   if (edl.hookBanner.enabled && edl.hookBanner.text.trim().length > 0) {
     const start = Math.min(edl.hookBanner.startSec, Math.max(0, totalDurationSec - 0.5));
     const end = Math.min(totalDurationSec, Math.max(start + 0.8, edl.hookBanner.endSec));
@@ -380,20 +377,6 @@ export function writeAssAndSrtFiles(params: {
     const hookStyleName = edl.hookBanner.displayStyle === 'clean_caption' ? 'HookClean' : 'HookBanner';
     const wrappedHook = wrapAssLines(casedHook, isVertical ? 24 : 42);
     if (wrappedHook.length > 0) {
-      if (
-        layoutTheme &&
-        layoutTheme.overlayIntensity !== 'subtle_native' &&
-        edl.hookBanner.displayStyle !== 'clean_caption' &&
-        layoutTheme.sceneSamples?.introHookBadge?.trim()
-      ) {
-        const badgeText = escapeAssText(layoutTheme.sceneSamples.introHookBadge.trim().toUpperCase().slice(0, 28));
-        if (badgeText) {
-          assLines.push(
-            `Dialogue: 3,${formatAssTime(start)},${formatAssTime(end)},HookBadge,,0,0,0,,${badgeText}`
-          );
-          eventCount += 1;
-        }
-      }
       assLines.push(
         `Dialogue: 2,${formatAssTime(start)},${formatAssTime(end)},${hookStyleName},,0,0,0,,${wrappedHook}`
       );

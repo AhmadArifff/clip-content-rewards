@@ -2,25 +2,19 @@ import { z } from 'zod';
 import {
   EdlBRollCutawaySchema,
   EdlSchema,
-  isExternalVisualBlockedByRulebook,
   SegmentMotionSchema,
   SegmentTransitionSchema,
-  type AiSupplementaryVisualMode,
   type AudioEnergyPeak,
   type BriefRulebook,
   type CampaignLearningPlaybookData,
   type CinemaColorGrade,
   type ClipEndingMode,
   type EditAssemblyMode,
-  type EdlAiVisualInsert,
   type EdlBRollCutaway,
   type EdlDocument,
-  type EdlMemeInsert,
-  type MemeClipCategory,
   type PacingBlueprint,
   type SegmentMotion,
   type SegmentTransition,
-  type SfxPresetId,
   type SilenceInterval,
   type TargetConfig,
   type TranscriptPayload
@@ -44,13 +38,6 @@ export interface DirectorRawSource {
   silences: SilenceInterval[];
   energyPeaks?: AudioEnergyPeak[];
   approvedRetakeCuts?: ApprovedCutInterval[];
-}
-
-export interface DirectorMemeClipInput {
-  id: string;
-  title: string;
-  category: MemeClipCategory;
-  durationSec: number;
 }
 
 export interface PlannedClipDraft {
@@ -577,7 +564,7 @@ function buildCoherentARollSegments(params: {
       mediaAssetId: aRoll.id,
       startSec: s,
       endSec: e,
-      zoom: isPunchBeat ? 1.06 : 1.0,
+      zoom: isPunchBeat ? 1.04 : 1.0,
       cropX: 'center',
       transition: 'cut',
       transitionDurationSec: 0.3,
@@ -603,147 +590,18 @@ function buildCoherentARollSegments(params: {
       ];
 }
 
-function mapMemeCategoryToSfx(category: MemeClipCategory): SfxPresetId {
-  switch (category) {
-    case 'shock':
-      return 'vine_boom';
-    case 'laugh':
-      return 'cartoon_boing';
-    case 'money':
-      return 'cash_register';
-    case 'transition':
-      return 'record_scratch';
-    default:
-      return 'hook_pop';
-  }
-}
-
-function buildMemeInsertsForTimeline(params: {
-  memeClips: DirectorMemeClipInput[];
-  totalClipDur: number;
-  bRollCutaways: EdlBRollCutaway[];
-  variantIdx: number;
-  rulebook: BriefRulebook | null;
-  isLiveMusicBrief: boolean;
-}): EdlMemeInsert[] {
-  const { memeClips, totalClipDur, bRollCutaways, variantIdx, rulebook, isLiveMusicBrief } = params;
-  // Double-Guard Payout Compliance: 0 meme luar pada brief yang melarang footage eksternal atau live music
-  if (
-    isLiveMusicBrief ||
-    isExternalVisualBlockedByRulebook(rulebook) ||
-    memeClips.length === 0 ||
-    totalClipDur < 7.0
-  ) {
-    return [];
-  }
-
-  const anchors = totalClipDur >= 24 && memeClips.length >= 2 ? [0.39, 0.71] : [0.42];
-  const inserts: EdlMemeInsert[] = [];
-
-  for (let k = 0; k < anchors.length; k += 1) {
-    const clip = memeClips[(variantIdx + k) % memeClips.length];
-    const insertLen = Math.min(2.2, Math.max(1.0, Math.min(clip.durationSec, 1.8)));
-    let tStart = Math.max(3.2, Math.round(totalClipDur * anchors[k] * 100) / 100);
-    const maxEnd = totalClipDur - 2.0;
-
-    // Geser tipis bila bertabrakan dengan bRollCutaways agar tidak saling menimpa
-    for (const cut of bRollCutaways) {
-      if (tStart < cut.timelineEndSec + 0.5 && tStart + insertLen > cut.timelineStartSec - 0.5) {
-        tStart = Math.round((cut.timelineEndSec + 0.8) * 100) / 100;
-      }
-    }
-    const tEnd = Math.min(maxEnd, Math.round((tStart + insertLen) * 100) / 100);
-    if (tEnd - tStart < 0.8) continue;
-
-    const finalLen = Math.round((tEnd - tStart) * 100) / 100;
-    inserts.push({
-      memeClipId: clip.id,
-      sourceStartSec: 0,
-      sourceEndSec: Math.min(clip.durationSec, finalLen),
-      timelineStartSec: tStart,
-      timelineEndSec: Math.round((tStart + Math.min(clip.durationSec, finalLen)) * 100) / 100,
-      zoom: 1.02,
-      sfxPresetId: mapMemeCategoryToSfx(clip.category)
-    });
-  }
-
-  return inserts;
-}
-
-function buildAiVisualInsertsForTimeline(params: {
-  mode: AiSupplementaryVisualMode | undefined;
-  rulebook: BriefRulebook | null;
-  targetConfig: TargetConfig;
-  totalClipDur: number;
-  bRollCutaways: EdlBRollCutaway[];
-  memeInserts: EdlMemeInsert[];
-  variantIdx: number;
-  isLiveMusicBrief: boolean;
-}): EdlAiVisualInsert[] {
-  const { mode, rulebook, targetConfig, totalClipDur, bRollCutaways, memeInserts, variantIdx, isLiveMusicBrief } = params;
-  if (
-    !mode ||
-    mode === 'off' ||
-    isLiveMusicBrief ||
-    isExternalVisualBlockedByRulebook(rulebook) ||
-    totalClipDur < 7.0
-  ) {
-    return [];
-  }
-
-  const subject = extractProductSubjectHint(rulebook) || targetConfig.personaNiche || 'modern lifestyle product';
-  const styles = [
-    `Vertical 9:16 commercial macro studio shot showcasing ${subject}, dramatic rim lighting, crisp shallow depth of field, clean modern aesthetic, no text`,
-    `Vertical 9:16 editorial lifestyle showcase featuring ${subject}, vibrant high-contrast cinema color grading, sleek composition, ultra sharp, no watermark`
-  ];
-  const anchors = totalClipDur >= 24 ? [0.34, 0.66] : [0.46];
-  const occupied = [
-    ...bRollCutaways.map((c) => ({ s: c.timelineStartSec, e: c.timelineEndSec })),
-    ...memeInserts.map((m) => ({ s: m.timelineStartSec, e: m.timelineEndSec }))
-  ];
-  const inserts: EdlAiVisualInsert[] = [];
-
-  for (let k = 0; k < anchors.length; k += 1) {
-    const insertLen = 2.4;
-    let tStart = Math.max(3.2, Math.round(totalClipDur * anchors[k] * 100) / 100);
-    const maxEnd = totalClipDur - 2.2;
-
-    for (const occ of occupied) {
-      if (tStart < occ.e + 0.5 && tStart + insertLen > occ.s - 0.5) {
-        tStart = Math.round((occ.e + 0.7) * 100) / 100;
-      }
-    }
-    const tEnd = Math.min(maxEnd, Math.round((tStart + insertLen) * 100) / 100);
-    if (tEnd - tStart < 1.2) continue;
-
-    inserts.push({
-      id: `aivis-v${variantIdx + 1}-s${k + 1}`,
-      prompt: styles[(variantIdx + k) % styles.length].slice(0, 310),
-      headline: subject.slice(0, 80),
-      timelineStartSec: tStart,
-      timelineEndSec: tEnd,
-      motion: k % 2 === 0 ? 'zoom_in' : 'zoom_out'
-    });
-    occupied.push({ s: tStart, e: tEnd });
-  }
-
-  return inserts;
-}
-
 function buildCompleteEdl(params: {
   targetConfig: TargetConfig;
   rulebook?: BriefRulebook | null;
   segments: EdlDocument['segments'];
   bRollCutaways?: EdlBRollCutaway[];
-  memeInserts?: EdlMemeInsert[];
-  aiVisualInserts?: EdlAiVisualInsert[];
   hookText: string;
   ctaText: string;
   colorGrade?: CinemaColorGrade;
   directorMode?: 'ai_vision' | 'ai_text' | 'local_cinema_heuristic';
   directorNote?: string;
 }): EdlDocument {
-  const { targetConfig, rulebook, segments, bRollCutaways, memeInserts, aiVisualInserts, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
+  const { targetConfig, rulebook, segments, bRollCutaways, hookText, ctaText, colorGrade, directorMode, directorNote } = params;
   const isVertical = targetConfig.platform !== 'youtube_long';
   const resolution = isVertical
     ? { width: 1080, height: 1920, fps: 30 }
@@ -809,8 +667,6 @@ function buildCompleteEdl(params: {
     resolution,
     segments: safeSegments,
     bRollCutaways: bRollCutaways ?? [],
-    memeInserts: memeInserts ?? [],
-    aiVisualInserts: aiVisualInserts ?? [],
     audio: audioConfig,
     hookBanner: {
       enabled: Boolean(hookText.trim()),
@@ -983,7 +839,6 @@ export function buildHeuristicMultiVariantEdls(params: {
   mediaAssetId: string;
   mediaDurationSec: number;
   rawVideos?: DirectorRawSource[];
-  memeClips?: DirectorMemeClipInput[];
   rulebook: BriefRulebook | null;
   targetConfig: TargetConfig;
   variantTargetConfigs?: TargetConfig[];
@@ -993,7 +848,6 @@ export function buildHeuristicMultiVariantEdls(params: {
   directorNote?: string;
 }): PlannedClipDraft[] {
   const { rulebook, targetConfig, pacingBlueprint } = params;
-  const memeClips = params.memeClips ?? [];
   const variantConfigs = params.variantTargetConfigs;
   const resolveVariantConfig = (idx: number): TargetConfig => variantConfigs?.[idx] ?? targetConfig;
   const rawSources = resolveRawSources(params);
@@ -1074,24 +928,6 @@ export function buildHeuristicMultiVariantEdls(params: {
           variantIdx: i,
           isLiveMusicBrief
         });
-        const memeInserts = buildMemeInsertsForTimeline({
-          memeClips,
-          totalClipDur: totalDur,
-          bRollCutaways,
-          variantIdx: i,
-          rulebook,
-          isLiveMusicBrief
-        });
-        const aiVisualInserts = buildAiVisualInsertsForTimeline({
-          mode: clipTarget.aiVisualInsertMode,
-          rulebook,
-          targetConfig: clipTarget,
-          totalClipDur: totalDur,
-          bRollCutaways,
-          memeInserts,
-          variantIdx: i,
-          isLiveMusicBrief
-        });
         const coherentHook =
           bankPick?.text ??
           buildCoherentHookText({
@@ -1108,8 +944,6 @@ export function buildHeuristicMultiVariantEdls(params: {
           rulebook,
           segments,
           bRollCutaways,
-          memeInserts,
-          aiVisualInserts,
           hookText: coherentHook,
           ctaText: clipLocalized.defaultCta,
           colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',
@@ -1299,31 +1133,10 @@ export function buildHeuristicMultiVariantEdls(params: {
     const chosenHook = bankPick?.text ?? tpl.hook;
     const hookText = isPartSeries && i > 0 ? `Part ${i + 1}: ${chosenHook}` : chosenHook;
 
-    const singleMemeInserts = buildMemeInsertsForTimeline({
-      memeClips,
-      totalClipDur: sliceDur,
-      bRollCutaways: [],
-      variantIdx: i,
-      rulebook,
-      isLiveMusicBrief
-    });
-    const singleAiVisualInserts = buildAiVisualInsertsForTimeline({
-      mode: clipTarget.aiVisualInsertMode,
-      rulebook,
-      targetConfig: clipTarget,
-      totalClipDur: sliceDur,
-      bRollCutaways: [],
-      memeInserts: singleMemeInserts,
-      variantIdx: i,
-      isLiveMusicBrief
-    });
-
     const edl = buildCompleteEdl({
       targetConfig: clipTarget,
       rulebook,
       segments,
-      memeInserts: singleMemeInserts,
-      aiVisualInserts: singleAiVisualInserts,
       hookText,
       ctaText,
       colorGrade: clipTarget.colorGrade ?? 'natural',
@@ -1347,7 +1160,6 @@ export async function planMultiVariantEdls(params: {
   mediaAssetId: string;
   mediaDurationSec: number;
   rawVideos?: DirectorRawSource[];
-  memeClips?: DirectorMemeClipInput[];
   storyboards?: VideoStoryboard[];
   rulebook: BriefRulebook | null;
   targetConfig: TargetConfig;
@@ -1695,24 +1507,6 @@ export async function planMultiVariantEdls(params: {
           : splitSegmentsExcludingCuts(finalSegments, aiApprovedCutsByMedia);
 
       const clipTarget = params.variantTargetConfigs?.[idx] ?? params.targetConfig;
-      const aiMemeInserts = buildMemeInsertsForTimeline({
-        memeClips: params.memeClips ?? [],
-        totalClipDur: finalTimelineDur,
-        bRollCutaways: finalCutaways,
-        variantIdx: idx,
-        rulebook: params.rulebook,
-        isLiveMusicBrief
-      });
-      const aiVisualInserts = buildAiVisualInsertsForTimeline({
-        mode: clipTarget.aiVisualInsertMode,
-        rulebook: params.rulebook,
-        targetConfig: clipTarget,
-        totalClipDur: finalTimelineDur,
-        bRollCutaways: finalCutaways,
-        memeInserts: aiMemeInserts,
-        variantIdx: idx,
-        isLiveMusicBrief
-      });
       normalized.push({
         sequenceIndex: idx + 1,
         angleTitle,
@@ -1722,8 +1516,6 @@ export async function planMultiVariantEdls(params: {
           rulebook: params.rulebook,
           segments: retakeCleanedSegments,
           bRollCutaways: finalCutaways,
-          memeInserts: aiMemeInserts,
-          aiVisualInserts,
           hookText: hookBannerText,
           ctaText,
           colorGrade: clipTarget.colorGrade ?? 'viral_high_contrast',

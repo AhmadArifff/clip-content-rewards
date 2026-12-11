@@ -17,13 +17,6 @@ export interface RenderMediaSource {
   hasEmbeddedSubtitles?: boolean;
 }
 
-export interface RenderMemeSource {
-  id: string;
-  filePath: string;
-  durationSec: number;
-  hasAudio: boolean;
-}
-
 export interface RenderEdlResult {
   outputVideoRelPath: string;
   outputSrtRelPath: string;
@@ -62,8 +55,7 @@ function runProcess(bin: string, args: string[], cwd: string, timeoutMs = 240000
 
 export function clampEdlToMediaDurations(
   edl: EdlDocument,
-  sourcesById: Map<string, RenderMediaSource>,
-  memeSourcesById?: Map<string, RenderMemeSource>
+  sourcesById: Map<string, RenderMediaSource>
 ): { clampedEdl: EdlDocument; totalDurationSec: number } {
   const clampedSegments = edl.segments.map((seg) => {
     const src = sourcesById.get(seg.mediaAssetId);
@@ -113,66 +105,11 @@ export function clampEdlToMediaDurations(
     ];
   });
 
-  // Clamp sisipan Meme Clip Vault agar timestamp selalu valid terhadap durasi meme & klip
-  const clampedMemes = (edl.memeInserts ?? []).flatMap((ins) => {
-    const mSrc = memeSourcesById?.get(ins.memeClipId);
-    if (!mSrc) return [];
-    const maxSrcDur = Math.max(0.4, mSrc.durationSec);
-    const sourceStartSec = Math.max(0, Math.min(ins.sourceStartSec, Math.max(0, maxSrcDur - 0.4)));
-    const sourceEndSec = Math.max(sourceStartSec + 0.35, Math.min(ins.sourceEndSec, maxSrcDur));
-    const maxLen = sourceEndSec - sourceStartSec;
-    if (maxLen < 0.35 || timeline.totalDurationSec < 1.5) return [];
-
-    const timelineStartSec = Math.max(0, Math.min(ins.timelineStartSec, Math.max(0, timeline.totalDurationSec - 0.45)));
-    const desiredDur = Math.min(maxLen, Math.max(0.35, ins.timelineEndSec - ins.timelineStartSec));
-    const timelineEndSec = Math.min(timeline.totalDurationSec, timelineStartSec + desiredDur);
-    const finalDur = timelineEndSec - timelineStartSec;
-    if (finalDur < 0.35) return [];
-
-    return [
-      {
-        memeClipId: ins.memeClipId,
-        sourceStartSec: Math.round(sourceStartSec * 100) / 100,
-        sourceEndSec: Math.round(Math.min(maxSrcDur, sourceStartSec + finalDur) * 100) / 100,
-        timelineStartSec: Math.round(timelineStartSec * 100) / 100,
-        timelineEndSec: Math.round(timelineEndSec * 100) / 100,
-        zoom: Math.round(Math.min(1.5, Math.max(1.0, ins.zoom ?? 1.02)) * 100) / 100,
-        sfxPresetId: ins.sfxPresetId
-      }
-    ];
-  });
-
-  // Clamp sisipan visual promo AI (M29C) agar path tervalidasi aman & durasi berada di dalam timeline klip
-  const clampedAiVisuals = (edl.aiVisualInserts ?? []).flatMap((ins) => {
-    if (!ins.filePath) return [];
-    let absPath = '';
-    try {
-      absPath = resolveSafeStoragePath(ins.filePath);
-    } catch {
-      return [];
-    }
-    if (!fs.existsSync(absPath) || timeline.totalDurationSec < 1.5) return [];
-
-    const timelineStartSec = Math.max(0, Math.min(ins.timelineStartSec, Math.max(0, timeline.totalDurationSec - 0.5)));
-    const timelineEndSec = Math.min(timeline.totalDurationSec, Math.max(timelineStartSec + 0.5, ins.timelineEndSec));
-    if (timelineEndSec - timelineStartSec < 0.5) return [];
-
-    return [
-      {
-        ...ins,
-        timelineStartSec: Math.round(timelineStartSec * 100) / 100,
-        timelineEndSec: Math.round(timelineEndSec * 100) / 100
-      }
-    ];
-  });
-
   return {
     clampedEdl: {
       ...edl,
       segments: clampedSegments,
-      bRollCutaways: clampedCutaways,
-      memeInserts: clampedMemes,
-      aiVisualInserts: clampedAiVisuals
+      bRollCutaways: clampedCutaways
     },
     totalDurationSec: timeline.totalDurationSec
   };
@@ -185,45 +122,6 @@ function resolveSegmentFocusX(seg: EdlDocument['segments'][number]): number {
   if (seg.cropX === 'left') return 0.18;
   if (seg.cropX === 'right') return 0.82;
   return 0.5;
-}
-
-function hexToFfmpegColor(hex: string | null | undefined, fallbackHex: string): string {
-  const clean = typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallbackHex;
-  return `0x${clean.slice(1).toUpperCase()}`;
-}
-
-// Bangun lapisan bingkai & accent bar tema Brand Layout Kit (M28B) memakai drawbox FFmpeg SIMD ($0, aman Safe-Zone)
-export function buildBrandThemeDrawboxFilters(edl: EdlDocument): string[] {
-  const theme = edl.supportingOverlays.brandLayoutTheme;
-  if (!theme || theme.overlayIntensity === 'subtle_native') {
-    return [];
-  }
-
-  const primary = hexToFfmpegColor(edl.supportingOverlays.brandPrimaryColorHex, '#06B6D4');
-  const accent = hexToFfmpegColor(edl.supportingOverlays.brandAccentColorHex, '#A855F7');
-  const neutralBg = hexToFfmpegColor(theme.neutralBgHex, '#0B1020');
-  const isVertical = edl.aspectRatio === '9:16';
-
-  if (theme.overlayIntensity === 'full_framed') {
-    const topH = isVertical ? 168 : 76;
-    const botH = isVertical ? 156 : 70;
-    const stripeH = isVertical ? 8 : 5;
-    return [
-      `drawbox=x=0:y=0:w=iw:h=${topH}:color=${neutralBg}@0.76:t=fill`,
-      `drawbox=x=0:y=${topH}:w=iw:h=${stripeH}:color=${primary}@0.95:t=fill`,
-      `drawbox=x=0:y=ih-${botH}:w=iw:h=${botH}:color=${neutralBg}@0.72:t=fill`,
-      `drawbox=x=0:y=ih-${botH + stripeH}:w=iw:h=${stripeH}:color=${accent}@0.92:t=fill`
-    ];
-  }
-
-  // balanced_card: garis aksen tipis di atas & bawah + header tint lembut tanpa menutupi subjek tengah
-  const stripeH = isVertical ? 10 : 6;
-  const tintH = isVertical ? 112 : 52;
-  return [
-    `drawbox=x=0:y=0:w=iw:h=${stripeH}:color=${primary}@0.92:t=fill`,
-    `drawbox=x=0:y=${stripeH}:w=iw:h=${tintH}:color=${neutralBg}@0.28:t=fill`,
-    `drawbox=x=0:y=ih-${stripeH}:w=iw:h=${stripeH}:color=${accent}@0.88:t=fill`
-  ];
 }
 
 export function buildColorGradeFilter(grade: CinemaColorGrade | undefined): string {
@@ -320,7 +218,6 @@ export async function renderEdlToMp4(params: {
   versionNumber: number;
   edl: EdlDocument;
   sources: RenderMediaSource[];
-  memeSources?: RenderMemeSource[];
   watermarkRelPath?: string | null;
   skipEmbeddedSubtitles?: boolean;
   strictLiveAudioLock?: boolean;
@@ -332,15 +229,13 @@ export async function renderEdlToMp4(params: {
     versionNumber,
     edl,
     sources,
-    memeSources = [],
     watermarkRelPath,
     skipEmbeddedSubtitles = true,
     strictLiveAudioLock = false
   } = params;
 
   const sourcesById = new Map(sources.map((s) => [s.id, s]));
-  const memeSourcesById = new Map(memeSources.map((m) => [m.id, m]));
-  const { clampedEdl, totalDurationSec } = clampEdlToMediaDurations(edl, sourcesById, memeSourcesById);
+  const { clampedEdl, totalDurationSec } = clampEdlToMediaDurations(edl, sourcesById);
 
   const relDir = `renders/${batchId}/${clipId}/v${versionNumber}`;
   const absDir = resolveSafeStoragePath(relDir);
@@ -363,18 +258,14 @@ export async function renderEdlToMp4(params: {
     skipCaptionMediaIds
   });
 
-  // Pemetaan input unik ke indeks FFmpeg (termasuk sumber B-Roll True L-Cut & Klip Meme Vault)
+  // Pemetaan input unik ke indeks FFmpeg (100% murni dari video mentah + B-Roll True L-Cut)
   const uniqueMediaIds = Array.from(
     new Set([
       ...clampedEdl.segments.map((s) => s.mediaAssetId),
       ...(clampedEdl.bRollCutaways ?? []).map((c) => c.mediaAssetId)
     ])
   );
-  const uniqueMemeIds = Array.from(new Set((clampedEdl.memeInserts ?? []).map((m) => m.memeClipId)));
-  const clampedAiVisuals = clampedEdl.aiVisualInserts ?? [];
   const mediaInputIndex = new Map<string, number>();
-  const memeInputIndex = new Map<string, number>();
-  const aiVisualInputIndex = new Map<string, number>();
   const args: string[] = ['-y'];
 
   uniqueMediaIds.forEach((id, idx) => {
@@ -383,27 +274,11 @@ export async function renderEdlToMp4(params: {
     args.push('-i', resolveSafeStoragePath(src.filePath));
   });
 
-  uniqueMemeIds.forEach((id, idx) => {
-    const mSrc = memeSourcesById.get(id)!;
-    memeInputIndex.set(id, uniqueMediaIds.length + idx);
-    args.push('-i', resolveSafeStoragePath(mSrc.filePath));
-  });
-
-  let runningInputCursor = uniqueMediaIds.length + uniqueMemeIds.length;
-  clampedAiVisuals.forEach((ins) => {
-    if (!ins.filePath) return;
-    const dur = Math.max(0.6, ins.timelineEndSec - ins.timelineStartSec + 0.2);
-    aiVisualInputIndex.set(ins.id, runningInputCursor);
-    runningInputCursor += 1;
-    args.push('-loop', '1', '-t', dur.toFixed(2), '-i', resolveSafeStoragePath(ins.filePath));
-  });
-
   let watermarkIdx: number | null = null;
   if (watermarkRelPath) {
     const wmAbs = resolveSafeStoragePath(watermarkRelPath);
     if (fs.existsSync(wmAbs)) {
-      watermarkIdx = runningInputCursor;
-      runningInputCursor += 1;
+      watermarkIdx = uniqueMediaIds.length;
       args.push('-i', wmAbs);
     }
   }
@@ -416,7 +291,7 @@ export async function renderEdlToMp4(params: {
   const allSourcesHaveAudio = clampedEdl.segments.every((s) => sourcesById.get(s.mediaAssetId)?.hasAudio);
   const userExplicitlyMuted = clampedEdl.audio.muteOriginal || clampedEdl.audio.originalVolume <= 0;
   const shouldMute = userExplicitlyMuted || !allSourcesHaveAudio;
-  const nextInputIdxStart = runningInputCursor;
+  const nextInputIdxStart = uniqueMediaIds.length + (watermarkIdx !== null ? 1 : 0);
   const transitionTimesSec: number[] = [];
 
   clampedEdl.segments.forEach((seg, idx) => {
@@ -489,7 +364,7 @@ export async function renderEdlToMp4(params: {
     currentVideoLabel = nextVLabel;
   }
 
-  // True L-Cut B-Roll Visual Cutaways: overlay video produk/B-Roll di atas A-Roll sementara suara kreator tetap utuh 100%
+  // True L-Cut B-Roll Visual Cutaways: 100% video mentah dengan Smooth Alpha Dissolve (0.25s masuk/keluar) di atas A-Roll sementara suara kreator tetap utuh 100%
   const bRollCutaways = clampedEdl.bRollCutaways ?? [];
   if (bRollCutaways.length > 0) {
     const w = clampedEdl.resolution.width;
@@ -501,85 +376,25 @@ export async function renderEdlToMp4(params: {
       const tStart = cut.timelineStartSec;
       const cutDur = Math.min(cut.sourceEndSec - cut.sourceStartSec, cut.timelineEndSec - cut.timelineStartSec);
       const tEnd = Math.min(runningDuration, tStart + cutDur);
-      if (tEnd - tStart < 0.4) return;
-      const srcEnd = cut.sourceStartSec + (tEnd - tStart);
+      const activeDur = tEnd - tStart;
+      if (activeDur < 0.4) return;
+      const srcEnd = cut.sourceStartSec + activeDur;
       const zoom = Math.min(1.5, Math.max(1.0, cut.zoom ?? 1.0));
       const zoomChain =
         zoom > 1.01
           ? `,scale=trunc(iw*${zoom.toFixed(2)}/2)*2:trunc(ih*${zoom.toFixed(2)}/2)*2,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2`
           : '';
+      const fadeD = Math.min(0.25, Math.max(0.1, activeDur * 0.2));
+      const fadeOutStart = Math.max(0.05, activeDur - fadeD);
       const bLabel = `[broll_${k}]`;
       const nextOverlayLabel = `[vbroll_${k}]`;
       filterParts.push(
-        `[${inIdx}:v]trim=start=${cut.sourceStartSec.toFixed(2)}:end=${srcEnd.toFixed(2)},setpts=PTS-STARTPTS,fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2${zoomChain},format=yuv420p,setsar=1,setpts=PTS+${tStart.toFixed(3)}/TB${bLabel}`
+        `[${inIdx}:v]trim=start=${cut.sourceStartSec.toFixed(2)}:end=${srcEnd.toFixed(2)},setpts=PTS-STARTPTS,fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2${zoomChain},format=yuva420p,fade=t=in:st=0:d=${fadeD.toFixed(3)}:alpha=1,fade=t=out:st=${fadeOutStart.toFixed(3)}:d=${fadeD.toFixed(3)}:alpha=1,setsar=1,setpts=PTS+${tStart.toFixed(3)}/TB${bLabel}`
       );
       filterParts.push(
-        `${currentVideoLabel}${bLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextOverlayLabel}`
+        `${currentVideoLabel}${bLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass:format=auto,format=yuv420p${nextOverlayLabel}`
       );
       currentVideoLabel = nextOverlayLabel;
-      transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
-    });
-  }
-
-  // Sisipan Klip Meme & Reaksi (Brankas Meme Lokal M29B): overlay visual reaksi di atas timeline utama
-  const memeInserts = clampedEdl.memeInserts ?? [];
-  if (memeInserts.length > 0) {
-    const w = clampedEdl.resolution.width;
-    const h = clampedEdl.resolution.height;
-    const fps = clampedEdl.resolution.fps;
-    memeInserts.forEach((ins, m) => {
-      const inIdx = memeInputIndex.get(ins.memeClipId);
-      if (inIdx === undefined) return;
-      const tStart = ins.timelineStartSec;
-      const cutDur = Math.min(ins.sourceEndSec - ins.sourceStartSec, ins.timelineEndSec - ins.timelineStartSec);
-      const tEnd = Math.min(runningDuration, tStart + cutDur);
-      if (tEnd - tStart < 0.35) return;
-      const srcEnd = ins.sourceStartSec + (tEnd - tStart);
-      const mLabel = `[meme_ov_${m}]`;
-      const nextMemeLabel = `[vmeme_${m}]`;
-      filterParts.push(
-        `[${inIdx}:v]trim=start=${ins.sourceStartSec.toFixed(2)}:end=${srcEnd.toFixed(2)},setpts=PTS-STARTPTS,fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}:(iw-${w})/2:(ih-${h})/2,format=yuv420p,setsar=1,setpts=PTS+${tStart.toFixed(3)}/TB${mLabel}`
-      );
-      filterParts.push(
-        `${currentVideoLabel}${mLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextMemeLabel}`
-      );
-      currentVideoLabel = nextMemeLabel;
-      transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
-    });
-  }
-
-  // Sisipan Visual Promo AI 2.5D Ken Burns (M29C): gambar 9:16 bergerak halus di atas A-Roll tanpa memutus audio
-  if (clampedAiVisuals.length > 0) {
-    const w = clampedEdl.resolution.width;
-    const h = clampedEdl.resolution.height;
-    const fps = clampedEdl.resolution.fps;
-    const mw = Math.max(320, Math.floor(w / 2 / 2) * 2);
-    const mh = Math.max(320, Math.floor(h / 2 / 2) * 2);
-
-    clampedAiVisuals.forEach((ins, k) => {
-      const inIdx = aiVisualInputIndex.get(ins.id);
-      if (inIdx === undefined) return;
-      const tStart = ins.timelineStartSec;
-      const tEnd = Math.min(runningDuration, ins.timelineEndSec);
-      const dur = tEnd - tStart;
-      if (dur < 0.5) return;
-
-      const frames = Math.max(15, Math.round(dur * fps));
-      const step = Math.min(0.0025, Math.max(0.0005, 0.1 / frames));
-      const zpExpr =
-        ins.motion === 'zoom_out'
-          ? `zoompan=z='max(1.0,1.10-on*${step.toFixed(5)})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${mw}x${mh}:fps=${fps}`
-          : `zoompan=z='min(1.10,1.0+on*${step.toFixed(5)})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${mw}x${mh}:fps=${fps}`;
-
-      const aLabel = `[aivis_ov_${k}]`;
-      const nextAiLabel = `[vaivis_${k}]`;
-      filterParts.push(
-        `[${inIdx}:v]scale=${mw}:${mh}:force_original_aspect_ratio=increase,crop=${mw}:${mh},${zpExpr},scale=${w}:${h}:flags=bilinear,format=yuv420p,setsar=1,setpts=PTS-STARTPTS+${tStart.toFixed(3)}/TB${aLabel}`
-      );
-      filterParts.push(
-        `${currentVideoLabel}${aLabel}overlay=0:0:enable='between(t,${tStart.toFixed(3)},${tEnd.toFixed(3)})':eof_action=pass${nextAiLabel}`
-      );
-      currentVideoLabel = nextAiLabel;
       transitionTimesSec.push(Math.round(tStart * 1000) / 1000);
     });
   }
@@ -589,13 +404,6 @@ export async function renderEdlToMp4(params: {
   if (colorFilter) {
     filterParts.push(`${currentVideoLabel}${colorFilter}[vgraded]`);
     currentVideoLabel = '[vgraded]';
-  }
-
-  // Terapkan bingkai & accent bar tema Brand Layout Kit (M28B) bila overlayIntensity = balanced_card / full_framed
-  const themeBoxes = buildBrandThemeDrawboxFilters(clampedEdl);
-  if (themeBoxes.length > 0) {
-    filterParts.push(`${currentVideoLabel}${themeBoxes.join(',')}[vtheme]`);
-    currentVideoLabel = '[vtheme]';
   }
 
   // Tempel Watermark PNG jika ada (di dalam area Safe-Zone)

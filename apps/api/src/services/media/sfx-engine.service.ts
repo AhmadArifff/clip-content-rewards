@@ -61,60 +61,6 @@ export const SFX_CATALOG: readonly SfxCatalogItem[] = [
     peakOffsetSec: 0.015,
     defaultVolume: 0.28,
     description: 'Ketukan kayu lembut dan kering untuk aksen pacing atau teks poin penting.'
-  },
-  {
-    id: 'vine_boom',
-    label: 'Vine Boom (Dramatis)',
-    category: 'meme',
-    durationSec: 0.78,
-    peakOffsetSec: 0.02,
-    defaultVolume: 0.44,
-    description: 'Dentuman sub-bass ikonik untuk momen plot-twist, fakta mengejutkan, atau punchline meme.'
-  },
-  {
-    id: 'record_scratch',
-    label: 'Record Scratch (Stop)',
-    category: 'meme',
-    durationSec: 0.42,
-    peakOffsetSec: 0.14,
-    defaultVolume: 0.36,
-    description: 'Gesekan piringan hitam cepat untuk memotong momen canggung atau transisi komedi.'
-  },
-  {
-    id: 'cash_register',
-    label: 'Cha-Ching (Kasir Promo)',
-    category: 'promo',
-    durationSec: 0.62,
-    peakOffsetSec: 0.12,
-    defaultVolume: 0.36,
-    description: 'Bunyi lonceng kasir berkilau saat menyebut harga promo, diskon, atau komisi.'
-  },
-  {
-    id: 'cartoon_boing',
-    label: 'Cartoon Boing (Pegas)',
-    category: 'meme',
-    durationSec: 0.52,
-    peakOffsetSec: 0.04,
-    defaultVolume: 0.34,
-    description: 'Lantunan per kartun lucu untuk reaksi konyol, fail ringan, atau pop-up stiker.'
-  },
-  {
-    id: 'bruh_horn',
-    label: 'Comic Brass Fail',
-    category: 'meme',
-    durationSec: 0.64,
-    peakOffsetSec: 0.05,
-    defaultVolume: 0.35,
-    description: 'Tiupan brass menurun bergaya komedi untuk momen ekspektasi vs realita.'
-  },
-  {
-    id: 'glitch_zap',
-    label: 'Digital Glitch Zap',
-    category: 'promo',
-    durationSec: 0.28,
-    peakOffsetSec: 0.03,
-    defaultVolume: 0.34,
-    description: 'Sengatan glitch elektronik tajam untuk perpindahan shot gadget, AI, dan promo cepat.'
   }
 ] as const;
 
@@ -152,20 +98,6 @@ export const SFX_PACK_DEFINITIONS: ReadonlyArray<{
     description: 'Cinematic Riser mengarah ke Impact Sub-Boom klimaks + Whoosh halus.',
     maxCues: 4,
     previewPresets: ['cinematic_riser', 'impact_boom', 'whoosh_transition']
-  },
-  {
-    id: 'viral_meme_comedy',
-    label: 'Viral Meme & Komedi (Vine Boom + Scratch)',
-    description: 'Efek suara reaksi meme ikonik (Vine Boom, Record Scratch, Boing, Brass Fail) untuk retensi komedi.',
-    maxCues: 5,
-    previewPresets: ['vine_boom', 'record_scratch', 'cartoon_boing', 'bruh_horn']
-  },
-  {
-    id: 'sales_hype_promo',
-    label: 'Promo & Jualan Hype (Cha-Ching + Glitch)',
-    description: 'Kombinasi Glitch Zap, Cha-Ching Kasir, Whoosh & Impact Boom untuk video produk dan affiliate.',
-    maxCues: 5,
-    previewPresets: ['glitch_zap', 'cash_register', 'whoosh_transition', 'impact_boom']
   }
 ];
 
@@ -428,103 +360,6 @@ function synthesizePresetWavBuffer(presetId: SfxPresetId): Buffer {
       left[i] = n1L * 0.85 + n2R * 0.7 + mech;
       right[i] = n1L * 0.7 + n2R * 0.85 + mech;
     }
-  } else if (presetId === 'vine_boom') {
-    const bpL = makeBandpassState();
-    const bpR = makeBandpassState();
-    let subPhase = 0;
-    for (let i = 0; i < totalSamples; i += 1) {
-      const t = i / SFX_SAMPLE_RATE;
-      const attack = Math.min(1, t / 0.006);
-      const env = attack * Math.exp(-t * 3.8);
-      const freq = 34 + 92 * Math.exp(-t * 16);
-      subPhase += (2 * Math.PI * freq) / SFX_SAMPLE_RATE;
-      const body = Math.tanh((Math.sin(subPhase) * 1.6 + Math.sin(subPhase * 2) * 0.45 + Math.sin(subPhase * 3) * 0.2) * 1.4);
-      const slamEnv = t < 0.14 ? Math.exp(-t * 28) : 0;
-      const slamL = stepBandpass(bpL, randL(), 520, 0.9, SFX_SAMPLE_RATE) * slamEnv;
-      const slamR = stepBandpass(bpR, randR(), 560, 0.9, SFX_SAMPLE_RATE) * slamEnv;
-      left[i] = body * env * 0.95 + slamL * 0.55;
-      right[i] = body * env * 0.95 + slamR * 0.55;
-    }
-  } else if (presetId === 'record_scratch') {
-    const bpL = makeBandpassState();
-    const bpR = makeBandpassState();
-    let phase = 0;
-    for (let i = 0; i < totalSamples; i += 1) {
-      const p = i / totalSamples;
-      const env = Math.sin(Math.PI * Math.min(1, p * 1.05)) * Math.exp(-Math.max(0, p - 0.65) * 4);
-      // Sapuan naik lalu turun tajam seperti piringan vinyl ditarik mundur
-      const freq = p < 0.35 ? 380 + 1850 * (p / 0.35) : 2230 - 1920 * ((p - 0.35) / 0.65);
-      phase += (2 * Math.PI * Math.max(120, freq)) / SFX_SAMPLE_RATE;
-      const tone = Math.tanh(Math.sin(phase) * 2.2) * 0.55;
-      const gritL = stepBandpass(bpL, randL(), Math.max(400, freq * 1.2), 2.4, SFX_SAMPLE_RATE);
-      const gritR = stepBandpass(bpR, randR(), Math.max(400, freq * 1.26), 2.4, SFX_SAMPLE_RATE);
-      left[i] = (tone + gritL * 0.9) * env;
-      right[i] = (tone + gritR * 0.9) * env;
-    }
-  } else if (presetId === 'cash_register') {
-    const bp = makeBandpassState();
-    for (let i = 0; i < totalSamples; i += 1) {
-      const t = i / SFX_SAMPLE_RATE;
-      // 1) Klik mekanis laci (0.00-0.09s), 2) Lonceng metalik "cha-ching!" (mulai 0.08s)
-      const drawerEnv = t < 0.12 ? Math.exp(-t * 42) : 0;
-      const drawer = stepBandpass(bp, randL(), 1650, 1.4, SFX_SAMPLE_RATE) * drawerEnv * 0.7;
-      let bell = 0;
-      if (t >= 0.08) {
-        const tb = t - 0.08;
-        const bEnv = Math.min(1, tb / 0.004) * Math.exp(-tb * 5.8);
-        bell =
-          (Math.sin(2 * Math.PI * 2489 * tb) * 0.55 +
-            Math.sin(2 * Math.PI * 3729 * tb) * 0.35 +
-            Math.sin(2 * Math.PI * 4978 * tb) * 0.25 +
-            Math.sin(2 * Math.PI * 7458 * tb) * 0.14) *
-          bEnv;
-      }
-      left[i] = drawer + bell * 0.95;
-      right[i] = drawer * 0.9 + bell;
-    }
-  } else if (presetId === 'cartoon_boing') {
-    let phase = 0;
-    for (let i = 0; i < totalSamples; i += 1) {
-      const t = i / SFX_SAMPLE_RATE;
-      const env = Math.min(1, t / 0.006) * Math.exp(-t * 5.5);
-      const baseFreq = 185 + 310 * (1 - Math.exp(-t * 14));
-      const wobble = Math.sin(2 * Math.PI * 22 * t) * 95 * Math.exp(-t * 4.5);
-      phase += (2 * Math.PI * Math.max(90, baseFreq + wobble)) / SFX_SAMPLE_RATE;
-      const sample = (Math.sin(phase) * 0.75 + Math.sin(phase * 2) * 0.25) * env;
-      left[i] = sample;
-      right[i] = sample * 0.96;
-    }
-  } else if (presetId === 'bruh_horn') {
-    let p1 = 0;
-    let p2 = 0;
-    for (let i = 0; i < totalSamples; i += 1) {
-      const t = i / SFX_SAMPLE_RATE;
-      const env = Math.min(1, t / 0.015) * Math.exp(-Math.max(0, t - 0.18) * 4.8);
-      const f1 = 233 - 92 * Math.min(1, t / 0.55);
-      const f2 = f1 * 0.749;
-      p1 += (2 * Math.PI * f1) / SFX_SAMPLE_RATE;
-      p2 += (2 * Math.PI * f2) / SFX_SAMPLE_RATE;
-      const brass = Math.tanh((Math.sin(p1) + 0.5 * Math.sin(p1 * 2) + 0.3 * Math.sin(p1 * 3) + 0.6 * Math.sin(p2)) * 1.1);
-      left[i] = brass * env * 0.85;
-      right[i] = brass * env * 0.82;
-    }
-  } else if (presetId === 'glitch_zap') {
-    const bpL = makeBandpassState();
-    const bpR = makeBandpassState();
-    let phase = 0;
-    for (let i = 0; i < totalSamples; i += 1) {
-      const t = i / SFX_SAMPLE_RATE;
-      const p = i / totalSamples;
-      const env = Math.min(1, t / 0.003) * Math.exp(-t * 13);
-      const freq = 2600 * Math.pow(0.11, p);
-      phase += (2 * Math.PI * freq) / SFX_SAMPLE_RATE;
-      const rawSq = Math.sin(phase) >= 0 ? 0.65 : -0.65;
-      const quant = Math.round(rawSq * 4) / 4;
-      const sparkL = stepBandpass(bpL, randL(), 3800 - 2400 * p, 2.2, SFX_SAMPLE_RATE);
-      const sparkR = stepBandpass(bpR, randR(), 4100 - 2500 * p, 2.2, SFX_SAMPLE_RATE);
-      left[i] = (quant * 0.55 + sparkL * 0.75) * env;
-      right[i] = (quant * 0.55 + sparkR * 0.75) * env;
-    }
   } else {
     // subtle_tick
     const bp = makeBandpassState();
@@ -696,74 +531,6 @@ export function buildSmartSfxCues(params: {
           volume: baseVolume * 0.9,
           role: 'transition'
         });
-      }
-    } else if (pack === 'viral_meme_comedy') {
-      if (params.hookEnabled !== false) {
-        rawCues.push({
-          presetId: 'vine_boom',
-          targetTimeSec: Math.max(0.08, params.hookStartSec ?? 0.14),
-          volume: Math.min(0.65, baseVolume * 1.05),
-          role: 'hook'
-        });
-      }
-      const memeCycle: SfxPresetId[] = ['record_scratch', 'vine_boom', 'cartoon_boing', 'bruh_horn'];
-      cleanTransitions.slice(0, 4).forEach((t, idx) => {
-        rawCues.push({
-          presetId: memeCycle[idx % memeCycle.length],
-          targetTimeSec: t,
-          volume: baseVolume,
-          role: 'transition'
-        });
-      });
-      if (cleanTransitions.length === 0 && params.totalDurationSec >= 5) {
-        rawCues.push(
-          {
-            presetId: 'record_scratch',
-            targetTimeSec: Math.round(params.totalDurationSec * 0.36 * 100) / 100,
-            volume: baseVolume * 0.9,
-            role: 'accent'
-          },
-          {
-            presetId: 'cartoon_boing',
-            targetTimeSec: Math.round(params.totalDurationSec * 0.72 * 100) / 100,
-            volume: baseVolume * 0.9,
-            role: 'accent'
-          }
-        );
-      }
-    } else if (pack === 'sales_hype_promo') {
-      if (params.hookEnabled !== false) {
-        rawCues.push({
-          presetId: 'glitch_zap',
-          targetTimeSec: Math.max(0.08, params.hookStartSec ?? 0.12),
-          volume: baseVolume * 0.95,
-          role: 'hook'
-        });
-      }
-      const promoCycle: SfxPresetId[] = ['cash_register', 'whoosh_transition', 'glitch_zap', 'impact_boom'];
-      cleanTransitions.slice(0, 4).forEach((t, idx) => {
-        rawCues.push({
-          presetId: promoCycle[idx % promoCycle.length],
-          targetTimeSec: t,
-          volume: baseVolume,
-          role: 'transition'
-        });
-      });
-      if (cleanTransitions.length === 0 && params.totalDurationSec >= 5) {
-        rawCues.push(
-          {
-            presetId: 'cash_register',
-            targetTimeSec: Math.round(params.totalDurationSec * 0.42 * 100) / 100,
-            volume: baseVolume * 0.95,
-            role: 'accent'
-          },
-          {
-            presetId: 'impact_boom',
-            targetTimeSec: Math.round(params.totalDurationSec * 0.76 * 100) / 100,
-            volume: baseVolume * 0.95,
-            role: 'climax'
-          }
-        );
       }
     }
   }

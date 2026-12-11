@@ -3,10 +3,10 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M29_SUITE_COMPLETED_V2_20",
-  "current_sprint": "M29A-M29C + M28A-M28B Completed & Committed Locally (v2.20.0-M29C)",
-  "active_goal": "Seluruh pilar M29A (Story-Coherent + L-Cut + BYOK Auto-Discovery + Local Subtitle Detector), M29B (12 Viral Meme SFX + Local Meme Vault + Payout Guard), M28B (10-Theme Brand Layout Kit FFmpeg), & M29C (AI Supplementary Promo Visual 2.5D Ken Burns) telah diverifikasi dan di-commit di main & dev.",
-  "last_updated": "2026-12-08",
+  "status": "M29D_CLEAN_SMOOTH_RAW_READY_FOR_REVIEW",
+  "current_sprint": "M29D Clean Pure Raw-Video + Smooth Alpha Dissolve L-Cut (Awaiting User Approval Before Commit)",
+  "active_goal": "Menghapus tuntas M29B (Meme Vault/SFX meme), M29C (Promo Card/AI still 2.5D), dan kotak drawbox M28B sesuai umpan balik user; mempertahankan M29A (1 kreator/klip, BYOK anti-404, anti-double subtitle lokal) + upgrade Smooth Alpha Dissolve 0.25s pada B-Roll L-Cut.",
+  "last_updated": "2026-12-11",
   "completed_milestones": [
     {
       "id": "M0_ROADMAP_AND_SKILL_AUDIT",
@@ -312,10 +312,10 @@
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M28B: Committed lokal main & dev (6954d5c) + portal docs (c5e883c)",
-    "M29C: Generator Visual Promo AI 9:16 ($0 Pollinations / BYOK Image -> fallback pasti Kartu Promo Lokal $0)",
-    "M29C: Payout Compliance Hard-Guard HTTP 400 (AI_VISUAL_BLOCKED_BY_BRIEF) pada brief ketat",
-    "M29C: FFmpeg 2.5D Ken Burns overlay tanpa memutus suara A-Roll + kontrol UI di Studio"
+    "M29D: Menghapus tuntas Meme Clip Vault, 6 SFX meme komedi, AI Promo Card/still zoom 2.5D, serta kotak drawbox & HookBadge agar video 100% murni dari footage mentah",
+    "M29D: Menambahkan Smooth Alpha Dissolve (0.25s fade-in/out) pada True L-Cut B-Roll di edl-renderer.service.ts",
+    "M29D: Mempertahankan penuh M29A (1 kreator A-Roll per klip tanpa tabrakan suara, BYOK Gemini anti-404, cap 4 storyboard Vision, & detektor subtitle lokal $0)",
+    "Menunggu review & approval user sebelum commit M29D & sinkronisasi portal docs"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
