@@ -1,24 +1,30 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import type {
   UgcLightingPreset,
   UgcPersonaStyle,
   UgcPoseFramingPreset,
   UgcReferenceClip,
-  UgcVoiceProvider
+  UgcVoiceProvider,
+  VoiceCloneEngine,
+  VoiceSampleQuality
 } from '@clip/shared';
 import {
   ArrowLeft,
   CheckCircle2,
   Film,
   Image as ImageIcon,
+  KeyRound,
   Mic,
+  Play,
   Plus,
   Save,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
-  UserCheck
+  UserCheck,
+  Volume2
 } from 'lucide-vue-next';
 import StudioShell from '~/components/layout/StudioShell.vue';
 import { apiRequest } from '~/composables/useApi';
@@ -39,14 +45,32 @@ interface UgcTalentItem {
   voiceSample: { filename: string; previewUrl: string } | null;
   referenceClips: UgcClipItem[];
   voiceProvider: UgcVoiceProvider;
+  voiceSampleTranscript: string;
+  voiceStylePrompt: string;
+  voiceCloneReady: boolean;
+  voicePreviewUrl: string | null;
   consentConfirmed: boolean;
   consentNote: string;
   tierReadiness: {
     tier1RealUgcReady: boolean;
     tier2Photo25dReady: boolean;
     tier3CloudAvatarReady: boolean;
+    voiceCloneReady: boolean;
     summaryNote: string;
   };
+}
+
+interface VoiceCloneRuntimeStatus {
+  voxcpmServerConfigured: boolean;
+  voxcpmServerPreview: string | null;
+  voxcpmModel: string | null;
+  voxcpmLocalGgufReady: boolean;
+  audio8ServerConfigured: boolean;
+  audio8ServerPreview: string | null;
+  audio8Model: string | null;
+  sttAutoTranscribeReady: boolean;
+  sttProviderLabel: string | null;
+  recommendedAction: string;
 }
 
 const workspaceStore = useWorkspaceStore();
@@ -74,8 +98,10 @@ const LIGHTING_LABELS: Record<UgcLightingPreset, string> = {
 
 const VOICE_LABELS: Record<UgcVoiceProvider, string> = {
   original_audio: 'Suara Asli Rekaman Video User ($0)',
+  voxcpm_clone: 'VoxCPM2 Kloning Suara Pribadi 48kHz (Bahasa Indonesia)',
+  audio8_clone: 'Audio8 Realistic Air Kloning Suara (0.6B)',
   windows_sapi_free: 'Narasi Windows Offline ($0)',
-  audio8_tts: 'Audio8 TTS Server Lokal/LAN ($0)',
+  audio8_tts: 'Audio8 TTS Server Lokal/Remote ($0)',
   openai_tts: 'BYOK OpenAI TTS (Opsional)'
 };
 
@@ -87,12 +113,30 @@ const submitting = ref(false);
 const uploadingSlot = ref<string>('');
 const notice = ref<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+// M30A: State Studio Kloning Suara Pribadi
+const runtimeStatus = ref<VoiceCloneRuntimeStatus | null>(null);
+const editVoiceProvider = ref<UgcVoiceProvider>('voxcpm_clone');
+const editTranscript = ref('');
+const editStylePrompt = ref('');
+const savingVoiceConfig = ref(false);
+const transcribingSample = ref(false);
+const sampleQuality = ref<VoiceSampleQuality | null>(null);
+const previewEngine = ref<VoiceCloneEngine>('voxcpm_clone');
+const previewSpeed = ref(1.0);
+const previewText = ref('Jujur baru nemu produk seberguna ini, harganya lagi promo gede banget hari ini!');
+const generatingPreview = ref(false);
+const previewResult = ref<{
+  previewUrl: string;
+  durationSec: number;
+  modeLabel: string;
+} | null>(null);
+
 // Form Buat Profil
 const newName = ref('');
 const newPersona = ref<UgcPersonaStyle>('friendly_reviewer');
 const newFraming = ref<UgcPoseFramingPreset>('half_body_demo');
 const newLighting = ref<UgcLightingPreset>('natural_window');
-const newVoice = ref<UgcVoiceProvider>('original_audio');
+const newVoice = ref<UgcVoiceProvider>('voxcpm_clone');
 const newConsent = ref(false);
 const newConsentNote = ref('');
 const clipUploadLabel = ref('Klip Reaksi Pegang Produk');
@@ -100,6 +144,124 @@ const clipUploadLabel = ref('Klip Reaksi Pegang Produk');
 const selectedTalent = computed(
   () => talents.value.find((t) => t.id === selectedId.value) ?? talents.value[0] ?? null
 );
+
+watch(
+  selectedTalent,
+  (talent) => {
+    if (!talent) return;
+    editVoiceProvider.value = talent.voiceProvider;
+    editTranscript.value = talent.voiceSampleTranscript || '';
+    editStylePrompt.value = talent.voiceStylePrompt || '';
+    sampleQuality.value = null;
+    previewResult.value = talent.voicePreviewUrl
+      ? { previewUrl: talent.voicePreviewUrl, durationSec: 0, modeLabel: 'Pratinjau Tersimpan' }
+      : null;
+  },
+  { immediate: true }
+);
+
+async function fetchRuntimeStatus() {
+  try {
+    const res = await apiRequest<VoiceCloneRuntimeStatus>('/api/affiliate/ugc-talents/voice-clone-status');
+    runtimeStatus.value = res.data ?? null;
+  } catch {
+    // Abaikan jika gagal memuat status runtime
+  }
+}
+
+async function handleSaveVoiceSettings() {
+  if (!selectedTalent.value) return;
+  savingVoiceConfig.value = true;
+  notice.value = null;
+  try {
+    await apiRequest(`/api/affiliate/ugc-talents/${selectedTalent.value.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        voiceProvider: editVoiceProvider.value,
+        voiceSampleTranscript: editTranscript.value.trim(),
+        voiceStylePrompt: editStylePrompt.value.trim()
+      })
+    });
+    notice.value = { type: 'ok', text: 'Pengaturan kloning suara, transkrip sampel, dan gaya bicara tersimpan.' };
+    await fetchTalents();
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal menyimpan pengaturan suara.' };
+  } finally {
+    savingVoiceConfig.value = false;
+  }
+}
+
+async function handleAutoTranscribeSample() {
+  if (!selectedTalent.value) return;
+  transcribingSample.value = true;
+  notice.value = null;
+  try {
+    const res = await apiRequest<{
+      voiceSampleTranscript: string;
+      sttProvider: string;
+      voiceSampleQuality: VoiceSampleQuality;
+    }>(`/api/affiliate/ugc-talents/${selectedTalent.value.id}/transcribe-voice-sample`, {
+      method: 'POST'
+    });
+    if (res.data) {
+      editTranscript.value = res.data.voiceSampleTranscript;
+      sampleQuality.value = res.data.voiceSampleQuality;
+      notice.value = {
+        type: 'ok',
+        text: `Auto-Transkrip berhasil (${res.data.sttProvider.toUpperCase()}). Mode Ultimate Clone siap dipakai!`
+      };
+      await fetchTalents();
+    }
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal mentranskrip sampel suara.' };
+  } finally {
+    transcribingSample.value = false;
+  }
+}
+
+async function handleGenerateVoicePreview() {
+  if (!selectedTalent.value) return;
+  if (!previewText.value.trim()) {
+    notice.value = { type: 'err', text: 'Tulis minimal 1 kalimat untuk dites suaranya.' };
+    return;
+  }
+  generatingPreview.value = true;
+  notice.value = null;
+  try {
+    const res = await apiRequest<{
+      previewUrl: string;
+      durationSec: number;
+      modeLabel: string;
+      voiceSampleQuality: VoiceSampleQuality | null;
+    }>(`/api/affiliate/ugc-talents/${selectedTalent.value.id}/preview-voice-clone`, {
+      method: 'POST',
+      body: JSON.stringify({
+        engine: previewEngine.value,
+        text: previewText.value.trim(),
+        stylePrompt: editStylePrompt.value.trim() || undefined,
+        speed: previewSpeed.value
+      })
+    });
+    if (res.data) {
+      previewResult.value = {
+        previewUrl: res.data.previewUrl,
+        durationSec: res.data.durationSec,
+        modeLabel: res.data.modeLabel
+      };
+      if (res.data.voiceSampleQuality) {
+        sampleQuality.value = res.data.voiceSampleQuality;
+      }
+      notice.value = {
+        type: 'ok',
+        text: `Pratinjau suara berhasil dibuat (${res.data.modeLabel}, ${res.data.durationSec} dtk). Putar audio di bawah!`
+      };
+    }
+  } catch (err) {
+    notice.value = { type: 'err', text: err instanceof Error ? err.message : 'Gagal membuat pratinjau kloning suara.' };
+  } finally {
+    generatingPreview.value = false;
+  }
+}
 
 async function fetchTalents() {
   loading.value = true;
@@ -221,7 +383,7 @@ async function handleDeleteTalent(id: string) {
 
 onMounted(async () => {
   workspaceStore.setWorkspace('affiliate');
-  await fetchTalents();
+  await Promise.all([fetchTalents(), fetchRuntimeStatus()]);
 });
 </script>
 
@@ -258,8 +420,43 @@ onMounted(async () => {
       <div class="studio-card p-4 flex items-start gap-2.5 text-xs" style="border-left: 4px solid var(--accent-bg);">
         <ShieldCheck class="w-4 h-4 shrink-0 mt-0.5" style="color: var(--accent-bg);" />
         <p class="studio-muted leading-relaxed">
-          <strong>100% Lokal &amp; Pribadi:</strong> Seluruh foto wajah, foto tubuh, klip video, dan suara Anda disimpan hanya di folder lokal <code>storage/affiliate/ugc/</code> (diabaikan oleh Git) dan tidak pernah dikirim ke layanan luar tanpa persetujuan biaya eksplisit.
+          <strong>100% Lokal &amp; Pribadi:</strong> Seluruh foto wajah, foto tubuh, klip video, dan suara Anda disimpan hanya di folder lokal <code>storage/affiliate/ugc/</code> (diabaikan oleh Git) dan tidak pernah dikirim ke layanan luar tanpa persetujuan eksplisit.
         </p>
+      </div>
+
+      <!-- Status Mesin Kloning Suara (M30A) -->
+      <div v-if="runtimeStatus" class="studio-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold inline-flex items-center gap-1.5">
+              <Volume2 class="w-4 h-4" style="color: var(--accent-bg);" />
+              <span>Status Mesin Kloning Suara (VoxCPM2 &amp; Audio8):</span>
+            </span>
+            <span
+              class="px-2 py-0.5 rounded font-semibold"
+              :class="runtimeStatus.voxcpmServerConfigured || runtimeStatus.voxcpmLocalGgufReady ? 'studio-badge-ok' : 'studio-badge-muted'"
+            >
+              VoxCPM2: {{ runtimeStatus.voxcpmServerConfigured ? 'Server Aktif' : runtimeStatus.voxcpmLocalGgufReady ? 'GGUF Lokal' : 'Belum Diatur' }}
+            </span>
+            <span
+              class="px-2 py-0.5 rounded font-semibold"
+              :class="runtimeStatus.audio8ServerConfigured ? 'studio-badge-ok' : 'studio-badge-muted'"
+            >
+              Audio8: {{ runtimeStatus.audio8ServerConfigured ? 'Server Aktif' : 'Belum Diatur' }}
+            </span>
+            <span
+              class="px-2 py-0.5 rounded font-semibold"
+              :class="runtimeStatus.sttAutoTranscribeReady ? 'studio-badge-ok' : 'studio-badge-muted'"
+            >
+              Auto-Transkrip: {{ runtimeStatus.sttAutoTranscribeReady ? runtimeStatus.sttProviderLabel : 'Manual' }}
+            </span>
+          </div>
+          <p class="studio-muted text-[11px]">{{ runtimeStatus.recommendedAction }}</p>
+        </div>
+        <NuxtLink to="/settings/api-keys" class="studio-btn-secondary !min-h-[36px] text-xs shrink-0">
+          <KeyRound class="w-3.5 h-3.5" />
+          <span>Atur Server Suara</span>
+        </NuxtLink>
       </div>
 
       <div
@@ -373,7 +570,7 @@ onMounted(async () => {
               </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div class="p-3 rounded space-y-1" :class="selectedTalent.tierReadiness.tier1RealUgcReady ? 'studio-badge-ok' : 'studio-badge-muted'">
                 <p class="font-bold flex items-center gap-1">
                   <CheckCircle2 v-if="selectedTalent.tierReadiness.tier1RealUgcReady" class="w-3.5 h-3.5" />
@@ -392,8 +589,17 @@ onMounted(async () => {
                   {{ selectedTalent.tierReadiness.tier2Photo25dReady ? 'Foto persona siap 2.5D' : 'Butuh foto wajah atau tubuh' }}
                 </p>
               </div>
+              <div class="p-3 rounded space-y-1" :class="selectedTalent.voiceCloneReady ? 'studio-badge-ok' : 'studio-badge-muted'">
+                <p class="font-bold flex items-center gap-1">
+                  <CheckCircle2 v-if="selectedTalent.voiceCloneReady" class="w-3.5 h-3.5" />
+                  <span>Kloning Suara Pribadi</span>
+                </p>
+                <p class="text-[11px] opacity-90">
+                  {{ selectedTalent.voiceCloneReady ? 'Sampel siap VoxCPM2 / Audio8' : 'Unggah sampel suara 5-10 dtk' }}
+                </p>
+              </div>
               <div class="p-3 rounded space-y-1" :class="selectedTalent.tierReadiness.tier3CloudAvatarReady ? 'studio-badge-warn' : 'studio-badge-muted'">
-                <p class="font-bold">Tier 3: Avatar (Opsional M26D)</p>
+                <p class="font-bold">Tier 3: Avatar (Opsional)</p>
                 <p class="text-[11px] opacity-90">
                   {{ selectedTalent.tierReadiness.tier3CloudAvatarReady ? 'Foto wajah siap (Cost Gate)' : 'Butuh foto wajah jelas' }}
                 </p>
@@ -476,6 +682,130 @@ onMounted(async () => {
                 <input type="file" class="sr-only" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,.m4a,.mp3,.wav,.ogg" @change="handleUploadUgcSlot($event, 'voice_sample')" />
               </label>
             </article>
+          </div>
+
+          <!-- Studio Kloning Suara Pribadi & Pratinjau 1 Kalimat (M30A) -->
+          <div class="studio-card p-5 space-y-4 text-xs">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 class="studio-heading text-base font-bold flex items-center gap-2">
+                  <Mic class="w-4 h-4" style="color: var(--accent-bg);" />
+                  <span>Studio Kloning Suara Pribadi (VoxCPM2 48kHz &amp; Audio8)</span>
+                </h3>
+                <p class="studio-muted text-xs mt-0.5">
+                  Lengkapi transkrip sampel suara Anda agar hasil kloning mirip 100% warna suara asli, lalu tes langsung dengan 1 kalimat promo.
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded font-bold" :class="selectedTalent.voiceCloneReady ? 'studio-badge-ok' : 'studio-badge-muted'">
+                {{ selectedTalent.voiceCloneReady ? 'Sampel Suara Siap' : 'Belum Ada Sampel Suara' }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div class="space-y-1">
+                <label for="edit-voice-provider" class="block font-semibold">Mesin Suara Bawaan Profil</label>
+                <select id="edit-voice-provider" v-model="editVoiceProvider" class="studio-input text-xs py-1">
+                  <option v-for="(lbl, key) in VOICE_LABELS" :key="key" :value="key">{{ lbl }}</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label for="edit-voice-style" class="block font-semibold">Gaya Bicara / Intonasi (Opsional VoxCPM2)</label>
+                <input
+                  id="edit-voice-style"
+                  v-model="editStylePrompt"
+                  type="text"
+                  placeholder="Contoh: Santai, ramah, suara pria muda Indonesia, jelas dan hangat"
+                  class="studio-input text-xs"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="edit-voice-transcript" class="font-semibold">
+                  Transkrip Sampel Suara (Verbatim untuk Ultimate Clone)
+                </label>
+                <button
+                  type="button"
+                  class="studio-btn-secondary !min-h-[32px] text-[11px]"
+                  :disabled="!selectedTalent.voiceSample || transcribingSample"
+                  @click="handleAutoTranscribeSample"
+                >
+                  <Sparkles class="w-3.5 h-3.5" />
+                  <span>{{ transcribingSample ? 'Mentranskrip...' : '1-Klik Auto-Transkrip' }}</span>
+                </button>
+              </div>
+              <textarea
+                id="edit-voice-transcript"
+                v-model="editTranscript"
+                rows="2"
+                placeholder="Ketik persis kalimat yang Anda ucapkan pada rekaman sampel suara, atau klik 1-Klik Auto-Transkrip."
+                class="studio-input text-xs"
+              />
+              <p v-if="sampleQuality" class="text-[11px] font-medium" :class="sampleQuality.isIdealDuration && sampleQuality.isCleanSampleRate ? 'text-emerald-600' : 'text-amber-600'">
+                Kualitas Sampel: {{ sampleQuality.durationSec }} dtk | {{ sampleQuality.sampleRateHz }} Hz | {{ sampleQuality.note }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="studio-btn-secondary !min-h-[36px] text-xs" :disabled="savingVoiceConfig" @click="handleSaveVoiceSettings">
+                <Save class="w-3.5 h-3.5" />
+                <span>{{ savingVoiceConfig ? 'Menyimpan...' : 'Simpan Pengaturan Suara' }}</span>
+              </button>
+            </div>
+
+            <!-- Box Tes Pratinjau 1 Kalimat -->
+            <div class="p-4 rounded space-y-3" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-bold flex items-center gap-1.5">
+                  <Play class="w-3.5 h-3.5" style="color: var(--accent-bg);" />
+                  <span>Tes Suara Clone (Pratinjau 1 Kalimat)</span>
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select v-model="previewEngine" aria-label="Pilih mesin kloning suara" class="studio-input !w-auto !min-h-[34px] text-xs py-1">
+                    <option value="voxcpm_clone">VoxCPM2 Kloning Suara</option>
+                    <option value="voxcpm_design">VoxCPM2 Voice Design (Tanpa Sampel)</option>
+                    <option value="audio8_clone">Audio8 Kloning Suara (0.6B)</option>
+                  </select>
+                  <select v-model.number="previewSpeed" aria-label="Kecepatan bicara" class="studio-input !w-auto !min-h-[34px] text-xs py-1">
+                    <option :value="0.9">0.9x Santai</option>
+                    <option :value="1.0">1.0x Normal</option>
+                    <option :value="1.1">1.1x Cepat</option>
+                    <option :value="1.2">1.2x Promo</option>
+                  </select>
+                </div>
+              </div>
+
+              <textarea
+                v-model="previewText"
+                rows="2"
+                placeholder="Ketik 1 kalimat promosi produk untuk mendengar hasil kloning suara Anda..."
+                class="studio-input text-xs"
+              />
+
+              <div class="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  class="studio-btn-primary !min-h-[38px] text-xs"
+                  :disabled="generatingPreview || (previewEngine !== 'voxcpm_design' && !selectedTalent.voiceSample)"
+                  @click="handleGenerateVoicePreview"
+                >
+                  <Volume2 class="w-4 h-4" />
+                  <span>{{ generatingPreview ? 'Menghasilkan Suara...' : 'Buat & Putar Pratinjau Suara' }}</span>
+                </button>
+                <span v-if="previewEngine !== 'voxcpm_design' && !selectedTalent.voiceSample" class="text-[11px] studio-muted">
+                  Unggah sampel suara Anda di kartu "Sampel Suara" terlebih dahulu, atau pilih VoxCPM2 Voice Design.
+                </span>
+              </div>
+
+              <div v-if="previewResult" class="pt-2 space-y-1.5 border-t" style="border-color: var(--border-color);">
+                <p class="text-[11px] font-semibold">
+                  Hasil Pratinjau: {{ previewResult.modeLabel }}
+                  <span v-if="previewResult.durationSec > 0">({{ previewResult.durationSec }} detik)</span>
+                </p>
+                <audio :key="previewResult.previewUrl" :src="previewResult.previewUrl" controls class="w-full" />
+              </div>
+            </div>
           </div>
 
           <!-- Galeri Klip Video Referensi Talking-Head / Reaksi (Tier 1 $0 CPU) -->

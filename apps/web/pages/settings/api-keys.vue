@@ -38,7 +38,8 @@ const catalog = ref<ProviderCatalog>({
   deepgram: { role: 'stt', models: ['nova-3', 'nova-2'] },
   fal: { role: 'image', models: ['fal-ai/flux/schnell', 'fal-ai/wan-t2v', 'fal-ai/kling-video/v1.6/standard/text-to-video'] },
   comfyui_local: { role: 'video', models: ['flux-schnell-local', 'wan2.1-t2v-local', 'sdxl-local'] },
-  audio8_tts: { role: 'tts', models: ['audio8/tts-0.6b', 'audio8/tts-0.1b'] }
+  audio8_tts: { role: 'tts', models: ['audio8/tts-0.6b', 'audio8/tts-0.1b'] },
+  voxcpm_tts: { role: 'tts', models: ['openbmb/VoxCPM2', 'voxcpm2-q4_k_m'] }
 });
 const loadingKeys = ref(false);
 
@@ -58,6 +59,9 @@ const testingId = ref<string | null>(null);
 const toastMessage = ref<{ type: 'ok' | 'err'; text: string } | null>(null);
 
 const suggestedModels = computed(() => catalog.value[provider.value]?.models ?? []);
+const isUrlEndpointProvider = computed(
+  () => provider.value === 'comfyui_local' || provider.value === 'audio8_tts' || provider.value === 'voxcpm_tts'
+);
 
 function onProviderChange() {
   const entry = catalog.value[provider.value];
@@ -243,7 +247,8 @@ onMounted(() => {
                 <option value="deepgram">Deepgram (Transkrip)</option>
                 <option value="fal">fal.ai (Cloud Image / AI Video)</option>
                 <option value="comfyui_local">ComfyUI Lokal / LAN (Tempel URL :8188)</option>
-                <option value="audio8_tts">Audio8 TTS Lokal / LAN (Tempel URL :8010/:8024)</option>
+                <option value="audio8_tts">Audio8 TTS Lokal / Remote (Tempel URL :8010/:8024)</option>
+                <option value="voxcpm_tts">VoxCPM2 Voice Clone Server (URL :8000 / HTTPS Colab GPU)</option>
               </select>
             </div>
             <div class="space-y-1">
@@ -286,19 +291,33 @@ onMounted(() => {
           </div>
 
           <div class="space-y-1">
-            <label for="key-secret" class="block text-xs font-semibold">Kunci API Rahasia</label>
+            <label for="key-secret" class="block text-xs font-semibold">
+              {{ isUrlEndpointProvider ? 'Alamat URL Server' : 'Kunci API Rahasia' }}
+            </label>
             <input
               id="key-secret"
               v-model="apiKey"
-              type="password"
+              :type="isUrlEndpointProvider ? 'url' : 'password'"
               required
               minlength="8"
               autocomplete="off"
-              placeholder="Tempel API key Anda di sini..."
+              :placeholder="
+                provider === 'voxcpm_tts'
+                  ? 'Contoh: http://127.0.0.1:8000 atau https://gpu-anda.trycloudflare.com'
+                  : provider === 'audio8_tts'
+                    ? 'Contoh: http://127.0.0.1:8010 atau https://audio8-gpu.example.com'
+                    : provider === 'comfyui_local'
+                      ? 'Contoh: http://127.0.0.1:8188'
+                      : 'Tempel API key Anda di sini...'
+              "
               class="studio-input font-mono text-xs"
             />
             <p class="text-[11px] studio-muted">
-              Disimpan dalam bentuk terenkripsi lokal. Kunci asli tidak pernah ditampilkan kembali.
+              {{
+                isUrlEndpointProvider
+                  ? 'Alamat server disimpan terenkripsi lokal. Mendukung localhost, jaringan LAN, atau HTTPS server GPU (mis. Colab T4 / VPS).'
+                  : 'Disimpan dalam bentuk terenkripsi lokal. Kunci asli tidak pernah ditampilkan kembali.'
+              }}
             </p>
           </div>
 

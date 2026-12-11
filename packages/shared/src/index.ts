@@ -16,7 +16,8 @@ export const AiProviderSchema = z.enum([
   'deepgram',
   'fal',
   'comfyui_local',
-  'audio8_tts'
+  'audio8_tts',
+  'voxcpm_tts'
 ]);
 export type AiProvider = z.infer<typeof AiProviderSchema>;
 
@@ -2051,9 +2052,37 @@ export const UgcVoiceProviderSchema = z.enum([
   'original_audio',
   'windows_sapi_free',
   'audio8_tts',
+  'audio8_clone',
+  'voxcpm_clone',
   'openai_tts'
 ]);
 export type UgcVoiceProvider = z.infer<typeof UgcVoiceProviderSchema>;
+
+export const VoiceCloneEngineSchema = z.enum([
+  'voxcpm_clone',
+  'voxcpm_design',
+  'audio8_clone'
+]);
+export type VoiceCloneEngine = z.infer<typeof VoiceCloneEngineSchema>;
+
+export const VoiceSampleQualitySchema = z.object({
+  durationSec: z.number().min(0),
+  sampleRateHz: z.number().int().min(0),
+  channels: z.number().int().min(0),
+  isIdealDuration: z.boolean(),
+  isCleanSampleRate: z.boolean(),
+  note: z.string()
+});
+export type VoiceSampleQuality = z.infer<typeof VoiceSampleQualitySchema>;
+
+export const PreviewVoiceCloneInputSchema = z.object({
+  engine: VoiceCloneEngineSchema.default('voxcpm_clone'),
+  text: z.string().trim().min(4, 'Teks uji minimal 4 karakter.').max(400),
+  stylePrompt: z.string().trim().max(220).optional(),
+  endpointUrl: z.string().trim().max(260).optional(),
+  speed: z.number().min(0.75).max(1.35).optional().default(1.0)
+});
+export type PreviewVoiceCloneInput = z.infer<typeof PreviewVoiceCloneInputSchema>;
 
 export const UgcReferenceClipSchema = z.object({
   id: z.string().min(1),
@@ -2076,6 +2105,8 @@ export const CreateUgcTalentInputSchema = z.object({
   poseFramingPreset: UgcPoseFramingPresetSchema.default('half_body_demo'),
   lightingPreset: UgcLightingPresetSchema.default('natural_window'),
   voiceProvider: UgcVoiceProviderSchema.default('original_audio'),
+  voiceSampleTranscript: z.string().trim().max(600).optional().default(''),
+  voiceStylePrompt: z.string().trim().max(220).optional().default(''),
   consentConfirmed: z.boolean(),
   consentNote: z.string().trim().max(260).optional().default('')
 });
@@ -2087,6 +2118,8 @@ export const UpdateUgcTalentInputSchema = z.object({
   poseFramingPreset: UgcPoseFramingPresetSchema.optional(),
   lightingPreset: UgcLightingPresetSchema.optional(),
   voiceProvider: UgcVoiceProviderSchema.optional(),
+  voiceSampleTranscript: z.string().trim().max(600).optional(),
+  voiceStylePrompt: z.string().trim().max(220).optional(),
   consentConfirmed: z.boolean().optional(),
   consentNote: z.string().trim().max(260).optional()
 });

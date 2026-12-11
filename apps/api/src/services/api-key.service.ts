@@ -12,7 +12,8 @@ export const PROVIDER_DEFAULT_MODELS: Record<AiProvider, { role: AiKeyRole; mode
   deepgram: { role: 'stt', models: ['nova-3', 'nova-2'] },
   fal: { role: 'image', models: ['fal-ai/flux/schnell', 'fal-ai/wan-t2v', 'fal-ai/kling-video/v1.6/standard/text-to-video'] },
   comfyui_local: { role: 'video', models: ['flux-schnell-local', 'wan2.1-t2v-local', 'sdxl-local'] },
-  audio8_tts: { role: 'tts', models: ['audio8/tts-0.6b', 'audio8/tts-0.1b'] }
+  audio8_tts: { role: 'tts', models: ['audio8/tts-0.6b', 'audio8/tts-0.1b'] },
+  voxcpm_tts: { role: 'tts', models: ['openbmb/VoxCPM2', 'voxcpm2-q4_k_m'] }
 };
 
 export const apiKeyService = {

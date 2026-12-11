@@ -3,9 +3,9 @@
   "project": "clip-content-rewards",
   "tagline": "AI Auto-Editor, Viral Scorer & Upload Playbook Studio (Monorepo Nuxt 3 + Express TS + SQLite WAL + Local FFmpeg)",
   "active_branch": "main",
-  "status": "M29D_CLEAN_SMOOTH_RAW_READY_FOR_REVIEW",
-  "current_sprint": "M29D Clean Pure Raw-Video + Smooth Alpha Dissolve L-Cut (Awaiting User Approval Before Commit)",
-  "active_goal": "Menghapus tuntas M29B (Meme Vault/SFX meme), M29C (Promo Card/AI still 2.5D), dan kotak drawbox M28B sesuai umpan balik user; mempertahankan M29A (1 kreator/klip, BYOK anti-404, anti-double subtitle lokal) + upgrade Smooth Alpha Dissolve 0.25s pada B-Roll L-Cut.",
+  "status": "M30A_READY_FOR_USER_REVIEW",
+  "current_sprint": "M30A Selesai (Menunggu Approval User) -> Berikutnya M30B (Integrasi Voice Clone + Synced Subtitle ke Affiliate Studio)",
+  "active_goal": "Pilar M30A (Brankas Voice Clone Affiliate: VoxCPM2 48kHz & Audio8 Realistic Air, Auto-Transkrip, & Pratinjau 1 Kalimat) selesai diverifikasi 6/6 Vitest & build. Menunggu persetujuan user sebelum commit M30A dan lanjut ke Pilar M30B.",
   "last_updated": "2026-12-11",
   "completed_milestones": [
     {
@@ -309,13 +309,27 @@
       "verified_at": "2026-12-08",
       "details": "Menambahkan AiSupplementaryVisualModeSchema & EdlAiVisualInsertSchema di @clip/shared; menambahkan generateSupplementaryPromoImage() + renderLocalPromoVisualPng() anti-gagal di ai-media-bridge.service.ts; menerapkan Payout Compliance Hard-Guard HTTP 400 (AI_VISUAL_BLOCKED_BY_BRIEF) di batch.service.ts, edl-director.service.ts, render-queue.worker.ts, & TargetGeneratorPanel.vue; menambahkan overlay FFmpeg 2.5D Ken Burns (540x960->1080x1920) di edl-renderer.service.ts tanpa memutus audio A-Roll; badge Visual AI di batches/[batchId].vue; serta verifikasi real-FFmpeg pixel test m29c."
     }
+    {
+      "id": "M29D_PURE_RAW_SMOOTH_DISSOLVE",
+      "title": "V2.21 (M29 Pilar D): Penghapusan Bersih Meme/AI Card/Drawbox & Upgrade Pure Raw-Video Smooth Alpha Dissolve",
+      "status": "VERIFIED_PASS",
+      "verified_at": "2026-12-10",
+      "details": "Menghapus tuntas Meme Clip Vault, 6 SFX meme komedi, AI Promo Card 2.5D, serta drawbox/HookBadge; meng-upgrade True L-Cut B-Roll di edl-renderer.service.ts menjadi Smooth Alpha Dissolve 0.25s agar 100% murni footage mentah (commit 7829078)."
+    },
+    {
+      "id": "M30A_AFFILIATE_VOICE_CLONE_VAULT",
+      "title": "V2.22 (M30 Pilar A): Affiliate Personal Voice Cloning Vault (VoxCPM2 48kHz & Audio8 Realistic Air, Auto-Transkrip & Pratinjau 1 Kalimat)",
+      "status": "PENDING_USER_APPROVAL",
+      "verified_at": "2026-12-11",
+      "details": "Menambahkan 2 kolom aditif nullable voice_sample_transcript & voice_style_prompt pada UgcTalentProfile + kontrak Zod M30A (@clip/shared); menambahkan penyedia voxcpm_tts pada api-key.service.ts, provider-ping.adapter.ts, & /settings/api-keys; membangun engine kloning suara VoxCPM2 (vLLM-Omni HTTP + fallback voxcpm2-cli GGUF, strict mutual exclusion Ultimate/Controllable/Design) & Audio8 Realistic Air (<=150 char chunking + -14 LUFS 48kHz WAV) pada tts-narration.service.ts; membangun affiliate-voice-clone.service.ts (runtime probe, Auto-Transkrip sampel via Groq/Gemini STT, inspeksi FFprobe, & pratinjau HTTP 206); meng-upgrade /affiliate/ugc dengan Studio Kloning Suara Pribadi; memperbarui Menu Doc V3 brankas-produk-dan-ugc.md; & lulus 6/6 Vitest (m30a + m26c), typecheck, & build."
+    }
   ],
   "in_progress_milestones": [],
   "recent_changes_summary": [
-    "M29D: Menghapus tuntas Meme Clip Vault, 6 SFX meme komedi, AI Promo Card/still zoom 2.5D, serta kotak drawbox & HookBadge agar video 100% murni dari footage mentah",
-    "M29D: Menambahkan Smooth Alpha Dissolve (0.25s fade-in/out) pada True L-Cut B-Roll di edl-renderer.service.ts",
-    "M29D: Mempertahankan penuh M29A (1 kreator A-Roll per klip tanpa tabrakan suara, BYOK Gemini anti-404, cap 4 storyboard Vision, & detektor subtitle lokal $0)",
-    "Menunggu review & approval user sebelum commit M29D & sinkronisasi portal docs"
+    "M30A: Menambahkan penyedia VoxCPM2 Voice Clone Server (voxcpm_tts) di Brankas Kunci API dengan validasi URL anti-SSRF (mendukung localhost, LAN, dan HTTPS Colab/VPS GPU)",
+    "M30A: Membangun engine kloning suara VoxCPM2 48kHz (Ultimate/Controllable/Design) & Audio8 Realistic Air 0.6B (chunking <=150 karakter + -14 LUFS 48kHz WAV)",
+    "M30A: Menambahkan Studio Kloning Suara Pribadi di /affiliate/ugc (status runtime, 1-klik Auto-Transkrip sampel via STT, cek kualitas FFprobe, & Tes Pratinjau 1 Kalimat)",
+    "Menunggu review & approval eksplisit user sebelum commit M30A dan lanjut ke Pilar M30B (integrasi Voice Clone + Synced Subtitle ke /affiliate/studio)"
   ],
   "established_constraints": [
     "Monorepo: npm Workspaces (packages/shared + apps/api + apps/web) dengan 1 perintah `npm run dev`",
@@ -330,7 +344,7 @@
     "Repository GitHub: https://github.com/AhmadArifff/clip-content-rewards.git (branch main & dev)"
   ],
   "next_actionable_steps": [
-    "Siap dipakai penuh di produksi lokal (http://localhost:3000).",
-    "Setelah jam/sertifikat TLS Windows sinkron, jalankan git push origin main dev (dan git push di documentasi-projects) untuk mengunggah 4 commit lokal (M29A, M29B, M28B, M29C)."
+    "Tunggu approval user untuk Pilar M30A -> commit & sync-docs.js live.",
+    "Setelah M30A disetujui, sajikan Review Task Pilar M30B (Integrasi Voice Clone + Synced ASS Subtitle 2-Layer ke /affiliate/studio)."
   ]
 }

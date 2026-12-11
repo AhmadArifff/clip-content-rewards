@@ -19,6 +19,8 @@ const EnvSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('7d'),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   FFPROBE_PATH: z.string().default('ffprobe'),
+  VOXCPM_GGUF_BIN: z.string().optional(),
+  VOXCPM_GGUF_MODEL_DIR: z.string().optional(),
   MAX_RENDER_CONCURRENCY: z.coerce.number().int().min(1).max(2).default(1),
   MAX_UPLOAD_MB: z.coerce.number().int().min(50).max(4096).default(2048)
 });

@@ -9,10 +9,10 @@ status: "Done"
 doc_standard: "V3"
 lock_status: "OPEN"
 last_commit: "HEAD"
-last_updated: "2026-12-06"
-last_verified_against_code: "2026-12-06"
+last_updated: "2026-12-11"
+last_verified_against_code: "2026-12-11"
 archify_diagram: "/diagrams/clip-content-rewards/core-architecture.html"
-tags: ["affiliate", "tiktok-shop", "shopee-video", "tokopedia", "anti-overclaim", "ugc", "product-vault", "M26C"]
+tags: ["affiliate", "tiktok-shop", "shopee-video", "tokopedia", "anti-overclaim", "ugc", "product-vault", "voice-clone", "voxcpm2", "audio8", "M26C", "M30A"]
 database_tables:
   - "affiliate_products"
   - "ugc_talent_profiles"
@@ -121,7 +121,8 @@ flowchart TD
 | **Database & Storage** | `apps/api/prisma/schema.prisma`, `apps/api/src/config/storage.ts` | Model aditif `AffiliateProduct` & `UgcTalentProfile`, subdirektori `storage/affiliate/products` & `storage/affiliate/ugc` |
 | **Shared Contracts** | `packages/shared/src/index.ts` | Skema Zod Produk, Lampiran, Overclaim Audit, 7-Day Hook Angles, & Talent UGC (`posewear` framing/lighting presets) |
 | **Parser & Guard Service** | `apps/api/src/services/affiliate-product-parser.service.ts`, `apps/api/src/services/affiliate-autofill-sanitizer.service.ts` | `auditAffiliateOverclaims()`, `computeProductFinancials()`, `parseAffiliateProductDeterministic()`, `parseAffiliateProductBrief()`, serta **Smart Paste Pre-Sanitizer & DOM-Anchor Auto-Fill** (penyelamat JSON-LD/OG + anchor DOM Tokopedia/Shopee/TikTok/`<h1>`, depth-balanced stripper widget keranjang/ongkir/QR/ulasan, blacklist URL kategori, dedupe foto HD, null-safe `AiAutofillExtractionSchema`, filter harga jebakan & rentang varian, konversi komisi Rp -> `%`) |
-| **Vault Service** | `apps/api/src/services/affiliate-vault.service.ts` | CRUD Produk + Lampiran (FFprobe, batas 20 aset, cleanup folder), CRUD Talent UGC + Consent Guard + batas 8 klip |
+| **Vault Service** | `apps/api/src/services/affiliate-vault.service.ts`, `apps/api/src/services/affiliate-voice-clone.service.ts` | CRUD Produk + Lampiran (FFprobe, batas 20 aset, cleanup folder), CRUD Talent UGC + Consent Guard + Studio Kloning Suara Pribadi (`M30A`: Auto-Transkrip sampel via Groq/Gemini STT, inspeksi kualitas FFprobe, & pratinjau kloning suara) |
+| **Voice Clone Engine** | `apps/api/src/services/ai/tts-narration.service.ts`, `apps/api/src/services/ai/provider-ping.adapter.ts` | `M30A` VoxCPM2 48kHz (`vLLM-Omni` HTTP `/v1/audio/speech` + fallback lokal `voxcpm2-cli` GGUF, aturan mutual-exclusion Ultimate/Controllable/Design) & Audio8 Realistic Air 0.6B (`<=150` char chunking) + normalisasi `-14 LUFS` 48kHz WAV |
 | **Controller & Routes** | `apps/api/src/controllers/affiliate.controller.ts`, `apps/api/src/routes/affiliate.routes.ts`, `apps/api/src/app.ts` | Auth-guarded `/api/affiliate/*`, upload disk-backed `multer` (hemat RAM 8 GB), streaming preview HTTP `206 Range` |
 | **Frontend UI** | `apps/web/pages/affiliate/index.vue`, `apps/web/pages/affiliate/ugc.vue`, `apps/web/components/layout/StudioShell.vue` | Brankas Produk Affiliate, Brankas Talent UGC, dan navigasi sidebar Affiliate terpisah |
 
@@ -142,6 +143,10 @@ flowchart TD
 | `GET / POST /api/affiliate/ugc-talents` | Wajib Cookie | `CreateUgcTalentInput` (`consentConfirmed: true`) | `201 Created` / `400 UGC_CONSENT_REQUIRED` |
 | `POST /api/affiliate/ugc-talents/:id/assets` | Wajib Cookie | `multipart/form-data` (`file`, `slot`, `label?`) | `201 Created` (`face_image`, `body_image`, `reference_clip`, `voice_sample`) |
 | `GET / DELETE /api/affiliate/ugc-talents/:id/assets/:slot(/file)` | Wajib Cookie | `?clipId=...` (untuk `reference_clip`) | `200` / `206` stream atau hapus aset |
+| `GET /api/affiliate/ugc-talents/voice-clone-status` | Wajib Cookie | - | `200 OK` status server VoxCPM2 / Audio8 / GGUF Lokal / STT Auto-Transkrip |
+| `POST /api/affiliate/ugc-talents/:id/transcribe-voice-sample` | Wajib Cookie | - | `200 OK` `{ voiceSampleTranscript, sttProvider, voiceSampleQuality }` |
+| `POST /api/affiliate/ugc-talents/:id/preview-voice-clone` | Wajib Cookie | `PreviewVoiceCloneInput` (`engine`, `text`, `speed?`, `stylePrompt?`) | `200 OK` `{ previewUrl, durationSec, modeLabel, voiceSampleQuality }` / `400 VOICE_SAMPLE_REQUIRED` |
+| `GET /api/affiliate/ugc-talents/:id/voice-preview` | Wajib Cookie | Header opsional `Range` | `200 OK` / `206 Partial Content` WAV 48kHz `-14 LUFS` |
 
 ---
 

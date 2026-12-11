@@ -40,6 +40,7 @@ affiliateRouter.delete('/products/:id/assets/:assetId', affiliateController.remo
 affiliateRouter.get('/products/:id/assets/:assetId/file', affiliateController.serveProductAsset);
 
 // Brankas Talent UGC (Wajah, Tubuh, Klip & Suara User)
+affiliateRouter.get('/ugc-talents/voice-clone-status', affiliateController.getVoiceCloneRuntimeStatus);
 affiliateRouter.get('/ugc-talents', affiliateController.listUgcTalents);
 affiliateRouter.post('/ugc-talents', affiliateController.createUgcTalent);
 affiliateRouter.patch('/ugc-talents/:id', affiliateController.updateUgcTalent);
@@ -47,6 +48,9 @@ affiliateRouter.delete('/ugc-talents/:id', affiliateController.deleteUgcTalent);
 affiliateRouter.post('/ugc-talents/:id/assets', diskUpload.single('file'), affiliateController.uploadUgcAsset);
 affiliateRouter.delete('/ugc-talents/:id/assets/:slot', affiliateController.removeUgcAsset);
 affiliateRouter.get('/ugc-talents/:id/assets/:slot/file', affiliateController.serveUgcAsset);
+affiliateRouter.post('/ugc-talents/:id/transcribe-voice-sample', affiliateController.transcribeTalentVoiceSample);
+affiliateRouter.post('/ugc-talents/:id/preview-voice-clone', affiliateController.previewTalentVoiceClone);
+affiliateRouter.get('/ugc-talents/:id/voice-preview', affiliateController.serveTalentVoicePreview);
 
 // M26D: Generator Video Affiliate 3-Tier & Sprint 7 Hari
 affiliateRouter.get('/projects', affiliateController.listProjects);

@@ -215,6 +215,8 @@ function serializeUgcTalent(row: {
   voiceProvider: string;
   voiceSamplePath: string | null;
   voiceSampleName: string | null;
+  voiceSampleTranscript?: string | null;
+  voiceStylePrompt?: string | null;
   consentConfirmed: boolean;
   consentNote: string | null;
   createdAt: Date;
@@ -223,9 +225,12 @@ function serializeUgcTalent(row: {
   const clips = safeJsonParse<UgcReferenceClip[]>(row.referenceClipsJson, []);
   const hasFace = Boolean(row.faceImagePath);
   const hasBody = Boolean(row.bodyImagePath);
+  const hasVoiceSample = Boolean(row.voiceSamplePath);
   const tier1RealUgcReady = row.consentConfirmed && clips.length > 0;
   const tier2Photo25dReady = row.consentConfirmed && (hasFace || hasBody);
   const tier3CloudAvatarReady = row.consentConfirmed && hasFace;
+  const voiceCloneReady = row.consentConfirmed && hasVoiceSample;
+  const hasPreviewClone = fs.existsSync(resolveSafeStoragePath(`affiliate/ugc/${row.id}/preview_clone.wav`));
 
   const summaryNote = tier1RealUgcReady
     ? 'Siap Tier 1 ($0 CPU Real UGC) & Tier 2 2.5D di M26D.'
@@ -262,12 +267,17 @@ function serializeUgcTalent(row: {
       previewUrl: `/api/affiliate/ugc-talents/${row.id}/assets/reference_clip/file?clipId=${encodeURIComponent(c.id)}`
     })),
     voiceProvider: row.voiceProvider,
+    voiceSampleTranscript: row.voiceSampleTranscript ?? '',
+    voiceStylePrompt: row.voiceStylePrompt ?? '',
+    voiceCloneReady,
+    voicePreviewUrl: hasPreviewClone ? `/api/affiliate/ugc-talents/${row.id}/voice-preview` : null,
     consentConfirmed: row.consentConfirmed,
     consentNote: row.consentNote ?? '',
     tierReadiness: {
       tier1RealUgcReady,
       tier2Photo25dReady,
       tier3CloudAvatarReady,
+      voiceCloneReady,
       summaryNote
     },
     createdAt: row.createdAt,
@@ -660,6 +670,8 @@ export const affiliateVaultService = {
         poseFramingPreset: input.poseFramingPreset,
         lightingPreset: input.lightingPreset,
         voiceProvider: input.voiceProvider,
+        voiceSampleTranscript: input.voiceSampleTranscript || null,
+        voiceStylePrompt: input.voiceStylePrompt || null,
         consentConfirmed: true,
         consentNote: input.consentNote || 'Pemilik menyatakan aset wajah/tubuh adalah milik sendiri atau memiliki izin resmi.'
       }
@@ -697,6 +709,10 @@ export const affiliateVaultService = {
         ...(input.poseFramingPreset !== undefined ? { poseFramingPreset: input.poseFramingPreset } : {}),
         ...(input.lightingPreset !== undefined ? { lightingPreset: input.lightingPreset } : {}),
         ...(input.voiceProvider !== undefined ? { voiceProvider: input.voiceProvider } : {}),
+        ...(input.voiceSampleTranscript !== undefined
+          ? { voiceSampleTranscript: input.voiceSampleTranscript || null }
+          : {}),
+        ...(input.voiceStylePrompt !== undefined ? { voiceStylePrompt: input.voiceStylePrompt || null } : {}),
         ...(input.consentNote !== undefined ? { consentNote: input.consentNote || null } : {})
       }
     });
@@ -781,10 +797,14 @@ export const affiliateVaultService = {
         const relPath = `affiliate/ugc/${talent.id}/voice_${crypto.randomUUID()}${ext}`;
         moveTempUploadToStorage(params.tempFilePath, relPath);
         safeUnlinkRelative(talent.voiceSamplePath);
+        safeUnlinkRelative(`affiliate/ugc/${talent.id}/preview_clone.wav`);
 
         const updated = await prisma.ugcTalentProfile.update({
           where: { id: talent.id },
-          data: { voiceSamplePath: relPath, voiceSampleName: params.originalFilename.slice(0, 180) }
+          data: {
+            voiceSamplePath: relPath,
+            voiceSampleName: params.originalFilename.slice(0, 180)
+          }
         });
         return { ok: true, data: serializeUgcTalent(updated) };
       }
@@ -881,9 +901,10 @@ export const affiliateVaultService = {
 
     if (slot === 'voice_sample') {
       safeUnlinkRelative(talent.voiceSamplePath);
+      safeUnlinkRelative(`affiliate/ugc/${talent.id}/preview_clone.wav`);
       const updated = await prisma.ugcTalentProfile.update({
         where: { id: talent.id },
-        data: { voiceSamplePath: null, voiceSampleName: null }
+        data: { voiceSamplePath: null, voiceSampleName: null, voiceSampleTranscript: null }
       });
       return { ok: true, data: serializeUgcTalent(updated) };
     }

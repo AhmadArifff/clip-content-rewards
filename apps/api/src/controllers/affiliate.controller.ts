@@ -7,6 +7,7 @@ import {
   CreateAffiliateVideoProjectInputSchema,
   CreateUgcTalentInputSchema,
   GenerateAffiliateSprintInputSchema,
+  PreviewVoiceCloneInputSchema,
   RenderAffiliateProjectInputSchema,
   UpdateAffiliateProductInputSchema,
   UpdateAffiliateVideoProjectInputSchema,
@@ -17,6 +18,7 @@ import { z } from 'zod';
 import { affiliateAutofillService } from '../services/affiliate-autofill-sanitizer.service.js';
 import { affiliateStudioService } from '../services/affiliate-studio.service.js';
 import { affiliateVaultService } from '../services/affiliate-vault.service.js';
+import { affiliateVoiceCloneService } from '../services/affiliate-voice-clone.service.js';
 import { sendServiceResult } from '../utils/http.js';
 
 const UgcSlotSchema = z.enum(['face_image', 'body_image', 'reference_clip', 'voice_sample']);
@@ -279,6 +281,58 @@ export const affiliateController = {
     try {
       const result = await affiliateVaultService.deleteUgcTalent(req.user!.sub, String(req.params.id));
       sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // M30A: Affiliate Voice Cloning (VoxCPM2 & Audio8)
+  async getVoiceCloneRuntimeStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await affiliateVoiceCloneService.getRuntimeStatus(req.user!.sub);
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async transcribeTalentVoiceSample(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await affiliateVoiceCloneService.transcribeTalentVoiceSample(
+        req.user!.sub,
+        String(req.params.id)
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async previewTalentVoiceClone(req: Request, res: Response, next: NextFunction) {
+    try {
+      const parsed = PreviewVoiceCloneInputSchema.parse(req.body ?? {});
+      const result = await affiliateVoiceCloneService.previewTalentVoiceClone(
+        req.user!.sub,
+        String(req.params.id),
+        parsed
+      );
+      sendServiceResult(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async serveTalentVoicePreview(req: Request, res: Response, next: NextFunction) {
+    try {
+      const resolved = await affiliateVoiceCloneService.resolveTalentVoicePreviewFile(
+        req.user!.sub,
+        String(req.params.id)
+      );
+      if (!resolved.ok) {
+        sendServiceResult(res, resolved);
+        return;
+      }
+      streamSafeLocalFile(req, res, resolved.data);
     } catch (err) {
       next(err);
     }
